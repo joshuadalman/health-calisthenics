@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080a0f" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Calisthenics" />
+  <title>Health &amp; Calisthenics — Personal Dashboard</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("mr_theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css?v=16.0" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-lockup" aria-label="Health and Calisthenics">
+          <svg class="brand-shield" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="8" fill="#12161f" stroke="#e12d39" stroke-width="2" />
+            <polyline points="7,20 13,20 16,11 20,25 23,17 29,17" fill="none" stroke="#f4f6fa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="brand-wordmark">
+            <span class="brand-title">HEALTH &amp; CALISTHENICS</span>
+          </div>
+        </div>
+        <h1 class="sr-only">Health &amp; Calisthenics</h1>
+      </div>
+      <div class="topbar-right">
+        <nav class="nav-bar" aria-label="Primary Navigation">
+          <button class="nav-btn active" data-tab="today" type="button">Today</button>
+          <button class="nav-btn" data-tab="train" type="button">Plan &amp; Workouts</button>
+          <button class="nav-btn" data-tab="run" type="button">Run / Walk</button>
+          <button class="nav-btn" data-tab="profile" type="button">Progress &amp; Gear</button>
+        </nav>
+        <button class="theme-toggle-btn" id="btnThemeToggle" type="button" aria-label="Toggle Light or Dark Mode">☀ Light</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- ==================== TAB 1: TODAY ==================== -->
+    <section class="tab-panel active" id="tab-today">
+      <div class="verdict-box" id="verdictBanner" style="display:none;"></div>
+
+      <!-- Focus-Mode Active Workout HUD (Works at your own between-set pace!) -->
+      <div class="card active-hud" id="activeWorkoutCard" style="display:none;">
+        <div class="hud-header">
+          <div>
+            <div class="row" style="gap:10px;align-items:center;">
+              <h2 class="card-title" id="activeWorkoutTitle">Active Workout</h2>
+              <span class="meta-kicker" id="activeModeBadge">WEEK 1 · 65% BASE</span>
+            </div>
+            <p class="card-sub" id="activeWorkoutTarget"></p>
+          </div>
+          <div class="row" style="gap:8px;align-items:center;">
+            <button class="btn btn-sm" id="btnTogglePrimer" type="button">3m Warm-Up</button>
+            <span class="num hud-clock" id="activeClockBadge">00:00</span>
+            <span class="num hud-prog" id="activeProgBadge">0 / 10</span>
+            <button class="btn btn-green btn-sm" id="btnFinishWorkout" type="button">Finish</button>
+            <button class="btn btn-ghost btn-sm" id="btnCancelWorkout" type="button">Exit</button>
+          </div>
+        </div>
+
+        <div class="primer-box" id="jointPrimerBox" style="display:none;"></div>
+        <div class="round-strip" id="activeRoundStrip"></div>
+        <div id="activeCurrentRound"></div>
+      </div>
+
+      <!-- Hero: Week Strip (Focus Labels) + Selected Day Preview + Start / Modify -->
+      <section class="mission-hero" id="missionCard">
+        <div class="row-between" style="margin-bottom:14px;gap:10px;flex-wrap:wrap;">
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="eyebrow">This Week's Schedule</span>
+            <span class="badge num" id="weeklyGoalBadge">0 / 4 THIS WEEK</span>
+            <div class="wave-pills" id="cycleWeekPills" role="group" aria-label="4-Week RIR Wave">
+              <button class="wave-pill active" data-week="1" type="button" title="Week 1: RIR 3 Base (leave ~3 reps in tank)">W1 · RIR 3</button>
+              <button class="wave-pill" data-week="2" type="button" title="Week 2: RIR 2 Build (leave ~2 reps in tank)">W2 · RIR 2</button>
+              <button class="wave-pill" data-week="3" type="button" title="Week 3: RIR 1 Peak (leave ~1 rep in tank)">W3 · RIR 1</button>
+              <button class="wave-pill" data-week="4" type="button" title="Week 4: Deload (joint recovery)">W4 · Deload</button>
+            </div>
+          </div>
+          <select id="programTrackSelect" class="track-select" aria-label="Select 4-Week Plan"></select>
+        </div>
+        <div class="week-strip" id="missionWeekStrip" style="margin-top:0;margin-bottom:18px;"></div>
+        <div class="mission-today-bar" id="missionTodayBar"></div>
+        <div class="guardrail-banner warn" id="collisionSwapBanner" style="display:none;margin-top:12px;"></div>
+        <p class="mission-summary-note" id="missionTrackSummary" style="margin:12px 0 0;"></p>
+      </section>
+
+      <!-- Recovery, Overwork Warning & What Your Training Is Building -->
+      <section class="card recovery-pulse-card" id="recoveryCard">
+        <div class="row-between">
+          <div class="row" style="gap:10px;align-items:center;">
+            <span class="pulse-dot" id="recoveryPulseDot"></span>
+            <span class="recovery-pulse-text" id="recoverySummaryLine">All muscle groups fresh — ready to train</span>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btnToggleRecovery" type="button">Body Map ▾</button>
+        </div>
+        <div id="recoveryDetailWrap" style="display:none;margin-top:16px;">
+          <div class="recovery-grid" id="muscleRecoveryGrid"></div>
+          <div class="guardrail-banner" id="injuryGuardrailBanner"></div>
+        </div>
+      </section>
+
+      <!-- Separate Daily 100 Push-Up Challenge (Auto-credits workout push-ups · zero plan interference) -->
+      <section class="card daily-100-card" id="dailyChallengeCard"></section>
+
+      <!-- Last Completed Workout Breakdown ("What It Did For Me") -->
+      <section class="card stack" id="lastWorkoutImpactCard" style="display:none;gap:10px;"></section>
+    </section>
+
+    <!-- ==================== TAB 2: 4-WEEK PLAN BUILDER & WORKOUTS ==================== -->
+    <section class="tab-panel" id="tab-train">
+      <div class="sub-nav-bar" role="tablist" aria-label="Plan and Workouts">
+        <button class="sub-nav-btn active" data-sub="train:plan" type="button">4-Week Plan Builder</button>
+        <button class="sub-nav-btn" data-sub="train:workouts" type="button">All Workouts</button>
+        <button class="sub-nav-btn" data-sub="train:skills" type="button">Directions &amp; Skill Ladders</button>
+      </div>
+
+      <!-- SUB 2A: Science-Backed 4-Week Plan Builder (RIR + Leverage + Off-Day Rules) -->
+      <div class="sub-panel active" id="sub-train-plan">
+        <div class="card stack">
+          <div class="card-head" style="margin-bottom:0;">
+            <div>
+              <span class="eyebrow">Evidence-Based Calisthenics Progression</span>
+              <h2 class="card-title" style="margin-top:3px;">Baseline Benchmarks (Sets Submaximal RIR Targets)</h2>
+              <p class="card-sub">Science shows stopping 1–3 clean reps before failure (RIR) + leveling up leverage past ~20 reps builds strength safely without joint wear.</p>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:7px;font-size:0.84rem;color:var(--ink-secondary);cursor:pointer;">
+              <input type="checkbox" id="chkUse531" checked /> Auto-Scale Reps via Benchmarks
+            </label>
+          </div>
+          <div class="grid-4 benchmark-grid">
+            <div class="field">
+              <label for="prPushups">Strict Push-Ups (Max)</label>
+              <input type="number" id="prPushups" min="1" max="200" value="35" />
+            </div>
+            <div class="field">
+              <label for="prPullups">Strict Pull-Ups (Max)</label>
+              <input type="number" id="prPullups" min="1" max="60" value="8" />
+            </div>
+            <div class="field">
+              <label for="prSquats">Split Squats / Leg (Max)</label>
+              <input type="number" id="prSquats" min="3" max="100" value="16" />
+            </div>
+            <div class="field">
+              <label for="prPlank">Strict Plank Hold (Sec)</label>
+              <input type="number" id="prPlank" min="15" max="600" step="5" value="90" />
+            </div>
+          </div>
+          <div class="guardrail-banner" id="leverageScienceTip" style="margin-top:0;"></div>
+          <div class="row-between">
+            <span style="font-size:0.8rem;color:var(--muted);" id="prWavePreview"></span>
+            <button class="btn btn-green btn-sm" id="btnSavePRs" type="button">Save Benchmarks &amp; Recalculate</button>
+          </div>
+        </div>
+
+        <!-- Goal-Based 4-Week Program Presets -->
+        <div class="card stack">
+          <div class="card-head" style="margin-bottom:0;">
+            <div>
+              <span class="eyebrow">Goal-Driven Programming</span>
+              <h2 class="card-title" style="margin-top:3px;">Build a 4-Week Plan by Goal</h2>
+              <p class="card-sub">Select a training objective — your schedule auto-builds using your off-day rules, Winter No-Run toggle, and owned equipment.</p>
+            </div>
+          </div>
+          <div class="goal-plans-grid" id="goalPlansGrid"></div>
+        </div>
+
+        <!-- 4-Week Rules + Anchor Picker + Science Gap Filler -->
+        <div class="card stack">
+          <div class="card-head" style="margin-bottom:0;">
+            <div>
+              <span class="eyebrow">Your Rules · Science Fills The Gaps</span>
+              <h2 class="card-title" style="margin-top:3px;">Build a Custom 4-Week Plan</h2>
+              <p class="card-sub">Set your off-days and Winter No-Run rule, pick the bodyweight workouts you want in this block, and let sports science fill the gaps for 1:1 balance.</p>
+            </div>
+          </div>
+
+          <div class="stack" style="gap:14px;">
+            <div class="row-between" style="flex-wrap:wrap;gap:14px;align-items:flex-end;">
+              <div class="field">
+                <label>Your Off Days (Tap days you do NOT want to work out)</label>
+                <div class="offday-chips" id="offDayChips">
+                  <button class="offday-chip" data-offday="0" type="button">MON</button>
+                  <button class="offday-chip" data-offday="1" type="button">TUE</button>
+                  <button class="offday-chip" data-offday="2" type="button">WED</button>
+                  <button class="offday-chip" data-offday="3" type="button">THU</button>
+                  <button class="offday-chip" data-offday="4" type="button">FRI</button>
+                  <button class="offday-chip active" data-offday="5" type="button">SAT</button>
+                  <button class="offday-chip active" data-offday="6" type="button">SUN</button>
+                </div>
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.88rem;color:var(--ink-secondary);cursor:pointer;padding-bottom:6px;">
+                <input type="checkbox" id="chkWinterNoRun" /> <strong>Winter / No Outdoor Running</strong> (swaps outdoor runs to Indoor Low-Impact Cardio on Hybrid plans)
+              </label>
+            </div>
+            <div class="field">
+              <div class="row-between" style="margin-bottom:2px;">
+                <label>Pick Your Favorite Workouts To Include (Optional — Science fills the rest)</label>
+                <span class="pill" id="anchorSelectedCount">0 selected</span>
+              </div>
+              <div class="anchor-picker-grid" id="planAnchorPicker"></div>
+            </div>
+          </div>
+
+          <div class="row-between" style="padding-top:10px;border-top:1px solid var(--hairline);">
+            <button class="btn btn-green" id="btnAutoFillPlan" type="button">Build &amp; Science-Fill 4-Week Plan →</button>
+            <button class="btn btn-sm" id="btnSaveCustomSchedule" type="button">Save Manual Edits Below</button>
+          </div>
+
+          <div class="guardrail-banner" id="planBalanceSummary" style="display:none;"></div>
+          <div class="stack" id="customScheduleGrid" style="margin-top:4px;"></div>
+        </div>
+      </div>
+
+      <!-- SUB 2B: All Workouts Library -->
+      <div class="sub-panel" id="sub-train-workouts">
+        <section class="library-section" id="circuitPickerCard">
+          <div class="library-head">
+            <div>
+              <h2 class="section-heading">Workouts</h2>
+            </div>
+            <div class="row" style="gap:10px;">
+              <div class="env-tabs" role="tablist" aria-label="Equipment Filter">
+                <button class="env-btn active" data-gear="my_gear" type="button">My Gear</button>
+                <button class="env-btn" data-gear="zero" type="button">Zero Equipment</button>
+                <button class="env-btn" data-gear="all" type="button">All</button>
+              </div>
+              <button class="btn btn-sm" id="btnNewTemplate" type="button">+ Build Custom</button>
+            </div>
+          </div>
+          <div class="cat-tabs" id="catFilterBar">
+            <button class="cat-tab active" data-cat="all" type="button">All</button>
+            <button class="cat-tab" data-cat="Full Body" type="button">Full Body</button>
+            <button class="cat-tab" data-cat="Push / Chest" type="button">Push</button>
+            <button class="cat-tab" data-cat="Pull / Back" type="button">Pull</button>
+            <button class="cat-tab" data-cat="Arms" type="button">Arms</button>
+            <button class="cat-tab" data-cat="Legs" type="button">Legs</button>
+            <button class="cat-tab" data-cat="Core" type="button">Core</button>
+            <button class="cat-tab" data-cat="Cardio" type="button">Cardio</button>
+          </div>
+          <div class="grid-2" id="templatesGrid"></div>
+        </section>
+      </div>
+
+      <!-- SUB 2C: Clean Text Directions & Skill Progression Ladders (Zero animations!) -->
+      <div class="sub-panel" id="sub-train-skills">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">Learn New Skills Step-By-Step</span>
+              <h2 class="card-title" style="margin-top:3px;">Calisthenics Skill Ladders</h2>
+              <p class="card-sub">Tap your current level on each pattern — see the exact next progression to unlock.</p>
+            </div>
+          </div>
+          <div class="grid-2" id="laddersGrid"></div>
+        </div>
+
+        <div class="card stack">
+          <div class="library-head" style="margin-bottom:4px;">
+            <div>
+              <h2 class="card-title">Movement Directions &amp; Form Cues</h2>
+              <p class="card-sub">Crisp written setup, tempo, mistakes to avoid &amp; regressions — no cartoon clutter.</p>
+            </div>
+            <input type="search" id="exSearchInput" class="search-input" placeholder="Search movement or muscle..." aria-label="Search exercises" />
+          </div>
+          <div class="cat-tabs" id="exCatFilterBar">
+            <button class="cat-tab active" data-ex-cat="all" type="button">All</button>
+            <button class="cat-tab" data-ex-cat="Push" type="button">Push</button>
+            <button class="cat-tab" data-ex-cat="Pull" type="button">Pull</button>
+            <button class="cat-tab" data-ex-cat="Legs" type="button">Legs</button>
+            <button class="cat-tab" data-ex-cat="Core" type="button">Core</button>
+            <button class="cat-tab" data-ex-cat="Arms" type="button">Arms</button>
+            <button class="cat-tab" data-ex-cat="Full Body" type="button">Full Body</button>
+          </div>
+          <div class="grid-2" id="exerciseLibraryGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: GPS RUN / WALK ==================== -->
+    <section class="tab-panel" id="tab-run">
+      <div class="grid-2">
+        <div class="card stack">
+          <div class="card-head" style="margin-bottom:0;">
+            <div>
+              <h2 class="card-title" id="runActiveTitle">Run / Walk Console</h2>
+              <p class="card-sub" id="runActiveSub">Audio cues play cleanly over Spotify or Apple Music.</p>
+            </div>
+            <div class="row">
+              <label style="font-size:0.8rem;color:var(--muted);display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                <input type="checkbox" id="chkRunGps" /> Live GPS
+              </label>
+              <label style="font-size:0.8rem;color:var(--muted);display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                <input type="checkbox" id="chkRunVoice" checked /> Voice Cues
+              </label>
+            </div>
+          </div>
+
+          <div class="run-console" id="runConsole">
+            <div class="run-phase-badge" id="runActionBadge">READY</div>
+            <div style="font-size:0.88rem;font-weight:700;color:var(--muted);" id="runStageLabel">Stage 1</div>
+            <div class="run-clock num" id="runClock">03:00</div>
+            <div class="row" style="justify-content:center;gap:16px;font-size:0.86rem;color:var(--muted);">
+              <span class="num">Total Time: <strong style="color:var(--ink);" id="runElapsed">00:00</strong></span>
+              <span class="num">GPS Miles: <strong style="color:var(--green);" id="runGpsMiles">0.00 mi</strong></span>
+              <span class="num">Intervals: <strong style="color:var(--amber);" id="runIntervalsDone">0</strong></span>
+            </div>
+          </div>
+
+          <div class="row-between">
+            <div class="row">
+              <button class="btn btn-green btn-lg" id="btnRunStartPause" type="button">Start Session</button>
+              <button class="btn btn-amber" id="btnRunNextStage" type="button">Next Stage →</button>
+              <button class="btn" id="btnRunSkipInterval" type="button">Skip Interval</button>
+            </div>
+            <button class="btn btn-red" id="btnRunFinishLog" type="button">Finish &amp; Log</button>
+          </div>
+          <div class="card-soft" id="runPhasePreview" style="font-size:0.84rem;"></div>
+        </div>
+
+        <div class="card stack">
+          <div class="card-head" style="margin-bottom:0;">
+            <div>
+              <h2 class="card-title">Run &amp; Walk Plans</h2>
+              <p class="card-sub">Multi-stage intervals by miles or rounds — back-friendly aerobic conditioning.</p>
+            </div>
+            <button class="btn btn-green btn-sm" id="btnNewRunPreset" type="button">+ Build Plan</button>
+          </div>
+          <div class="stack" id="runPresetsList"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Run &amp; Walk Log</h2>
+            <p class="card-sub" id="runHistorySub">0 total miles logged</p>
+          </div>
+          <button class="btn btn-sm" id="btnManualLogRun" type="button">+ Log Past Session</button>
+        </div>
+        <div class="guardrail-banner" id="runMileageGuardBanner" style="margin-bottom:12px;"></div>
+        <div class="stack" id="runHistoryList"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PROGRESS & GEAR ==================== -->
+    <section class="tab-panel" id="tab-profile">
+      <div class="sub-nav-bar" role="tablist" aria-label="Progress and Gear">
+        <button class="sub-nav-btn active" data-sub="profile:progress" type="button">Progress &amp; Impact</button>
+        <button class="sub-nav-btn" data-sub="profile:settings" type="button">My Gear &amp; Settings</button>
+      </div>
+
+      <!-- SUB 4A: Progress, Muscle Impact & Overwork Balance -->
+      <div class="sub-panel active" id="sub-profile-progress">
+        <div class="grid-4">
+          <div class="card">
+            <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:700;">Peak Density</div>
+            <div class="num" style="font-size:1.65rem;font-weight:800;color:var(--green);margin:6px 0;" id="statBestDensity">0.0 /min</div>
+            <div style="font-size:0.8rem;color:var(--muted);">Reps per minute</div>
+          </div>
+          <div class="card">
+            <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:700;">Best Pull-Up Session</div>
+            <div class="num" style="font-size:1.65rem;font-weight:800;color:var(--ink);margin:6px 0;" id="statBestPullSession">0 reps</div>
+            <div style="font-size:0.8rem;color:var(--muted);" id="statTotalPullSub">0 lifetime pull-ups</div>
+          </div>
+          <div class="card">
+            <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:700;">Lifetime Push-Ups</div>
+            <div class="num" style="font-size:1.65rem;font-weight:800;color:var(--crimson-bright);margin:6px 0;" id="statStreak">0 days</div>
+            <div style="font-size:0.8rem;color:var(--muted);" id="statTotalPushSub">0 lifetime push-ups</div>
+          </div>
+          <div class="card">
+            <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:700;">Body &amp; Max PRs</div>
+            <div class="num" style="font-size:1.5rem;font-weight:800;color:var(--ink);margin:6px 0;" id="statLatestBody">—</div>
+            <div style="font-size:0.8rem;color:var(--muted);" id="statBodyTrend">Log weight &amp; max sets below</div>
+          </div>
+        </div>
+
+        <!-- Weekly Hard Sets (Science Sweet Spot: 10–16 Sets / Week) -->
+        <div class="card" id="weeklySetsCard">
+          <div class="card-head" style="margin-bottom:10px;">
+            <div>
+              <h2 class="card-title">Weekly Working Sets (Science Sweet Spot: 10–16 / Wk)</h2>
+              <p class="card-sub">Exercise science shows 10–16 quality sets per muscle group per week builds strength &amp; muscle safely; 18+ increases overuse risk.</p>
+            </div>
+          </div>
+          <div class="grid-4" id="weeklySetsGrid"></div>
+        </div>
+
+        <!-- Push / Pull Shoulder Safeguard -->
+        <div class="card" id="balanceMeterCard">
+          <div class="card-head" style="margin-bottom:10px;">
+            <div>
+              <h2 class="card-title">7-Day Push / Pull Overwork Monitor</h2>
+              <p class="card-sub">Keeps pushing and pulling balanced so heavy push-ups &amp; burpees don't wreck your shoulders.</p>
+            </div>
+            <span class="badge num" id="balanceStatusBadge">NO DATA</span>
+          </div>
+          <div id="balanceMeterBody"></div>
+        </div>
+
+        <!-- Max-Set PRs & Session Log -->
+        <div class="grid-2">
+          <div class="card stack">
+            <div class="card-head" style="margin-bottom:0;">
+              <div>
+                <h2 class="card-title">Max-Set PR &amp; Body Check-In</h2>
+                <p class="card-sub">Track bodyweight, waist &amp; unbroken max push-ups / pull-ups.</p>
+              </div>
+              <button class="btn btn-sm btn-green" id="btnOpenCheckin" type="button">+ Log Check-In</button>
+            </div>
+            <div class="stack" id="checkinsList"></div>
+          </div>
+
+          <div class="card stack">
+            <div class="card-head" style="margin-bottom:0;">
+              <div>
+                <h2 class="card-title">Completed Workouts &amp; What They Built</h2>
+                <p class="card-sub">Every session shows total reps, time, and which muscles you hit.</p>
+              </div>
+            </div>
+            <div class="stack" id="sessionsList"></div>
+          </div>
+        </div>
+
+        <!-- 30-Day Daily 100 Push-Up Challenge Tracker -->
+        <div class="card" id="dailyChallenge30Card">
+          <div class="card-head" style="margin-bottom:10px;">
+            <div>
+              <h2 class="card-title">Daily 100 Push-Up Challenge (Last 30 Days)</h2>
+              <p class="card-sub">Combines workout push-ups (auto-credited) plus your separate daily sets. Kept isolated from your 4-week plan volume.</p>
+            </div>
+            <span class="badge green num" id="dc30SummaryBadge">0 / 30 DAYS</span>
+          </div>
+          <div class="daily-100-grid30" id="dc30Grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">14-Day Training Output</h2>
+              <p class="card-sub">Total reps logged each day over the last two weeks.</p>
+            </div>
+          </div>
+          <div class="heat-grid" id="heatmapGrid"></div>
+        </div>
+      </div>
+
+      <!-- SUB 4B: My Gear & Settings -->
+      <div class="sub-panel" id="sub-profile-settings">
+        <div class="library-head">
+          <div>
+            <h2 class="section-heading">My Gear &amp; Settings</h2>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btnExportBackup" type="button">Export JSON Backup</button>
+            <button class="btn btn-sm" id="btnImportBackup" type="button">Import Backup</button>
+            <input type="file" id="importBackupFile" accept=".json,application/json" style="display:none;" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Calisthenics &amp; Optional Equipment</h2>
+              <p class="card-sub">Check your door-frame pull-up bar &amp; bands now — check dip bars, rings, vest, or iron anytime you add new gear.</p>
+            </div>
+          </div>
+          <div class="grid-2" id="settingsEquipmentGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Pacing &amp; Preferences</h2>
+              <p class="card-sub">Leave "Auto-Start Rest Timer" unchecked if you prefer folding clothes or taking your own pace between sets.</p>
+            </div>
+          </div>
+          <form id="settingsProfileForm" class="stack">
+            <div class="grid-2">
+              <div class="field">
+                <label for="setAthleteName">Name</label>
+                <input type="text" id="setAthleteName" placeholder="Joshua" />
+              </div>
+              <div class="field">
+                <label for="setWeeklyGoal">Weekly Target Sessions</label>
+                <select id="setWeeklyGoal">
+                  <option value="3">3 Sessions / Week</option>
+                  <option value="4" selected>4 Sessions / Week</option>
+                  <option value="5">5 Sessions / Week</option>
+                  <option value="6">6 Sessions / Week</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="setStrengthRest">Optional Strength Rest Timer (sec)</label>
+                <input type="number" id="setStrengthRest" min="30" max="240" step="15" value="90" />
+              </div>
+              <div class="field">
+                <label for="setDensityRest">Optional Circuit Rest Timer (sec)</label>
+                <input type="number" id="setDensityRest" min="15" max="120" step="5" value="45" />
+              </div>
+            </div>
+            <div class="row-between" style="margin-top:6px;flex-wrap:wrap;gap:12px;">
+              <div class="row" style="gap:18px;flex-wrap:wrap;">
+                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:0.86rem;color:var(--ink-secondary);">
+                  <input type="checkbox" id="setDaily100Enabled" checked /> Show Daily 100 Challenge on Today
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:0.86rem;color:var(--ink-secondary);">
+                  <input type="checkbox" id="setAutoRestTimer" /> Auto-Start Rest Timer After Rounds
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:0.86rem;color:var(--ink-secondary);">
+                  <input type="checkbox" id="setAudioCues" checked /> Audio Tones
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:0.86rem;color:var(--ink-secondary);">
+                  <input type="checkbox" id="setVoiceCues" checked /> Run / Walk Voice Cues
+                </label>
+              </div>
+              <button class="btn btn-green" type="submit">Save Settings</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Optional Sticky Rest Timer (Only pops up if Auto-Rest is ON or manually triggered) -->
+  <div class="rest-bar" id="restBar">
+    <div class="row" style="gap:12px;">
+      <span style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:800;">Rest</span>
+      <span class="rest-time num" id="restDisplay">00:45</span>
+    </div>
+    <div class="row" style="gap:6px;">
+      <button class="btn btn-sm" data-rest-set="30" type="button">30s</button>
+      <button class="btn btn-sm" data-rest-set="45" type="button">45s</button>
+      <button class="btn btn-sm" data-rest-set="60" type="button">60s</button>
+      <button class="btn btn-sm btn-amber" id="btnRestAdd15" type="button">+15s</button>
+      <button class="btn btn-sm btn-red" id="btnRestStop" type="button">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Modal: Unified Modify Session (Too Sore · Pick Another Workout · Skip / Rest Day) -->
+  <div class="modal-backdrop" id="soreModal">
+    <div class="modal-box" style="max-width:600px;">
+      <div class="card-head" style="margin-bottom:10px;">
+        <div>
+          <span class="meta-kicker" id="modifyModalDayKicker">MODIFY SESSION</span>
+          <h2 class="card-title" style="margin-top:4px;">Modify Workout</h2>
+        </div>
+        <button class="btn btn-sm" data-close="soreModal" type="button">✕</button>
+      </div>
+      <div class="sub-nav-bar" style="margin-bottom:14px;" id="modifyModeTabs" role="tablist">
+        <button class="sub-nav-btn active" data-mod-tab="sore" type="button">Too Sore</button>
+        <button class="sub-nav-btn" data-mod-tab="other" type="button">Other Workout</button>
+        <button class="sub-nav-btn" data-mod-tab="skip" type="button">Skip / Rest Day</button>
+      </div>
+
+      <!-- Mode 1: Too Sore -->
+      <div id="modPanel-sore" class="stack" style="gap:10px;">
+        <p class="card-sub" style="margin:0;">Tap what feels sore or tight — we'll suggest lower-stress alternatives that protect that area.</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap;" id="soreAreaBtns">
+          <button class="btn btn-sm btn-red" data-sore="back" type="button">Lower Back Tight</button>
+          <button class="btn btn-sm" data-sore="push" type="button">Chest / Shoulders</button>
+          <button class="btn btn-sm" data-sore="pull" type="button">Back / Arms</button>
+          <button class="btn btn-sm" data-sore="legs" type="button">Legs / Knees</button>
+          <button class="btn btn-sm" data-sore="all" type="button">Whole Body Beat Up</button>
+        </div>
+        <div id="soreSuggestionsList" class="stack" style="gap:8px;"></div>
+      </div>
+
+      <!-- Mode 2: Pick Another Workout -->
+      <div id="modPanel-other" class="stack" style="display:none;gap:10px;">
+        <p class="card-sub" style="margin:0;">Switch this day's workout to any routine matching your equipment.</p>
+        <div id="modifyOtherList" class="stack" style="gap:8px;max-height:360px;overflow-y:auto;padding-right:4px;"></div>
+      </div>
+
+      <!-- Mode 3: Skip / Rest Day -->
+      <div id="modPanel-skip" class="stack" style="display:none;gap:12px;">
+        <p class="card-sub" style="margin:0;">Need extra recovery, busy schedule, or protecting your back? Skipping a session won't erase your 4-week plan.</p>
+        <div class="swap-opt-btn" onclick="window._markSelectedDaySkipped();">
+          <div>
+            <strong style="font-size:0.95rem;">Skip &amp; Take a Full Rest Day</strong>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Marks this day as Rest / Recovery so you come back fresher for the next session.</div>
+          </div>
+          <span class="btn btn-sm btn-green">Confirm Rest</span>
+        </div>
+        <div class="swap-opt-btn" onclick="window._applyDayOverride('workout', 'tpl_joint_flush');">
+          <div>
+            <strong style="font-size:0.95rem;">Swap to 12-Min Gentle Joint &amp; Back Flush</strong>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Zero impact, zero spinal load — light mobility &amp; blood flow instead of full rest.</div>
+          </div>
+          <span class="btn btn-sm">Use Flush</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Build / Edit / Clone Custom Workout -->
+  <div class="modal-backdrop" id="tplModal">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="card-head" style="margin-bottom:12px;">
+        <h2 class="card-title" id="tplModalTitle">Build Custom Workout</h2>
+        <button class="btn btn-sm" data-close="tplModal" type="button">✕</button>
+      </div>
+      <form id="tplForm" class="stack">
+        <input type="hidden" id="tplEditId" value="" />
+        <div class="grid-2">
+          <div class="field"><label>Workout Name</label><input type="text" id="tplName" placeholder="e.g. Basement 10-Round Grind" required /></div>
+          <div class="field"><label>Category</label>
+            <select id="tplCategory">
+              <option value="Full Body">Full Body / Conditioning</option>
+              <option value="Push / Chest">Push / Chest</option>
+              <option value="Pull / Back">Pull / Back</option>
+              <option value="Arms">Arms</option>
+              <option value="Legs">Legs</option>
+              <option value="Core">Core</option>
+              <option value="Cardio">Cardio</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-4">
+          <div class="field"><label>Equipment</label>
+            <select id="tplStyle">
+              <option value="zero">Zero Equipment</option>
+              <option value="bar_bands">Pull-Up Bar &amp; Bands</option>
+              <option value="kettlebell">Kettlebell</option>
+              <option value="dumbbells">Dumbbells</option>
+              <option value="curl_bar">Curl Bar</option>
+            </select>
+          </div>
+          <div class="field"><label>Mode</label>
+            <select id="tplMode">
+              <option value="density">Density Circuit</option>
+              <option value="strength">Strength</option>
+            </select>
+          </div>
+          <div class="field"><label>Rounds</label><input type="number" id="tplRounds" min="1" max="20" value="5" required /></div>
+          <div class="field"><label>Est. Min</label><input type="number" id="tplEstMin" min="5" max="90" value="15" required /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Rest (sec)</label><input type="number" id="tplRestSec" min="15" max="240" step="5" value="45" /></div>
+          <div class="field"><label>Notes</label><input type="text" id="tplNotes" placeholder="Optional tempo or goal note" /></div>
+        </div>
+        <div class="stack" id="tplRowsWrap"></div>
+        <div class="row-between">
+          <button class="btn btn-sm" id="btnAddTplRow" type="button">+ Add Exercise</button>
+          <button class="btn btn-green" type="submit">Save Workout</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Body & PR Check-In -->
+  <div class="modal-backdrop" id="checkinModal">
+    <div class="modal-box">
+      <div class="card-head" style="margin-bottom:12px;">
+        <h2 class="card-title">Log PR &amp; Body Check-In</h2>
+        <button class="btn btn-sm" data-close="checkinModal" type="button">✕</button>
+      </div>
+      <form id="checkinForm" class="stack">
+        <div class="grid-2">
+          <div class="field"><label>Weight (lbs)</label><input type="number" step="0.1" id="ckWeight" placeholder="190" /></div>
+          <div class="field"><label>Waist (in)</label><input type="number" step="0.1" id="ckWaist" placeholder="34.5" /></div>
+          <div class="field"><label>Max Push-Ups (unbroken / 1m)</label><input type="number" id="ckMaxPush" placeholder="35" /></div>
+          <div class="field"><label>Max Strict Pull-Ups</label><input type="number" id="ckMaxPull" placeholder="8" /></div>
+        </div>
+        <div class="field"><label>Notes</label><input type="text" id="ckNotes" placeholder="How joints & energy felt..." /></div>
+        <button class="btn btn-green" type="submit">Save Check-In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Log Run / Walk -->
+  <div class="modal-backdrop" id="logRunModal">
+    <div class="modal-box">
+      <div class="card-head" style="margin-bottom:12px;">
+        <h2 class="card-title">Log Run / Walk</h2>
+        <button class="btn btn-sm" data-close="logRunModal" type="button">✕</button>
+      </div>
+      <form id="logRunForm" class="stack">
+        <div class="field"><label>Session Name</label><input type="text" id="lrName" required /></div>
+        <div class="grid-2">
+          <div class="field"><label>Total Miles</label><input type="number" step="0.05" min="0" id="lrMiles" required /></div>
+          <div class="field"><label>Duration (min)</label><input type="number" step="0.5" min="1" id="lrMins" required /></div>
+        </div>
+        <div class="field"><label>Notes</label><input type="text" id="lrNotes" placeholder="Pace, weather, how back &amp; knees felt..." /></div>
+        <button class="btn btn-green" type="submit">Save Session</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Build Multi-Stage Run/Walk Plan -->
+  <div class="modal-backdrop" id="runPresetModal">
+    <div class="modal-box">
+      <div class="card-head" style="margin-bottom:12px;">
+        <h2 class="card-title">Build Multi-Stage Run / Walk Plan</h2>
+        <button class="btn btn-sm" data-close="runPresetModal" type="button">✕</button>
+      </div>
+      <form id="runPresetForm" class="stack">
+        <div class="field"><label>Plan Name</label><input type="text" id="rpName" placeholder="e.g. 6-Mile Two-Stage Ladder" required /></div>
+        <div class="field"><label>Notes</label><input type="text" id="rpNotes" placeholder="Stage breakdown..." /></div>
+        <div class="stack" id="runPhasesWrap"></div>
+        <div class="row-between">
+          <button class="btn btn-sm" id="btnAddRunPhase" type="button">+ Add Stage</button>
+          <button class="btn btn-green" type="submit">Save Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Clean Text Form Directions (No cartoons / animations!) -->
+  <div class="modal-backdrop" id="demoModal">
+    <div class="modal-box" style="max-width:580px;">
+      <div class="card-head" style="margin-bottom:12px;">
+        <div>
+          <span class="meta-kicker" id="demoModalCat">PUSH · ZERO GEAR</span>
+          <h2 class="card-title" id="demoModalTitle" style="margin-top:4px;">Exercise Directions</h2>
+        </div>
+        <button class="btn btn-sm" data-close="demoModal" type="button">✕</button>
+      </div>
+      <div id="demoModalBody" class="stack" style="gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Modal: 1-Tap Mid-Workout Exercise Swap -->
+  <div class="modal-backdrop" id="swapModal">
+    <div class="modal-box" style="max-width:540px;">
+      <div class="card-head" style="margin-bottom:12px;">
+        <div>
+          <span class="meta-kicker">INSTANT MOVEMENT SWAP</span>
+          <h2 class="card-title" id="swapModalTitle" style="margin-top:4px;">Swap Exercise</h2>
+        </div>
+        <button class="btn btn-sm" data-close="swapModal" type="button">✕</button>
+      </div>
+      <p class="card-sub" style="margin:0 0 14px;">Swaps across your current and remaining rounds without losing your set progress.</p>
+      <div class="stack" id="swapOptionsList"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Post-Workout Impact Debrief ("What This Workout Did For Me") -->
+  <div class="modal-backdrop" id="debriefModal">
+    <div class="modal-box" style="max-width:580px;">
+      <div class="card-head" style="margin-bottom:14px;">
+        <div>
+          <span class="meta-kicker">WORKOUT COMPLETE · IMPACT SUMMARY</span>
+          <h2 class="card-title" id="debriefTitle" style="margin-top:4px;">Session Breakdown</h2>
+        </div>
+        <button class="btn btn-sm" data-close="debriefModal" type="button">✕</button>
+      </div>
+      <div id="debriefBody" class="stack"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Clean 4-Tab Mobile Dock -->
+  <nav class="mobile-dock mobile-dock-4" aria-label="Mobile Navigation">
+    <button class="dock-btn active" data-tab="today" type="button">Today</button>
+    <button class="dock-btn" data-tab="train" type="button">Plan</button>
+    <button class="dock-btn" data-tab="run" type="button">Run</button>
+    <button class="dock-btn" data-tab="profile" type="button">Progress</button>
+  </nav>
+
+  <script src="./offline_seed.js?v=16.0"></script>
+  <script src="./offline_api.js?v=16.0"></script>
+  <script src="./app.js?v=16.0"></script>
+</body>
+</html>

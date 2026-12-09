@@ -1,0 +1,2412 @@
+/* HEALTH & CALISTHENICS — Personal Longevity, RIR Wave, Science Gap-Filler, Sore Swaps & GPS Run/Walk */
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+  let STATE = {
+    settings: {
+      athlete_name: "Joshua",
+      equipment: ["pullup_bar", "bands"],
+      pr_pushups: 35,
+      pr_pullups: 8,
+      pr_squats: 16,
+      pr_plank: 90,
+      use_531_scaling: true,
+      cycle_week: 1,
+      winter_no_run: false,
+      off_days: [5, 6],
+      auto_rest_timer: false,
+      ladders: { push: 0, pull: 0, legs: 0, bands: 0 }
+    },
+    ladders_meta: {},
+    stats: { last14: [], muscle_recovery: {} },
+    templates: [],
+    sessions: [],
+    checkins: [],
+    run_presets: [],
+    run_logs: [],
+    exercise_library: []
+  };
+
+  let ACTIVE_GEAR = "my_gear";
+  let ACTIVE_CAT = "all";
+  let ACTIVE_EX_CAT = "all";
+  let EX_SEARCH = "";
+  let ACTIVE_WORKOUT = null;
+  let REST_LEFT = 0;
+  let REST_TIMER = null;
+  let SELECTED_ANCHORS = new Set(["tpl_josh_10x", "tpl_navy_seal_burpees"]);
+  let ACTIVE_SORE_AREA = "back";
+  let SELECTED_DAY_IDX = null;
+  let ACTIVE_MODIFY_TAB = "sore";
+  let ACTIVE_GOAL_PLAN = "";
+  let PENDING_SWAP_PROMPT = null;
+
+  const GOAL_PLANS = [
+    {
+      id: "joint_longevity",
+      title: "Longevity & Joint Resilience",
+      tag: "Low Impact · Back-Safe",
+      bestFor: "Best if you want pain-free strength, lower-back protection, better posture, and steady sustainable energy.",
+      splitPills: ["Upper 1:1", "Single-Leg", "Mobility Flush", "Back & Rotators", "Spine-Safe Core"],
+      workouts: ["tpl_strength_upper", "tpl_split_squat_legs", "tpl_joint_flush", "tpl_shoulder_armor_pull", "tpl_mcgill_core"],
+      zeroFallbacks: ["tpl_overhead_armor", "tpl_split_squat_legs", "tpl_joint_flush", "tpl_zero_bar_back", "tpl_mcgill_core"],
+      cardioRef: "run_pure_walk_30"
+    },
+    {
+      id: "lean_conditioning",
+      title: "Fat Loss & Conditioning",
+      tag: "High Pace · Sweat & Stamina",
+      bestFor: "Best if you want to lean out, build work capacity, and keep your cardio engine sharp for PT tests.",
+      splitPills: ["10-Rd Circuit", "Spine-Safe Core", "Legs & Glutes", "Back & Posture", "12-Rd Cindy"],
+      workouts: ["tpl_josh_10x", "tpl_mcgill_core", "tpl_strength_lower", "tpl_shoulder_armor_pull", "tpl_cindy_12"],
+      zeroFallbacks: ["tpl_century_club", "tpl_mcgill_core", "tpl_split_squat_legs", "tpl_zero_bar_back", "tpl_juarez_valley"],
+      cardioRef: "run_tactical_30"
+    },
+    {
+      id: "arm_hypertrophy",
+      title: "Arms & Upper-Body Size",
+      tag: "Hypertrophy · Elbow-Safe Pump",
+      bestFor: "Best if you want bigger biceps, triceps, chest, and shoulders — spaced 48h apart so elbows stay healthy.",
+      splitPills: ["Upper Strength", "Legs & Glutes", "Dedicated Arms", "Spine-Safe Core", "Wide Pull & Push"],
+      workouts: ["tpl_strength_upper", "tpl_strength_lower", "tpl_bar_arms", "tpl_mcgill_core", "tpl_wide_pull_builder"],
+      zeroFallbacks: ["tpl_push_matrix", "tpl_split_squat_legs", "tpl_prison_arms_zero", "tpl_mcgill_core", "tpl_zero_bar_back"],
+      cardioRef: "run_zone2_walk"
+    },
+    {
+      id: "pullup_strength",
+      title: "Pull-Up & All-Around Strength",
+      tag: "Max Pull-Ups · Balanced Base",
+      bestFor: "Best if your #1 goal is driving your pull-up numbers higher while keeping strong legs, core, and pressing.",
+      splitPills: ["Pull-Up Pyramid", "Legs & Glutes", "Spine-Safe Core", "Wide Pull-Ups", "Upper 1:1"],
+      workouts: ["tpl_armstrong_pyramid", "tpl_strength_lower", "tpl_mcgill_core", "tpl_wide_pull_builder", "tpl_strength_upper"],
+      zeroFallbacks: ["tpl_zero_bar_back", "tpl_posterior_sprint", "tpl_mcgill_core", "tpl_split_squat_legs", "tpl_overhead_armor"],
+      cardioRef: "run_zone2_walk"
+    }
+  ];
+
+  const WAVE_META = {
+    1: { pct: 0.65, label: "WEEK 1 · RIR 3 BASE", desc: "Leave ~3 clean reps in the tank — groove strict form and zero joint strain." },
+    2: { pct: 0.75, label: "WEEK 2 · RIR 2 BUILD", desc: "Sweet spot for strength & hypertrophy — stop ~2 reps before form breaks." },
+    3: { pct: 0.85, label: "WEEK 3 · RIR 1 PEAK", desc: "Hardest week — crisp high-effort sets (~1 rep in reserve) before deload." },
+    4: { pct: 0.55, label: "WEEK 4 · DELOAD", desc: "Light recovery week — let tendons, shoulders, and lower back rebound stronger." }
+  };
+
+  let RUN_STATE = {
+    preset: null, running: false, phaseIdx: 0, phaseRound: 1, phaseStartMiles: 0,
+    mode: "run", secLeft: 180, elapsedSec: 0, intervalsDone: 0, gpsMiles: 0,
+    lastPos: null, gpsWatchId: null, wakeLock: null, timerId: null
+  };
+
+  function showToast(msg) {
+    const t = $("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+  window.showToast = showToast;
+  function openModal(id) { $(id)?.classList.add("open"); }
+  function closeModal(id) { $(id)?.classList.remove("open"); }
+
+  function fmtClock(sec) {
+    const s = Math.max(0, Math.floor(Number(sec || 0)));
+    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }
+  function fmtMinSecHuman(sec) {
+    const s = Math.max(0, Math.round(Number(sec || 0)));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    if (m > 0 && r > 0) return `${m}:${String(r).padStart(2, "0")}`;
+    return m > 0 ? `${m}:00` : `${r}s`;
+  }
+  function fmtPace(miles, sec) {
+    if (!miles || miles <= 0 || !sec || sec <= 0) return "—";
+    const spm = sec / miles;
+    return `${Math.floor(spm / 60)}:${String(Math.round(spm % 60)).padStart(2, "0")} /mi`;
+  }
+
+  function playTone(freq = 880, durMs = 150, count = 1) {
+    if (STATE.settings?.audio_cues === false) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = playTone._ctx || (playTone._ctx = new AC());
+      if (ctx.state === "suspended") ctx.resume();
+      for (let i = 0; i < count; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + i * ((durMs + 90) / 1000);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + durMs / 1000);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + durMs / 1000 + 0.02);
+      }
+    } catch {}
+  }
+
+  function speakCue(text) {
+    if (!$("chkRunVoice")?.checked) return;
+    try {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 1.05;
+        window.speechSynthesis.speak(u);
+      }
+    } catch {}
+  }
+
+  const IS_STATIC_HOST = (() => {
+    const h = window.location.hostname;
+    if (window.location.protocol === "file:") return true;
+    if (h === "localhost" || h === "127.0.0.1" || h.startsWith("192.168.") || h.startsWith("10.") || h.endsWith(".local")) return false;
+    return true;
+  })();
+
+  async function api(url, method = "GET", body = null) {
+    if (IS_STATIC_HOST && window.OfflineAPI) {
+      return window.OfflineAPI.request(url, method, body);
+    }
+    const opts = { method, headers: {} };
+    if (body !== null) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    try {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    } catch (err) {
+      if (window.OfflineAPI) return window.OfflineAPI.request(url, method, body);
+      throw err;
+    }
+  }
+
+  async function loadState() {
+    STATE = await api("/api/state");
+    if (!RUN_STATE.preset && STATE.run_presets?.length) {
+      selectRunPreset(STATE.run_presets[0].id, false);
+    }
+    renderAll();
+  }
+
+  // ==================== NAVIGATION (4 CLEAN TABS + SUB-TABS) ====================
+  function switchSubTab(group, sub) {
+    const panel = $(`tab-${group}`);
+    if (!panel) return;
+    panel.querySelectorAll(".sub-nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.sub === `${group}:${sub}`));
+    panel.querySelectorAll(".sub-panel").forEach((p) => p.classList.toggle("active", p.id === `sub-${group}-${sub}`));
+  }
+
+  function switchTab(tab, sub = null) {
+    let main = tab;
+    let subTarget = sub;
+    if (tab === "progress") { main = "profile"; subTarget = "progress"; }
+    else if (tab === "settings") { main = "profile"; subTarget = "settings"; }
+    else if (tab === "exercises") { main = "train"; subTarget = "skills"; }
+    document.querySelectorAll(".nav-btn, .dock-btn").forEach((x) => x.classList.toggle("active", x.dataset.tab === main));
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${main}`));
+    if (subTarget) switchSubTab(main, subTarget);
+  }
+
+  // ==================== RIR WAVE CALISTHENICS AUTO-SCALER ====================
+  function getCycleWeek() {
+    const w = Number(STATE.settings?.cycle_week || 1);
+    return WAVE_META[w] ? w : 1;
+  }
+
+  function scaleMoveTarget531(exName, baseTarget, roundCount) {
+    const s = STATE.settings || {};
+    const week = getCycleWeek();
+    const wave = WAVE_META[week];
+    const base = Math.max(1, Number(baseTarget || 10));
+    if (!s.use_531_scaling) return base;
+
+    const ex = String(exName || "").toLowerCase();
+    const prPush = Math.max(5, Number(s.pr_pushups || 35));
+    const prPull = Math.max(1, Number(s.pr_pullups || 8));
+    const prSplit = Math.max(4, Number(s.pr_squats || 16));
+    const prPlank = Math.max(20, Number(s.pr_plank || 90));
+
+    // Plank & core isometric holds scale cleanly from Strict Plank Hold (sec)
+    if (ex.includes("side plank")) {
+      return Math.max(15, Math.round((prPlank * 0.5 * wave.pct) / 5) * 5);
+    }
+    if (ex.includes("plank") && (ex.includes("(sec)") || ex.includes("hold"))) {
+      return Math.max(20, Math.round((prPlank * wave.pct) / 5) * 5);
+    }
+    if (ex.includes("(sec)") || ex.includes("hold")) {
+      return Math.max(15, Math.round((base * (wave.pct / 0.75)) / 5) * 5);
+    }
+
+    // Divide working volume cleanly by round count so 10-round circuits stay crisp and 3-4 round strength days push harder
+    const setDivisor = roundCount >= 8 ? 3.2 : roundCount >= 5 ? 2.2 : 1.55;
+
+    if ((ex.includes("pull-up") || ex.includes("pullup") || ex.includes("chin-up")) && !ex.includes("scapular")) {
+      return Math.max(1, Math.round((prPull * wave.pct) / (roundCount >= 8 ? 2.8 : 1.45)));
+    }
+    if (ex.includes("push-up") || ex.includes("pushup")) {
+      // Scale harder leverage variations down appropriately so targets stay realistic and joint-safe
+      const isHardPush = ex.includes("diamond") || ex.includes("pike") || ex.includes("dive") || ex.includes("pseudo") || ex.includes("decline") || ex.includes("archer") || ex.includes("tempo") || ex.includes("close");
+      const effPush = isHardPush ? prPush * 0.58 : prPush;
+      return Math.max(3, Math.round((effPush * wave.pct) / setDivisor));
+    }
+    if (ex.includes("split squat") || ex.includes("lunge") || ex.includes("pistol")) {
+      // Unilateral lower-body movements scale directly from Split Squats per leg
+      return Math.max(4, Math.round((prSplit * wave.pct) / (roundCount >= 8 ? 2.4 : 1.35)));
+    }
+    if (ex.includes("squat")) {
+      // Bilateral bodyweight squats scale gently relative to split squat strength
+      const isHardSquat = ex.includes("pause") || ex.includes("goblet") || ex.includes("tempo");
+      const effSquat = isHardSquat ? prSplit * 1.25 : prSplit * 1.85;
+      return Math.max(6, Math.round((effSquat * wave.pct) / setDivisor));
+    }
+    // Everything else (bands, burpees, dead bugs, bird-dogs, rows) scales cleanly with the RIR wave relative to Week 2 (75%)
+    return Math.max(1, Math.round(base * (wave.pct / 0.75)));
+  }
+
+  function hasEquipmentForTemplate(t) {
+    const g = (t.gear || "zero").toLowerCase();
+    if (g === "zero") return true;
+    const owned = new Set(STATE.settings.equipment || []);
+    if (g === "kettlebell" || g === "dumbbells" || g === "curl_bar") return owned.has(g);
+    const allEx = (t.rounds || []).flatMap((r) => (r.moves || []).map((m) => String(m.exercise || "").toLowerCase()));
+    const needsBar = allEx.some((x) => x.includes("pull-up") || x.includes("chin-up") || x.includes("hanging") || x.includes("scapular"));
+    const needsBand = allEx.some((x) => x.includes("band"));
+    if (needsBar && !owned.has("pullup_bar")) return false;
+    if (needsBand && !owned.has("bands")) return false;
+    if (!needsBar && !needsBand && !owned.has("pullup_bar") && !owned.has("bands")) return false;
+    return true;
+  }
+
+  function findExerciseByName(name) {
+    const lib = STATE.exercise_library || [];
+    const n = String(name || "").trim().toLowerCase();
+    if (!n) return null;
+    let found = lib.find((e) => e.name.toLowerCase() === n || (e.aliases || []).some((a) => a.toLowerCase() === n));
+    if (found) return found;
+    return lib.find((e) => n.includes(e.name.toLowerCase()) || e.name.toLowerCase().includes(n) || (e.aliases || []).some((a) => n.includes(a.toLowerCase())));
+  }
+
+  function getCueForMove(exName) {
+    const ex = findExerciseByName(exName);
+    if (ex?.key_cue) return ex.key_cue;
+    const l = String(exName || "").toLowerCase();
+    for (const [k, v] of (STATE.exercise_cues || [])) {
+      if (l.includes(k)) return v;
+    }
+    return "Controlled lower · full lockout · crisp form";
+  }
+
+  function getOwnedGearWeights(gearKey) {
+    const gw = STATE.settings?.gear_weights || {};
+    const arr = Array.isArray(gw[gearKey]) ? gw[gearKey] : [];
+    return arr.map(Number).filter((x) => x > 0).sort((a, b) => a - b);
+  }
+
+  function inferMoveGearKey(exName, tplGear) {
+    const l = String(exName || "").toLowerCase();
+    if (l.includes("kettlebell") || l.includes("kb ") || tplGear === "kettlebell") return "kettlebell";
+    if (l.includes("ez-bar") || l.includes("curl bar") || tplGear === "curl_bar") return "curl_bar";
+    if (l.includes("dumbbell") || l.includes("db ") || tplGear === "dumbbells") return "dumbbells";
+    return "";
+  }
+
+  function inferMoveGearWeight(exName, tplGear) {
+    const gk = inferMoveGearKey(exName, tplGear);
+    if (!gk) return 0;
+    const wts = getOwnedGearWeights(gk);
+    return wts.length ? wts[Math.floor(wts.length / 2)] : 0;
+  }
+
+  // ==================== "WHAT THIS WORKOUT DID FOR ME" IMPACT ANALYZER ====================
+  function describeSessionImpact(sess) {
+    const parts = [];
+    const push = Number(sess.pushups || 0);
+    const pull = Number(sess.pullups || 0);
+    const legs = Number(sess.squats || 0);
+    const bands = Number(sess.band_reps || 0);
+    const total = Number(sess.total_reps || 0);
+    if (push > 0) parts.push(`Chest, front delts & triceps (${push} push reps)`);
+    if (pull > 0) parts.push(`Lats, upper back & grip (${pull} pull-ups)`);
+    if (bands > 0) parts.push(`Rotator cuff & arm endurance (${bands} band/arm reps)`);
+    if (legs > 0) parts.push(`Quads, glutes & work capacity (${legs} leg reps)`);
+    if (!parts.length && total > 0) parts.push(`Core stability, conditioning & total-body durability (${total} reps)`);
+
+    const benefits = [];
+    if (push > 0 && pull > 0) benefits.push("Balanced 1:1 upper-body strength");
+    else if (push >= 50 && pull === 0) benefits.push("High push endurance — hit a Pull or Band Face Pull session next to protect your shoulders");
+    if (legs >= 40) benefits.push("Lower-body stamina & knee stability");
+    if (Number(sess.reps_per_min || 0) >= 12) benefits.push("High metabolic conditioning density");
+    if (Number(sess.vest_lbs || 0) > 0) benefits.push(`Loaded durability (+${sess.vest_lbs} lb)`);
+    return {
+      muscles: parts.join(" · ") || "Full-body conditioning",
+      benefit: benefits.join(" · ") || "Consistent bodyweight strength & movement quality"
+    };
+  }
+
+  // ==================== TODAY'S MISSION, RECOVERY PULSE & LAST WORKOUT IMPACT ====================
+  function getActiveTrack() {
+    const tracks = STATE.program_tracks || {};
+    const ap = STATE.settings?.active_program || "strength_yard_4";
+    const winter = Boolean(STATE.settings?.winter_no_run);
+    let baseTrack = null;
+    if (ap === "custom_plan" && Array.isArray(STATE.settings?.custom_schedule) && STATE.settings.custom_schedule.length === 7) {
+      baseTrack = {
+        id: "custom_plan",
+        name: STATE.settings.cycle_name || "My Custom 4-Week Plan",
+        summary: `${winter ? "Winter Mode (Indoor Cardio) · " : ""}Custom rules & science-balanced weekly schedule.`,
+        days: STATE.settings.custom_schedule
+      };
+    } else {
+      baseTrack = tracks[ap] || tracks.strength_yard_4 || Object.values(tracks)[0];
+    }
+    if (!baseTrack) return null;
+    if (!winter) return baseTrack;
+    const hasRunDay = (baseTrack.days || []).some((d) => d.type === "run");
+    if (!hasRunDay) return baseTrack;
+    return {
+      ...baseTrack,
+      summary: `${baseTrack.summary} Winter Mode active — outdoor runs swapped to Indoor Low-Impact Cardio Conditioning.`,
+      days: (baseTrack.days || []).map((d) =>
+        d.type === "run"
+          ? { ...d, type: "workout", ref: "tpl_indoor_cardio", label: "Indoor Low-Impact Cardio Conditioning" }
+          : d
+      )
+    };
+  }
+
+  function _overrideStoreKey() {
+    return `hc_day_overrides_${STATE.stats?.week_monday || "current"}`;
+  }
+  function getDayOverrides() {
+    try {
+      const raw = localStorage.getItem(_overrideStoreKey());
+      return raw ? JSON.parse(raw) : {};
+    } catch { return {}; }
+  }
+  function saveDayOverrides(map) {
+    try { localStorage.setItem(_overrideStoreKey(), JSON.stringify(map)); } catch {}
+  }
+
+  function getDayFocusLabel(d, tpl) {
+    if (!d) return "Rest";
+    if (d.type === "skipped") return "Rest";
+    if (d.type === "recovery") return "Rest";
+    if (d.type === "run") return "Run / Walk";
+    if (tpl) {
+      if (tpl.id === "tpl_joint_flush") return "Mobility";
+      if (tpl.id === "tpl_indoor_cardio" || String(tpl.category || "") === "Cardio") return "Indoor Cardio";
+      if (tpl.id === "tpl_strength_upper" || tpl.id === "tpl_db_upper") return "Upper Body";
+      const cat = String(tpl.category || "");
+      if (cat === "Arms") return "Arms";
+      if (cat === "Legs") return "Legs";
+      if (cat === "Pull / Back") return "Back & Pull";
+      if (cat === "Push / Chest") return "Chest & Push";
+      if (cat === "Core") return "Core";
+      if (cat === "Full Body") return "Full Body";
+    }
+    const lbl = String(d.label || "").toLowerCase();
+    if (lbl.includes("upper")) return "Upper Body";
+    if (lbl.includes("lower") || lbl.includes("leg")) return "Legs";
+    if (lbl.includes("pull") || lbl.includes("back")) return "Back & Pull";
+    if (lbl.includes("arm")) return "Arms";
+    if (lbl.includes("core")) return "Core";
+    return "Full Body";
+  }
+
+  function describeWorkoutPurpose(tpl) {
+    if (!tpl) return "Rest and recovery day so your muscles, joints, and nervous system adapt and come back stronger.";
+    const cat = String(tpl.category || "");
+    if (tpl.id === "tpl_indoor_cardio" || cat === "Cardio") {
+      return "Sustains cardiovascular fitness, aerobic base, and caloric burn indoors — zero running, zero jumping, and zero lower-back impact.";
+    }
+    if (tpl.id === "tpl_joint_flush") {
+      return "Gentle zero-impact mobility, scapular activation, and light blood flow — relieves lower-back tightness and stiffness without adding fatigue.";
+    }
+    if (tpl.id === "tpl_strength_upper") {
+      return "Builds balanced chest, back, shoulder, and arm strength with a 1:1 push-to-pull ratio to keep your shoulders healthy and posture strong.";
+    }
+    if (cat === "Arms") {
+      return "Targets biceps, triceps, and forearms for upper-arm hypertrophy and elbow tendon resilience without stressing your lower back.";
+    }
+    if (cat === "Pull / Back") {
+      return "Strengthens lats, upper back, rear delts, and pulling grip — counteracts daily slouching and protects shoulder joints.";
+    }
+    if (cat === "Push / Chest") {
+      return "Develops chest, front shoulders, and triceps pressing strength and muscular endurance with strict bodyweight control.";
+    }
+    if (cat === "Legs") {
+      return "Builds quad, glute, and hamstring strength plus single-leg knee and hip stability — back-friendly lower-body foundation.";
+    }
+    if (cat === "Core") {
+      return "Reinforces deep trunk bracing, spinal stability, and abdominal endurance to protect your lower back during daily life and training.";
+    }
+    return "Full-body calisthenics conditioning combining strength, work capacity, and cardiovascular stamina in one efficient session.";
+  }
+
+  window._selectMissionDay = (dayIdx) => {
+    SELECTED_DAY_IDX = Number(dayIdx);
+    renderToday();
+  };
+
+  window._launchMission = (type, ref) => {
+    if (type === "workout" && ref) {
+      window._startCircuit(ref);
+      return;
+    }
+    if (type === "run") {
+      switchTab("run");
+      if (ref) selectRunPreset(ref, true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    showToast("Scheduled Rest Day — recover well, or click Modify to pick a light session.");
+  };
+
+  window._openModifyModal = (defaultTab = "sore") => {
+    const todayWd = Number(STATE.stats?.today_weekday ?? ((new Date().getDay() + 6) % 7));
+    const selIdx = SELECTED_DAY_IDX !== null ? SELECTED_DAY_IDX : todayWd;
+    const dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    if ($("modifyModalDayKicker")) {
+      $("modifyModalDayKicker").textContent = `MODIFYING ${dayNames[selIdx] ? dayNames[selIdx].toUpperCase() : "SESSION"}`;
+    }
+    renderSoreSuggestions(ACTIVE_SORE_AREA);
+    renderModifyOtherWorkouts();
+    window._switchModifyTab(defaultTab);
+    openModal("soreModal");
+  };
+
+  window._switchModifyTab = (tabKey) => {
+    ACTIVE_MODIFY_TAB = tabKey;
+    document.querySelectorAll("[data-mod-tab]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.modTab === tabKey);
+    });
+    ["sore", "other", "skip"].forEach((k) => {
+      const el = $(`modPanel-${k}`);
+      if (el) el.style.display = k === tabKey ? "flex" : "none";
+    });
+  };
+
+  window._applyDayOverride = (type, ref) => {
+    const todayWd = Number(STATE.stats?.today_weekday ?? ((new Date().getDay() + 6) % 7));
+    const selIdx = SELECTED_DAY_IDX !== null ? SELECTED_DAY_IDX : todayWd;
+    const track = getActiveTrack();
+    const overrides = getDayOverrides();
+
+    // Capture what was originally scheduled on selIdx before changing it
+    const origDay = (track?.days || []).find((d) => d.day === selIdx);
+    const prevEff = overrides[String(selIdx)] || (origDay ? { type: origDay.type, ref: origDay.ref || "" } : null);
+    const prevTpl = prevEff?.type === "workout" ? (STATE.templates || []).find((t) => t.id === prevEff.ref) : null;
+    const prevFocus = prevEff ? getDayFocusLabel(prevEff, prevTpl) : "Rest";
+
+    overrides[String(selIdx)] = { type, ref };
+    saveDayOverrides(overrides);
+
+    // Check for direct back-to-back muscle focus collision with tomorrow (or yesterday if Sunday)
+    PENDING_SWAP_PROMPT = null;
+    const newTpl = type === "workout" ? (STATE.templates || []).find((t) => t.id === ref) : null;
+    const newFocus = getDayFocusLabel({ type, ref }, newTpl);
+    const collisionFocuses = new Set(["Upper Body", "Legs", "Back & Pull", "Arms", "Chest & Push", "Full Body"]);
+    const nextIdx = selIdx < 6 ? selIdx + 1 : selIdx - 1;
+    const nextOrig = (track?.days || []).find((d) => d.day === nextIdx);
+    const nextEff = overrides[String(nextIdx)] || (nextOrig ? { type: nextOrig.type, ref: nextOrig.ref || "" } : null);
+    const nextTpl = nextEff?.type === "workout" ? (STATE.templates || []).find((t) => t.id === nextEff.ref) : null;
+    const nextFocus = nextEff ? getDayFocusLabel(nextEff, nextTpl) : "Rest";
+
+    if (
+      collisionFocuses.has(newFocus) &&
+      nextFocus === newFocus &&
+      prevEff &&
+      prevEff.type === "workout" &&
+      prevEff.ref &&
+      prevFocus !== newFocus
+    ) {
+      const dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+      const shortNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      PENDING_SWAP_PROMPT = {
+        fromDay: selIdx,
+        toDay: nextIdx,
+        fromShort: shortNames[selIdx],
+        toShort: shortNames[nextIdx],
+        targetDayName: dayNames[nextIdx],
+        focus: newFocus,
+        swapType: prevEff.type,
+        swapRef: prevEff.ref,
+        swapFocus: prevFocus
+      };
+    }
+
+    closeModal("soreModal");
+    renderToday();
+    showToast(newTpl ? `Swapped to ${newTpl.name} — preview below, click Start Workout when ready.` : "Session updated.");
+  };
+
+  window._acceptCollisionSwap = () => {
+    if (!PENDING_SWAP_PROMPT) return;
+    const p = PENDING_SWAP_PROMPT;
+    const overrides = getDayOverrides();
+    overrides[String(p.toDay)] = { type: p.swapType, ref: p.swapRef };
+    saveDayOverrides(overrides);
+    PENDING_SWAP_PROMPT = null;
+    renderToday();
+    showToast(`Swapped ${p.targetDayName} to ${p.swapFocus} — 48h recovery preserved!`);
+  };
+
+  window._dismissCollisionSwap = () => {
+    PENDING_SWAP_PROMPT = null;
+    renderToday();
+  };
+
+  window._markSelectedDaySkipped = () => {
+    const todayWd = Number(STATE.stats?.today_weekday ?? ((new Date().getDay() + 6) % 7));
+    const selIdx = SELECTED_DAY_IDX !== null ? SELECTED_DAY_IDX : todayWd;
+    const overrides = getDayOverrides();
+    overrides[String(selIdx)] = { type: "skipped", ref: "" };
+    saveDayOverrides(overrides);
+    closeModal("soreModal");
+    renderToday();
+    showToast("Full Rest Day saved — recover well and come back fresher.");
+  };
+
+  window._clearDayOverride = () => {
+    const todayWd = Number(STATE.stats?.today_weekday ?? ((new Date().getDay() + 6) % 7));
+    const selIdx = SELECTED_DAY_IDX !== null ? SELECTED_DAY_IDX : todayWd;
+    const overrides = getDayOverrides();
+    delete overrides[String(selIdx)];
+    saveDayOverrides(overrides);
+    renderToday();
+    showToast("Restored scheduled workout.");
+  };
+
+  function renderModifyOtherWorkouts() {
+    const wrap = $("modifyOtherList");
+    if (!wrap) return;
+    const owned = (STATE.templates || []).filter(hasEquipmentForTemplate);
+    wrap.innerHTML = owned.map((t) => {
+      const moves = [...new Set((t.rounds || []).flatMap((r) => (r.moves || []).map((m) => m.exercise)))].slice(0, 4).join(" · ");
+      return `
+        <div class="swap-opt-btn" onclick="window._applyDayOverride('workout', '${esc(t.id)}');">
+          <div>
+            <strong style="font-size:0.92rem;">${esc(t.name)}</strong>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">${esc(getDayFocusLabel({ type: "workout" }, t))} · ~${t.est_min} min · ${esc(moves)}</div>
+          </div>
+          <span class="btn btn-sm btn-green">Select</span>
+        </div>`;
+    }).join("");
+  }
+
+  function renderToday() {
+    const track = getActiveTrack();
+    const week = getCycleWeek();
+    const wave = WAVE_META[week];
+
+    // Wave pills
+    document.querySelectorAll("[data-week]").forEach((b) => b.classList.toggle("active", Number(b.dataset.week) === week));
+
+    // Track selector
+    const sel = $("programTrackSelect");
+    if (sel) {
+      const tracks = Object.values(STATE.program_tracks || {});
+      const hasCustom = Array.isArray(STATE.settings?.custom_schedule) && STATE.settings.custom_schedule.length === 7;
+      sel.innerHTML = [
+        hasCustom ? `<option value="custom_plan" ${track?.id === "custom_plan" ? "selected" : ""}>My Custom 4-Week Plan</option>` : "",
+        ...tracks.map((tr) => `<option value="${esc(tr.id)}" ${track?.id === tr.id ? "selected" : ""}>${esc(tr.name)}</option>`)
+      ].join("");
+    }
+
+    const s = STATE.stats || {};
+    if ($("weeklyGoalBadge")) {
+      $("weeklyGoalBadge").textContent = `${s.weekly_sessions_count || 0} / ${s.weekly_goal || 4} THIS WEEK`;
+    }
+
+    const todayWd = Number(s.today_weekday ?? ((new Date().getDay() + 6) % 7));
+    if (SELECTED_DAY_IDX === null) SELECTED_DAY_IDX = todayWd;
+    const weekDone = s.week_done_days || {};
+    const mondayStr = s.week_monday || "";
+    const overrides = getDayOverrides();
+
+    const effectiveDays = (track?.days || []).map((d) => {
+      const ov = overrides[String(d.day)];
+      if (!ov) return { ...d, _modified: false };
+      return { ...d, type: ov.type, ref: ov.ref || "", _modified: true };
+    });
+
+    if ($("missionWeekStrip") && track) {
+      $("missionWeekStrip").innerHTML = effectiveDays.map((d) => {
+        let iso = "";
+        if (mondayStr) {
+          const dt = new Date(`${mondayStr}T12:00:00`);
+          dt.setDate(dt.getDate() + d.day);
+          iso = dt.toISOString().slice(0, 10);
+        }
+        const isDone = Boolean(iso && weekDone[iso]);
+        const isToday = d.day === todayWd;
+        const isSelected = d.day === SELECTED_DAY_IDX;
+        const tpl = d.type === "workout" ? (STATE.templates || []).find((t) => t.id === d.ref) : null;
+        const focusTag = getDayFocusLabel(d, tpl);
+        return `
+          <button type="button" class="week-day ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}" onclick="window._selectMissionDay(${d.day})" title="Click to preview ${esc(d.short)}: ${esc(focusTag)}">
+            <div class="week-day-name">${esc(d.short)}${isDone ? " ✓" : isToday ? " ·" : ""}</div>
+            <div class="week-day-tag">${esc(focusTag)}</div>
+          </button>`;
+      }).join("");
+    }
+
+    if ($("missionTodayBar") && track) {
+      const fullDayNames = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+      const chosenDay = effectiveDays.find((d) => d.day === SELECTED_DAY_IDX) || effectiveDays[0];
+      const isToday = chosenDay?.day === todayWd;
+      const tpl = chosenDay?.type === "workout" ? (STATE.templates || []).find((t) => t.id === chosenDay.ref) : null;
+      const runP = chosenDay?.type === "run" ? (STATE.run_presets || []).find((r) => r.id === chosenDay.ref) : null;
+      const focusLabel = getDayFocusLabel(chosenDay, tpl);
+
+      const title = chosenDay?.type === "skipped"
+        ? "Rest & Recovery Day"
+        : tpl
+          ? tpl.name
+          : runP
+            ? runP.name
+            : "Scheduled Rest Day";
+
+      const purposeText = chosenDay?.type === "skipped"
+        ? "Marked as a full recovery day. Gives muscles, joints, and your lower back time to rebound so your next session feels crisp."
+        : tpl
+          ? describeWorkoutPurpose(tpl)
+          : runP
+            ? (runP.notes || "Cardiovascular conditioning and aerobic base work — low-stress movement for heart health and longevity.")
+            : "Planned off day in your weekly schedule. Prioritize sleep, hydration, and easy walking so you come back stronger.";
+
+      const metaLine = tpl
+        ? `${tpl.rounds.length} rounds · ~${tpl.est_min} min · ${wave.desc}`
+        : runP
+          ? `GPS Run / Walk · Guided pace & intervals`
+          : "";
+
+      const movePills = tpl
+        ? [...new Set((tpl.rounds || []).flatMap((r) => (r.moves || []).map((m) => m.exercise)))].slice(0, 6)
+        : [];
+
+      const primaryBtn = chosenDay?.type === "workout" && tpl
+        ? `<button class="btn btn-green btn-lg" type="button" onclick="window._startCircuit('${esc(tpl.id)}')">Start Workout</button>`
+        : chosenDay?.type === "run"
+          ? `<button class="btn btn-green btn-lg" type="button" onclick="window._launchMission('run','${esc(chosenDay.ref)}')">Open Run / Walk</button>`
+          : chosenDay?._modified
+            ? `<button class="btn btn-lg" type="button" onclick="window._clearDayOverride()">Restore Workout</button>`
+            : `<button class="btn btn-lg" type="button" onclick="window._startCircuit('tpl_joint_flush')">Optional 12m Mobility</button>`;
+
+      const modifyBtn = `<button class="btn btn-lg" type="button" onclick="window._openModifyModal('sore')">Modify</button>`;
+      const resetLink = chosenDay?._modified && chosenDay?.type !== "skipped"
+        ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._clearDayOverride()">Reset to Plan</button>`
+        : "";
+
+      $("missionTodayBar").innerHTML = `
+        <div class="mission-hero-copy">
+          <div class="meta-kicker">${esc(fullDayNames[chosenDay?.day ?? 0])}${isToday ? " (TODAY)" : ""} · ${esc(focusLabel.toUpperCase())} · ${esc(wave.label)}${chosenDay?._modified ? " · MODIFIED" : ""}</div>
+          <h2 class="mission-hero-title">${esc(title)}</h2>
+          ${metaLine ? `<p class="mission-hero-desc" style="margin-top:6px;">${esc(metaLine)}</p>` : ""}
+          <div class="mission-purpose-box"><strong>What it's for:</strong> ${esc(purposeText)}</div>
+          ${movePills.length ? `<div class="mission-preview-pills">${movePills.map((m) => `<span class="mission-preview-pill">${esc(m)}</span>`).join("")}</div>` : ""}
+        </div>
+        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;">${primaryBtn}${modifyBtn}${resetLink}</div>`;
+    }
+
+    const swapBanner = $("collisionSwapBanner");
+    if (swapBanner) {
+      if (PENDING_SWAP_PROMPT) {
+        const p = PENDING_SWAP_PROMPT;
+        swapBanner.style.display = "flex";
+        swapBanner.innerHTML = `
+          <span><strong>Recovery Tip:</strong> ${esc(p.targetDayName)} is also <strong>${esc(p.focus)}</strong>. Swap ${esc(p.targetDayName)} to ${esc(p.fromShort)}'s <strong>${esc(p.swapFocus)}</strong> to keep 48h recovery?</span>
+          <div class="row" style="gap:8px;flex-shrink:0;">
+            <button class="btn btn-green btn-sm" type="button" onclick="window._acceptCollisionSwap()">Swap ${esc(p.toShort)} ↔ ${esc(p.fromShort)}</button>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="window._dismissCollisionSwap()">Keep As-Is</button>
+          </div>`;
+      } else {
+        swapBanner.style.display = "none";
+      }
+    }
+
+    if ($("missionTrackSummary") && track) {
+      $("missionTrackSummary").textContent = track.summary || "";
+    }
+
+    // Last Completed Workout Impact Card ("What It Did For Me")
+    const impactCard = $("lastWorkoutImpactCard");
+    const lastSess = (STATE.sessions || [])[0];
+    if (impactCard) {
+      if (lastSess) {
+        const imp = describeSessionImpact(lastSess);
+        impactCard.style.display = "flex";
+        impactCard.innerHTML = `
+          <div class="row-between">
+            <div>
+              <span class="eyebrow">Last Completed Workout · ${esc(lastSess.session_date)}</span>
+              <h3 class="card-title" style="font-size:1.12rem;margin-top:3px;">${esc(lastSess.template_name)}</h3>
+            </div>
+            <span class="badge green num">${lastSess.total_reps} reps · ${fmtClock(lastSess.duration_sec)}</span>
+          </div>
+          <div style="font-size:0.86rem;color:var(--ink-secondary);line-height:1.5;">
+            <strong style="color:var(--ink);">What it worked:</strong> ${esc(imp.muscles)}<br/>
+            <strong style="color:var(--ink);">Training effect:</strong> ${esc(imp.benefit)}
+          </div>`;
+      } else {
+        impactCard.style.display = "none";
+      }
+    }
+
+    renderActiveWorkout();
+  }
+
+  function renderRecoveryStrip() {
+    const grid = $("muscleRecoveryGrid");
+    const banner = $("injuryGuardrailBanner");
+    const sumLine = $("recoverySummaryLine");
+    const dot = $("recoveryPulseDot");
+    if (!grid || !banner) return;
+
+    const rec = STATE.stats?.muscle_recovery || {};
+    const labels = [
+      ["chest", "Chest"], ["shoulders", "Shoulders"], ["back", "Back / Lats"],
+      ["arms", "Arms"], ["core", "Core"], ["legs", "Legs"]
+    ];
+    grid.innerHTML = labels.map(([k, lbl]) => {
+      const item = rec[k] || { pct: 100, status: "fresh" };
+      const tag = item.status === "fresh" ? "FRESH" : item.status === "moderate" ? "WORKED" : "OVERWORKED";
+      return `
+        <div class="rec-tile ${esc(item.status)}">
+          <div class="rec-tile-name">${esc(lbl)}</div>
+          <div class="rec-tile-val">${item.pct}% <span style="font-size:0.65rem;color:var(--muted);">${tag}</span></div>
+          <div class="rec-bar-track"><div class="rec-bar-fill" style="width:${item.pct}%;"></div></div>
+        </div>`;
+    }).join("");
+
+    const s = STATE.stats || {};
+    const fatigued = labels.filter(([k]) => rec[k]?.status === "fatigued").map(([, lbl]) => lbl);
+    let level = "";
+    const notes = [];
+    if (s.push_pull_status === "push_heavy") {
+      level = "warn";
+      notes.push(`Balance Tip: ${s.week_push_sets || 0} Push sets vs ${s.week_pull_sets || 0} Pull sets logged this week — include a Back/Pull session next to keep shoulders balanced.`);
+    } else if (s.push_pull_status === "balanced") {
+      notes.push(`Push/Pull balance is on track (${s.push_pull_ratio}:1) — shoulders are well-supported.`);
+    }
+    if (fatigued.length) {
+      if (!level) level = "warn";
+      notes.push(`Worked recently: ${fatigued.join(", ")} — click Modify if you want to train a fresher muscle group today.`);
+    }
+    if (!notes.length) notes.push("All muscle groups are fresh and ready to train.");
+
+    banner.className = `guardrail-banner ${level}`;
+    banner.innerHTML = `<span>${esc(notes.join(" · "))}</span>`;
+    if (dot) dot.className = `pulse-dot ${level}`;
+    if (sumLine) sumLine.textContent = notes[0];
+  }
+
+  // ==================== SEPARATE DAILY 100 PUSH-UP CHALLENGE (AUTO-CREDIT FROM WORKOUTS) ====================
+  window._logDaily100 = async (reps, kind = "pushups") => {
+    const res = await api("/api/daily_challenge", "POST", { action: "add", reps, kind });
+    STATE = res.state;
+    renderDailyChallenge();
+    renderProgress();
+    const dc = STATE.stats?.daily_challenge || {};
+    if (kind === "band_pulls") {
+      showToast(`+${reps} Band Pull-Aparts (${dc.today_band_pulls || 0} today)`);
+    } else if ((dc.today_total || 0) >= (dc.goal || 100) && (dc.today_total || 0) - reps < (dc.goal || 100)) {
+      showToast(`Daily ${dc.goal || 100} Push-Ups complete!`);
+    } else {
+      showToast(`+${reps} Push-Ups (${dc.today_total || 0} / ${dc.goal || 100})`);
+    }
+  };
+
+  window._undoDaily100 = async (kind = "pushups") => {
+    const res = await api("/api/daily_challenge", "POST", { action: "undo", kind });
+    STATE = res.state;
+    renderDailyChallenge();
+    renderProgress();
+    showToast("Undid last entry.");
+  };
+
+  window._logDaily100Custom = () => {
+    const inp = $("dcCustomReps");
+    const reps = Math.max(1, Math.min(500, Number(inp?.value || 0)));
+    if (!reps) {
+      showToast("Enter a rep count first (e.g. 25, 40, or 100).");
+      return;
+    }
+    window._logDaily100(reps, "pushups");
+  };
+
+  function renderDailyChallenge() {
+    const card = $("dailyChallengeCard");
+    if (!card) return;
+    const enabled = STATE.settings?.daily_100_enabled !== false;
+    if (!enabled) {
+      card.style.display = "none";
+      return;
+    }
+    card.style.display = "flex";
+    const dc = STATE.stats?.daily_challenge || { goal: 100, today_workout: 0, today_bonus: 0, today_total: 0, today_band_pulls: 0, best_single_set: 0, streak: 0, can_undo: false, can_undo_band: false };
+    const goal = Number(dc.goal || 100);
+    const total = Number(dc.today_total || 0);
+    const pct = Math.min(100, Math.round((total / Math.max(1, goal)) * 100));
+    const hit = total >= goal;
+    const creditNote = dc.today_workout > 0
+      ? `${dc.today_workout} from today's workout + ${dc.today_bonus} daily sets`
+      : "Separate from your 4-week plan — workout push-ups auto-credit here";
+
+    card.innerHTML = `
+      <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+        <div>
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="eyebrow">Daily ${goal} Push-Up Challenge</span>
+            ${dc.best_single_set > 0 ? `<span class="badge num">BEST SET: ${dc.best_single_set} / 100</span>` : ""}
+            ${dc.streak > 0 ? `<span class="badge green num">${dc.streak}-DAY STREAK</span>` : ""}
+            ${hit ? `<span class="badge green">COMPLETE ✓</span>` : ""}
+          </div>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(creditNote)}</div>
+        </div>
+        <div class="num" style="font-size:1.35rem;font-weight:800;color:${hit ? "var(--green)" : "var(--ink)"};">${total} <span style="font-size:0.85rem;color:var(--muted);font-weight:600;">/ ${goal}</span></div>
+      </div>
+      <div class="daily-100-bar-track"><div class="daily-100-bar-fill ${hit ? "done" : ""}" style="width:${pct}%;"></div></div>
+      <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+        <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-sm" type="button" onclick="window._logDaily100(10,'pushups')">+10</button>
+          <button class="btn btn-sm" type="button" onclick="window._logDaily100(20,'pushups')">+20</button>
+          <button class="btn btn-sm btn-green" type="button" onclick="window._logDaily100(25,'pushups')">+25</button>
+          <button class="btn btn-sm" type="button" onclick="window._logDaily100(30,'pushups')">+30</button>
+          <button class="btn btn-sm" type="button" onclick="window._logDaily100(50,'pushups')">+50</button>
+          <div class="row" style="gap:4px;align-items:center;">
+            <input type="number" id="dcCustomReps" min="1" max="500" placeholder="Custom" style="width:74px;padding:5px 8px;border-radius:var(--radius-xs);border:1px solid var(--hairline-strong);background:var(--bg);color:var(--ink);font-size:0.8rem;" onkeydown="if(event.key==='Enter'){event.preventDefault();window._logDaily100Custom();}" />
+            <button class="btn btn-sm" type="button" onclick="window._logDaily100Custom()">Add</button>
+          </div>
+        </div>
+        ${dc.can_undo ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDaily100('pushups')">Undo</button>` : ""}
+      </div>
+      <div class="daily-100-band-row">
+        <span>Shoulder Balance · Band Pull-Aparts: <strong class="num" style="color:var(--ink);">${dc.today_band_pulls || 0} / 50</strong></span>
+        <div class="row" style="gap:6px;">
+          <button class="btn btn-ghost btn-sm" type="button" onclick="window._logDaily100(15,'band_pulls')">+15</button>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="window._logDaily100(25,'band_pulls')">+25</button>
+          ${dc.can_undo_band ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDaily100('band_pulls')">Undo</button>` : ""}
+        </div>
+      </div>`;
+  }
+
+  // ==================== "TOO SORE / MODIFY TODAY?" SMART SUGGESTIONS ====================
+  function renderSoreSuggestions(area) {
+    ACTIVE_SORE_AREA = area;
+    document.querySelectorAll("[data-sore]").forEach((b) => {
+      b.classList.toggle("btn-red", b.dataset.sore === area);
+    });
+    const list = $("soreSuggestionsList");
+    if (!list) return;
+    const ownedTpls = (STATE.templates || []).filter(hasEquipmentForTemplate);
+    const winter = Boolean(STATE.settings?.winter_no_run);
+
+    let picks = [];
+    let reason = "";
+    if (area === "back") {
+      reason = "Protecting your lower back (zero burpees, zero crunches, zero spinal loading) — gentle decompression, spine-safe bracing & shoulder/hip flush:";
+      const flush = ownedTpls.find((t) => t.id === "tpl_joint_flush");
+      const mcgill = ownedTpls.find((t) => t.id === "tpl_mcgill_core");
+      const pull = ownedTpls.find((t) => t.id === "tpl_shoulder_armor_pull" || t.category === "Pull / Back");
+      picks = [flush, mcgill, pull].filter(Boolean).slice(0, 3);
+    } else if (area === "push") {
+      reason = "Avoiding Chest, Front Delts & Triceps — focusing on Back, Legs & Core:";
+      picks = ownedTpls.filter((t) => ["Pull / Back", "Legs", "Core"].includes(t.category)).slice(0, 3);
+    } else if (area === "pull") {
+      reason = "Giving Back, Lats & Forearms a break — focusing on Legs, Core & light Push:";
+      picks = ownedTpls.filter((t) => ["Legs", "Core", "Push / Chest"].includes(t.category)).slice(0, 3);
+    } else if (area === "legs") {
+      reason = "Taking load off Quads, Glutes & Knees — focusing on Upper Body & Core:";
+      picks = ownedTpls.filter((t) => ["Pull / Back", "Push / Chest", "Arms", "Core"].includes(t.category)).slice(0, 3);
+    } else {
+      reason = "Whole body beat up — flush blood flow without tearing muscle down further:";
+      const flush = ownedTpls.find((t) => t.id === "tpl_joint_flush");
+      const core = ownedTpls.find((t) => t.category === "Core" && t.id !== "tpl_joint_flush");
+      picks = [flush, core].filter(Boolean);
+    }
+
+    list.innerHTML = `
+      <div style="font-size:0.84rem;color:var(--ink-secondary);margin-bottom:4px;">${esc(reason)}</div>
+      ${picks.map((t) => `
+        <div class="swap-opt-btn" onclick="window._applyDayOverride('workout', '${esc(t.id)}');">
+          <div>
+            <strong style="font-size:0.94rem;">${esc(t.name)}</strong>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">${esc(getDayFocusLabel({ type: "workout" }, t))} · ~${t.est_min} min · ${esc(t.notes || "")}</div>
+          </div>
+          <span class="btn btn-sm btn-green">Use Today</span>
+        </div>`).join("")}
+      ${!winter ? `
+        <div class="swap-opt-btn" onclick="window._applyDayOverride('run', 'run_zone2_walk');">
+          <div>
+            <strong style="font-size:0.94rem;">30-Min Easy Zone-2 Brisk Walk / Jog</strong>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">Low-impact cardiovascular recovery and lower-back decompression</div>
+          </div>
+          <span class="btn btn-sm">Use Today</span>
+        </div>` : `
+        <div class="swap-opt-btn" onclick="window._applyDayOverride('workout', 'tpl_indoor_cardio');">
+          <div>
+            <strong style="font-size:0.94rem;">Indoor Low-Impact Cardio Conditioning</strong>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">Winter aerobic flow — zero running, zero jumping, zero lower-back impact</div>
+          </div>
+          <span class="btn btn-sm">Use Today</span>
+        </div>`}`;
+  }
+  window.closeModal = closeModal;
+  window.switchTab = switchTab;
+
+  // ==================== 4-WEEK RIR PLAN BUILDER & SCIENCE GAP-FILLER ====================
+  function renderPlanBuilder() {
+    const s = STATE.settings || {};
+    if ($("prPushups")) $("prPushups").value = Number(s.pr_pushups || 35);
+    if ($("prPullups")) $("prPullups").value = Number(s.pr_pullups || 8);
+    if ($("prSquats")) $("prSquats").value = Number(s.pr_squats || 16);
+    if ($("prPlank")) $("prPlank").value = Number(s.pr_plank || 90);
+    if ($("chkUse531")) $("chkUse531").checked = s.use_531_scaling !== false;
+    if ($("chkWinterNoRun")) $("chkWinterNoRun").checked = Boolean(s.winter_no_run);
+
+    const w = getCycleWeek();
+    const wave = WAVE_META[w];
+    if ($("prWavePreview")) {
+      const pu = scaleMoveTarget531("Push-Ups", 10, 4);
+      const pl = scaleMoveTarget531("Wide-Grip Pull-Ups", 3, 4);
+      const sq = scaleMoveTarget531("Slow-Tempo Split Squats (L)", 10, 4);
+      const pk = scaleMoveTarget531("Plank Hold (sec)", 45, 4);
+      $("prWavePreview").textContent = `${wave.label} strength set targets: ${pu} Push-Ups · ${pl} Pull-Ups · ${sq} Split Squats/leg · ${pk}s Plank`;
+    }
+
+    // Science-Based Leverage Upgrade Nudge (>20 strict reps → harder leverage beats endless reps!)
+    const tip = $("leverageScienceTip");
+    if (tip) {
+      const nudges = [];
+      if (Number(s.pr_pushups || 0) >= 25) nudges.push("Push-Ups (25+): Science recommends leveling up to 3-Sec Tempo or Diamond Push-Ups in Skill Ladders (auto-scaled lower for harder leverage).");
+      if (Number(s.pr_squats || 0) >= 22) nudges.push("Split Squats (22+/leg): Ready for 3-Sec Slow Tempo or Rear-Foot Elevated Split Squats for real leg strength with zero spinal load.");
+      if (Number(s.pr_plank || 0) >= 120) nudges.push("Plank (120s+): Great core endurance — progress to Long-Lever RKC Planks or Hollow Holds for deeper spinal bracing.");
+      if (Number(s.pr_pullups || 0) <= 15) nudges.push(`Pull-Ups (${s.pr_pullups || 8} max): Right in the gold-standard strength zone — submaximal sets (RIR 2–3) are ideal.`);
+      tip.innerHTML = `<span><strong>Calisthenics Science:</strong> ${esc(nudges.join(" · ") || "All benchmarks sit in the optimal strength & longevity window.")}</span>`;
+    }
+
+    const offSet = new Set(Array.isArray(s.off_days) ? s.off_days.map(Number) : [5, 6]);
+    document.querySelectorAll("[data-offday]").forEach((b) => {
+      b.classList.toggle("active", offSet.has(Number(b.dataset.offday)));
+    });
+
+    // Render 4 clearly distinct Goal-Based 4-Week Program cards
+    const goalGrid = $("goalPlansGrid");
+    if (goalGrid) {
+      goalGrid.innerHTML = GOAL_PLANS.map((g) => `
+        <button type="button" class="goal-plan-card ${ACTIVE_GOAL_PLAN === g.id ? "active" : ""}" onclick="window._applyGoalPlan('${esc(g.id)}')">
+          <div class="stack" style="gap:6px;">
+            <span class="goal-plan-meta" style="color:var(--crimson-bright);font-weight:700;">${esc(g.tag)}</span>
+            <span class="goal-plan-title" style="font-size:1.02rem;">${esc(g.title)}</span>
+            <span class="goal-plan-desc">${esc(g.bestFor)}</span>
+            <div class="mission-preview-pills" style="margin-top:4px;">
+              ${(g.splitPills || []).map((p, idx) => `<span class="mission-preview-pill">D${idx + 1}: ${esc(p)}</span>`).join("")}
+            </div>
+          </div>
+          <span class="btn btn-sm btn-green" style="align-self:flex-start;margin-top:4px;">Use This 4-Week Plan</span>
+        </button>`).join("");
+    }
+
+    // Favorite workout picker (shows title, category, est. time, and exercises clearly)
+    const picker = $("planAnchorPicker");
+    if (picker) {
+      const owned = (STATE.templates || []).filter(hasEquipmentForTemplate);
+      picker.innerHTML = owned.map((t) => {
+        const isSel = SELECTED_ANCHORS.has(t.id);
+        const firstMoves = [...new Set((t.rounds || []).flatMap((r) => (r.moves || []).map((m) => m.exercise)))].slice(0, 3).join(" · ");
+        return `
+        <label class="anchor-chip ${isSel ? "selected" : ""}">
+          <input type="checkbox" value="${esc(t.id)}" ${isSel ? "checked" : ""} onchange="window._togglePlanAnchor('${esc(t.id)}', this.checked, this)" />
+          <div class="anchor-chip-body">
+            <span class="anchor-chip-title">${esc(t.name)}</span>
+            <span class="anchor-chip-meta">${esc(t.category || "Workout")} · ~${Number(t.est_min || 15)} min</span>
+            <span class="anchor-chip-moves">${esc(firstMoves || t.notes || "")}</span>
+          </div>
+        </label>`;
+      }).join("");
+    }
+    if ($("anchorSelectedCount")) {
+      $("anchorSelectedCount").textContent = `${SELECTED_ANCHORS.size} selected`;
+    }
+
+    renderCustomScheduleGrid();
+  }
+
+  window._applyGoalPlan = async (goalId) => {
+    const goal = GOAL_PLANS.find((g) => g.id === goalId);
+    if (!goal) return;
+    ACTIVE_GOAL_PLAN = goalId;
+    const s = STATE.settings || {};
+    const offSet = new Set(Array.isArray(s.off_days) ? s.off_days.map(Number) : [5, 6]);
+    const winter = Boolean($("chkWinterNoRun")?.checked || s.winter_no_run);
+    const owned = (STATE.templates || []).filter(hasEquipmentForTemplate);
+    const daysMeta = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+    const activeDayIdxs = [0, 1, 2, 3, 4, 5, 6].filter((d) => !offSet.has(d));
+    if (!activeDayIdxs.length) {
+      showToast("Leave at least 1 training day open in your off-day rules first.");
+      return;
+    }
+
+    const pickById = (id, fallbackId) =>
+      owned.find((t) => t.id === id) || owned.find((t) => t.id === fallbackId) || owned[0];
+
+    const queue = [];
+    for (let i = 0; i < goal.workouts.length && queue.length < activeDayIdxs.length; i++) {
+      // Cardio slot on 4th+ training day: Outdoor Run/Walk normally, or Indoor Low-Impact Cardio in Winter Mode for Lean Conditioning
+      if (i === 3 && activeDayIdxs.length >= 4 && queue.length < activeDayIdxs.length) {
+        if (!winter) {
+          const rp = (STATE.run_presets || []).find((r) => r.id === goal.cardioRef) || (STATE.run_presets || [])[0];
+          if (rp) queue.push({ type: "run", ref: rp.id, label: rp.name });
+        } else if (goal.id === "lean_conditioning") {
+          const ic = owned.find((t) => t.id === "tpl_indoor_cardio");
+          if (ic) queue.push({ type: "workout", ref: ic.id, label: ic.name });
+        }
+        if (queue.length >= activeDayIdxs.length) break;
+      }
+      const tpl = pickById(goal.workouts[i], goal.zeroFallbacks[i]);
+      if (tpl) queue.push({ type: "workout", ref: tpl.id, label: tpl.name });
+    }
+    while (queue.length < activeDayIdxs.length) {
+      const extra = owned[queue.length % owned.length];
+      queue.push({ type: "workout", ref: extra.id, label: extra.name });
+    }
+
+    let qIdx = 0;
+    const schedule = daysMeta.map((short, idx) => {
+      if (offSet.has(idx)) return { day: idx, short, label: "Rest Day", type: "recovery", ref: "" };
+      const item = queue[qIdx++];
+      return { day: idx, short, label: item.label, type: item.type, ref: item.ref };
+    });
+
+    const res = await api("/api/settings", "POST", {
+      active_program: "custom_plan",
+      custom_schedule: schedule,
+      winter_no_run: winter,
+      cycle_name: goal.title
+    });
+    STATE = res.state;
+    // Clear any stale per-day overrides when applying a fresh goal plan
+    saveDayOverrides({});
+    renderAll();
+    const sum = $("planBalanceSummary");
+    if (sum) {
+      sum.style.display = "flex";
+      sum.innerHTML = `<span><strong>${esc(goal.title)} Applied:</strong> Built across your ${activeDayIdxs.length} active training days${winter ? " (No Running / Walking)" : ""}. Check Today to preview each day.</span>`;
+    }
+    showToast(`${goal.title} applied to your 4-week schedule!`);
+  };
+
+  window._togglePlanAnchor = (tid, checked, el) => {
+    if (checked) SELECTED_ANCHORS.add(tid);
+    else SELECTED_ANCHORS.delete(tid);
+    if (el && el.closest(".anchor-chip")) {
+      el.closest(".anchor-chip").classList.toggle("selected", Boolean(checked));
+    }
+    if ($("anchorSelectedCount")) {
+      $("anchorSelectedCount").textContent = `${SELECTED_ANCHORS.size} selected`;
+    }
+  };
+
+  function buildScienceFilled4WeekPlan() {
+    const s = STATE.settings || {};
+    const offSet = new Set(Array.isArray(s.off_days) ? s.off_days.map(Number) : [5, 6]);
+    const winter = Boolean($("chkWinterNoRun")?.checked);
+    const owned = (STATE.templates || []).filter(hasEquipmentForTemplate);
+    const daysMeta = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+
+    const activeDayIdxs = [0, 1, 2, 3, 4, 5, 6].filter((d) => !offSet.has(d));
+    if (!activeDayIdxs.length) {
+      showToast("Leave at least 1 training day open (not all 7 days off)!");
+      return;
+    }
+
+    // Start with user's chosen favorite anchor workouts
+    const chosen = [...SELECTED_ANCHORS]
+      .map((id) => owned.find((t) => t.id === id))
+      .filter(Boolean);
+
+    const hasPull = () => chosen.some((t) => t.category === "Pull / Back" || t.id === "tpl_shoulder_armor_pull" || t.id === "tpl_armstrong_pyramid");
+    const hasLegs = () => chosen.some((t) => t.category === "Legs" || t.id === "tpl_strength_lower");
+    const hasUpper = () => chosen.some((t) => t.id === "tpl_strength_upper" || t.category === "Push / Chest");
+
+    const gapNotes = [];
+    const scheduleQueue = chosen.map((t) => ({ type: "workout", ref: t.id, label: t.name }));
+
+    // Science Gap-Filler: fill remaining active days intelligently for 1:1 Push/Pull, Legs, and optional Run/Walk
+    const findOwned = (id, catFallback) => owned.find((t) => t.id === id) || owned.find((t) => t.category === catFallback) || owned[0];
+
+    while (scheduleQueue.length < activeDayIdxs.length) {
+      if (!hasPull() && !scheduleQueue.some((x) => x.ref === "tpl_shoulder_armor_pull" || x.ref === "tpl_zero_bar_back")) {
+        const pullT = findOwned("tpl_shoulder_armor_pull", "Pull / Back");
+        if (pullT) {
+          scheduleQueue.push({ type: "workout", ref: pullT.id, label: pullT.name });
+          gapNotes.push(`Added ${pullT.name} for 1:1 shoulder/back balance`);
+          continue;
+        }
+      }
+      if (!hasLegs() && !scheduleQueue.some((x) => x.ref === "tpl_strength_lower" || x.ref === "tpl_posterior_sprint")) {
+        const legT = findOwned("tpl_strength_lower", "Legs");
+        if (legT) {
+          scheduleQueue.push({ type: "workout", ref: legT.id, label: legT.name });
+          gapNotes.push(`Added ${legT.name} for lower-body & posterior chain balance`);
+          continue;
+        }
+      }
+      if (!winter && !scheduleQueue.some((x) => x.type === "run")) {
+        scheduleQueue.push({ type: "run", ref: "run_zone2_walk", label: "30-Min Easy Zone-2 Walk / Jog" });
+        gapNotes.push("Added back-friendly Zone-2 Walk/Jog for heart health");
+        continue;
+      }
+      if (!hasUpper() && !scheduleQueue.some((x) => x.ref === "tpl_strength_upper")) {
+        const upT = findOwned("tpl_strength_upper", "Push / Chest");
+        if (upT) {
+          scheduleQueue.push({ type: "workout", ref: upT.id, label: upT.name });
+          gapNotes.push(`Added ${upT.name} for balanced upper strength`);
+          continue;
+        }
+      }
+      const flush = findOwned("tpl_joint_flush", "Core");
+      scheduleQueue.push({ type: "workout", ref: flush.id, label: flush.name });
+      gapNotes.push(`Added ${flush.name} for core & joint durability`);
+    }
+
+    const sched = daysMeta.map((short, idx) => {
+      if (offSet.has(idx)) {
+        return { day: idx, short, label: "Rest / Off Day", type: "recovery", ref: "" };
+      }
+      const pick = scheduleQueue.shift() || { type: "recovery", ref: "", label: "Rest / Off Day" };
+      return { day: idx, short, label: pick.label, type: pick.type, ref: pick.ref };
+    });
+
+    api("/api/settings", "POST", {
+      custom_schedule: sched,
+      active_program: "custom_plan",
+      winter_no_run: winter,
+      off_days: Array.from(offSet),
+      weekly_goal: activeDayIdxs.length
+    }).then((res) => {
+      STATE = res.state;
+      renderAll();
+      const b = $("planBalanceSummary");
+      if (b) {
+        b.style.display = "flex";
+        b.innerHTML = `<span><strong>Science Gap-Filler Active:</strong> ${activeDayIdxs.length} training days/wk (${winter ? "Winter No-Run ON" : "Run/Walk enabled"}). ${esc(gapNotes.join(" · ") || "Your anchor picks already cover balanced movement patterns.")}</span>`;
+      }
+      showToast("4-Week Custom Plan built & activated!");
+    });
+  }
+
+  function renderCustomScheduleGrid() {
+    const grid = $("customScheduleGrid");
+    if (!grid) return;
+    const daysMeta = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+    const baseDays = (Array.isArray(STATE.settings?.custom_schedule) && STATE.settings.custom_schedule.length === 7)
+      ? STATE.settings.custom_schedule
+      : (getActiveTrack()?.days || []);
+    const winter = Boolean(STATE.settings?.winter_no_run);
+    const owned = (STATE.templates || []).filter(hasEquipmentForTemplate);
+    const allOpts = [
+      { val: "recovery:", label: "Rest / Off Day" },
+      ...owned.map((t) => ({ val: `workout:${t.id}`, label: `Workout: ${t.name}` })),
+      ...(winter ? [] : (STATE.run_presets || []).map((r) => ({ val: `run:${r.id}`, label: `Run / Walk: ${r.name}` })))
+    ];
+    grid.innerHTML = daysMeta.map((short, idx) => {
+      const cur = baseDays[idx] || { type: "recovery", ref: "" };
+      const curVal = cur.type === "recovery" ? "recovery:" : `${cur.type}:${cur.ref}`;
+      return `
+        <div class="sched-row">
+          <span class="sched-day-lbl">${short}</span>
+          <select class="sched-select" data-sched-day="${idx}">
+            ${allOpts.map((o) => `<option value="${esc(o.val)}" ${o.val === curVal ? "selected" : ""}>${esc(o.label)}</option>`).join("")}
+          </select>
+        </div>`;
+    }).join("");
+  }
+
+  // ==================== WORKOUTS LIBRARY ====================
+  function renderWorkoutsLibrary() {
+    const grid = $("templatesGrid");
+    if (!grid) return;
+    const all = STATE.templates || [];
+    const byGear = ACTIVE_GEAR === "all"
+      ? all
+      : ACTIVE_GEAR === "zero"
+        ? all.filter((t) => (t.gear || "zero") === "zero")
+        : all.filter(hasEquipmentForTemplate);
+
+    const list = ACTIVE_CAT === "all" ? byGear : byGear.filter((t) => (t.category || "Full Body") === ACTIVE_CAT);
+
+    grid.innerHTML = list.length ? list.map((t) => {
+      const gearLbl = t.gear === "zero" ? "ZERO GEAR" : t.gear === "bar_bands" ? "BAR / BANDS" : t.gear.toUpperCase();
+      const firstMoves = (t.rounds?.[0]?.moves || []).map((m) => {
+        const sc = scaleMoveTarget531(m.exercise, m.target, t.rounds.length);
+        return `${sc} ${m.exercise}`;
+      }).join(" · ");
+      const lastSess = (STATE.sessions || []).find((s) => s.template_name === t.name);
+      return `
+        <article class="workout-card">
+          <div>
+            <div class="workout-meta">
+              <span class="meta-accent">${esc(t.category)}</span>
+              <span>·</span><span>${t.rounds.length} RDS</span>
+              <span>·</span><span>~${t.est_min} MIN</span>
+              <span>·</span><span>${esc(gearLbl)}</span>
+            </div>
+            <h3 class="workout-card-title">${esc(t.name)}</h3>
+            <div class="workout-card-moves">${esc(firstMoves)}</div>
+            ${t.notes ? `<p class="workout-card-notes">${esc(t.notes)}</p>` : ""}
+          </div>
+          <div class="workout-card-foot">
+            <span class="workout-last">${lastSess ? `Last: ${fmtClock(lastSess.duration_sec)}` : "Ready"}</span>
+            <div class="row" style="gap:6px;">
+              <button class="btn btn-sm btn-ghost" type="button" onclick="window._editOrCloneTemplate('${esc(t.id)}', false)">Edit</button>
+              <button class="btn btn-sm btn-ghost" type="button" onclick="window._editOrCloneTemplate('${esc(t.id)}', true)">Clone</button>
+              <button class="btn btn-start-quiet btn-sm" type="button" onclick="window._startCircuit('${esc(t.id)}')">Start →</button>
+            </div>
+          </div>
+        </article>`;
+    }).join("") : `<div class="card"><p class="card-sub" style="margin:0;">No workouts match this filter. Try switching to All or check more gear under Progress &amp; Gear.</p></div>`;
+  }
+
+  // ==================== ACTIVE WORKOUT HUD (FOLD-CLOTHES FRIENDLY!) ====================
+  window._startCircuit = (tplId) => {
+    const t = (STATE.templates || []).find((x) => x.id === tplId);
+    if (!t) return;
+    if (ACTIVE_WORKOUT?.clockTimer) clearInterval(ACTIVE_WORKOUT.clockTimer);
+    switchTab("today");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    $("verdictBanner").style.display = "none";
+
+    const week = getCycleWeek();
+    const isStr = (t.mode || "density") === "strength";
+    const defaultRest = isStr ? Number(STATE.settings.strength_rest_sec || 90) : Number(STATE.settings.density_rest_sec || 45);
+    const totalRds = (t.rounds || []).length;
+
+    ACTIVE_WORKOUT = {
+      id: t.id, name: t.name, env: t.gear || "zero", mode: t.mode || "density",
+      restSec: Number(t.rest_sec || defaultRest), vestLbs: 0, rpe: "solid",
+      viewIdx: 0, primerOpen: false, primerDone: {}, startedAt: Date.now(), clockTimer: null,
+      week,
+      rounds: (t.rounds || []).map((r, idx) => ({
+        round_num: r.round_num || (idx + 1),
+        label: r.label || `Round ${idx + 1}`,
+        done: false,
+        isAmrap: week === 3 && idx === totalRds - 1,
+        moves: (r.moves || []).map((m) => ({
+          exercise: m.exercise,
+          target: scaleMoveTarget531(m.exercise, m.target, totalRds),
+          actual: scaleMoveTarget531(m.exercise, m.target, totalRds),
+          weight_lbs: Number(m.weight_lbs || inferMoveGearWeight(m.exercise, t.gear)),
+          category: m.category || "push",
+          isDrop: false
+        }))
+      }))
+    };
+
+    ACTIVE_WORKOUT.clockTimer = setInterval(() => {
+      if (!ACTIVE_WORKOUT) return;
+      if ($("activeClockBadge")) $("activeClockBadge").textContent = fmtClock(Math.floor((Date.now() - ACTIVE_WORKOUT.startedAt) / 1000));
+    }, 1000);
+    renderActiveWorkout();
+    playTone(660, 120, 1);
+  };
+
+  function renderActiveWorkout() {
+    const card = $("activeWorkoutCard");
+    const missionCard = $("missionCard");
+    const recoveryCard = $("recoveryCard");
+    const impactCard = $("lastWorkoutImpactCard");
+    if (!ACTIVE_WORKOUT) {
+      if (card) card.style.display = "none";
+      if (missionCard) missionCard.style.display = "block";
+      if (recoveryCard) recoveryCard.style.display = "block";
+      return;
+    }
+    card.style.display = "block";
+    if (missionCard) missionCard.style.display = "none";
+    if (recoveryCard) recoveryCard.style.display = "none";
+    if (impactCard) impactCard.style.display = "none";
+
+    const rounds = ACTIVE_WORKOUT.rounds;
+    const doneCnt = rounds.filter((r) => r.done).length;
+    const allDone = doneCnt === rounds.length && rounds.length > 0;
+    const wave = WAVE_META[ACTIVE_WORKOUT.week || 1];
+
+    $("activeWorkoutTitle").textContent = ACTIVE_WORKOUT.name;
+    $("activeModeBadge").textContent = `${wave.label}${STATE.settings?.auto_rest_timer ? ` · ${ACTIVE_WORKOUT.restSec}S REST` : " · SELF-PACED"}`;
+    $("activeWorkoutTarget").textContent = "Work at your own pace between sets — press SPACE or tap Complete Round when ready.";
+    $("activeProgBadge").textContent = `${doneCnt} / ${rounds.length}`;
+    $("activeClockBadge").textContent = fmtClock(Math.floor((Date.now() - ACTIVE_WORKOUT.startedAt) / 1000));
+
+    const primerBox = $("jointPrimerBox");
+    primerBox.style.display = ACTIVE_WORKOUT.primerOpen ? "block" : "none";
+    if (ACTIVE_WORKOUT.primerOpen) {
+      primerBox.innerHTML = (STATE.joint_primer || []).map((p) => `
+        <label class="primer-item">
+          <div class="row" style="gap:9px;">
+            <input type="checkbox" ${ACTIVE_WORKOUT.primerDone[p.id] ? "checked" : ""} onchange="window._togglePrimerStep('${p.id}', this.checked)" />
+            <span><strong>${esc(p.title)}</strong> <span style="color:var(--muted);font-size:0.8rem;">— ${esc(p.cue)}</span></span>
+          </div>
+          <span class="num" style="color:var(--crimson-bright);font-weight:700;font-size:0.78rem;">${esc(p.dur)}</span>
+        </label>`).join("");
+    }
+
+    $("activeRoundStrip").innerHTML = rounds.map((r, i) => `
+      <button type="button" class="round-pill ${r.done ? "done" : ""} ${i === ACTIVE_WORKOUT.viewIdx ? "current" : ""}" onclick="window._jumpRound(${i})">
+        R${r.round_num}${r.done ? " ✓" : ""}${r.isAmrap ? " ★" : ""}
+      </button>`).join("");
+
+    const curIdx = Math.min(ACTIVE_WORKOUT.viewIdx, rounds.length - 1);
+    const cur = rounds[curIdx];
+    const rpeOpts = [
+      { id: "easy", label: "Too Easy", sub: "Ready to bump reps" },
+      { id: "solid", label: "Solid Work", sub: "Right in the pocket" },
+      { id: "hard", label: "All-Out Grind", sub: "Keep volume here" }
+    ];
+
+    $("activeCurrentRound").innerHTML = `
+      <div class="focus-stage">
+        <div class="row-between" style="margin-bottom:14px;">
+          <div>
+            <span class="meta-kicker">${cur.done ? "ROUND COMPLETE" : (cur.isAmrap ? "FINAL ROUND · AMRAP PR TEST ★" : "CURRENT ROUND")}</span>
+            <h3 style="margin:4px 0 0;font-family:var(--display);font-size:1.55rem;letter-spacing:0.04em;text-transform:uppercase;">${esc(cur.label)} <span style="color:var(--muted);font-size:0.95rem;">of ${rounds.length}</span></h3>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button class="btn btn-sm btn-ghost" type="button" onclick="window._startRestTimer(${ACTIVE_WORKOUT.restSec})">⏱ ${ACTIVE_WORKOUT.restSec}s Timer</button>
+            <button class="btn btn-sm btn-ghost" type="button" onclick="window._jumpRound(${Math.max(0, curIdx - 1)})" ${curIdx === 0 ? "disabled" : ""}>← Prev</button>
+            <button class="btn btn-sm btn-ghost" type="button" onclick="window._jumpRound(${Math.min(rounds.length - 1, curIdx + 1)})" ${curIdx === rounds.length - 1 ? "disabled" : ""}>Next →</button>
+          </div>
+        </div>
+        <div class="stack" style="gap:9px;">
+          ${cur.moves.map((m, mi) => {
+            const gk = inferMoveGearKey(m.exercise, ACTIVE_WORKOUT.env);
+            const wts = gk ? getOwnedGearWeights(gk) : [];
+            const showWt = Boolean(gk) || Number(m.weight_lbs || 0) > 0;
+            return `
+            <div class="focus-move-row ${m.isDrop ? "is-drop-set" : ""}">
+              <div style="flex:1;min-width:190px;">
+                <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+                  <div class="focus-move-name">${esc(m.exercise)}</div>
+                  <button type="button" class="btn-demo-mini" onclick="window._openDemoByName('${esc(m.exercise)}')">Cues</button>
+                  <button type="button" class="btn-demo-mini" onclick="window._openSwapModal(${curIdx},${mi})">Swap</button>
+                  ${showWt && !m.isDrop ? `<button type="button" class="btn-demo-mini" onclick="window._addDropSet(${curIdx},${mi})">+ Drop</button>` : ""}
+                </div>
+                <div class="focus-move-cue">${esc(getCueForMove(m.exercise))}</div>
+                ${showWt ? `
+                  <div class="row" style="gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
+                    <label class="hud-load-box" style="padding:3px 7px;">
+                      <span>Wt</span>
+                      <input type="number" min="0" max="500" step="2.5" value="${Number(m.weight_lbs || 0)}" onchange="window._setMoveWeight(${curIdx},${mi},this.value)" />
+                      <span>lb</span>
+                    </label>
+                    ${wts.map((w) => `<button type="button" class="weight-chip ${Number(m.weight_lbs) === w ? "active" : ""}" onclick="window._setMoveWeight(${curIdx},${mi},${w})">${w}lb</button>`).join("")}
+                  </div>` : ""}
+              </div>
+              <div class="focus-stepper">
+                <button type="button" class="rep-chip" onclick="window._stepMove(${curIdx},${mi},-1)">−</button>
+                <input type="number" class="rep-input" min="0" max="500" value="${m.actual}" onchange="window._setMoveVal(${curIdx},${mi},this.value)" />
+                <button type="button" class="rep-chip" onclick="window._stepMove(${curIdx},${mi},1)">+</button>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+        <div class="focus-actions">
+          ${allDone ? `
+            <div class="stack" style="width:100%;gap:10px;">
+              <div class="eyebrow">How did that session feel?</div>
+              <div class="rpe-bar">
+                ${rpeOpts.map((o) => `
+                  <button type="button" class="rpe-btn ${ACTIVE_WORKOUT.rpe === o.id ? "active" : ""}" onclick="window._setRpe('${o.id}')">
+                    <strong>${o.label}</strong>
+                    <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${o.sub}</div>
+                  </button>`).join("")}
+              </div>
+              <button type="button" class="btn btn-green btn-lg" style="width:100%;" onclick="window._finishActiveSession()">Finish &amp; See Workout Impact →</button>
+            </div>
+          ` : `
+            <button type="button" class="btn btn-green btn-lg" style="width:100%;" onclick="window._completeRound(${curIdx})">
+              ${cur.done ? `Round ${cur.round_num} Completed ✓ (Jump Next)` : `Complete Round ${cur.round_num} of ${rounds.length}`}
+            </button>
+          `}
+        </div>
+      </div>`;
+  }
+
+  window._togglePrimerStep = (pid, checked) => { if (ACTIVE_WORKOUT) ACTIVE_WORKOUT.primerDone[pid] = checked; };
+  window._jumpRound = (idx) => { if (!ACTIVE_WORKOUT) return; ACTIVE_WORKOUT.viewIdx = idx; renderActiveWorkout(); };
+  window._setRpe = (rpe) => { if (!ACTIVE_WORKOUT) return; ACTIVE_WORKOUT.rpe = rpe; renderActiveWorkout(); };
+  window._stepMove = (ri, mi, delta) => {
+    if (!ACTIVE_WORKOUT) return;
+    ACTIVE_WORKOUT.rounds[ri].moves[mi].actual = Math.max(0, Number(ACTIVE_WORKOUT.rounds[ri].moves[mi].actual || 0) + delta);
+    renderActiveWorkout();
+  };
+  window._setMoveVal = (ri, mi, val) => {
+    if (!ACTIVE_WORKOUT) return;
+    ACTIVE_WORKOUT.rounds[ri].moves[mi].actual = Math.max(0, Number(val || 0));
+  };
+  window._setMoveWeight = (ri, mi, val) => {
+    if (!ACTIVE_WORKOUT) return;
+    const w = Math.max(0, Number(val || 0));
+    const exName = ACTIVE_WORKOUT.rounds[ri].moves[mi].exercise;
+    for (let r = ri; r < ACTIVE_WORKOUT.rounds.length; r++) {
+      ACTIVE_WORKOUT.rounds[r].moves.forEach((mv) => { if (mv.exercise === exName && !mv.isDrop) mv.weight_lbs = w; });
+    }
+    renderActiveWorkout();
+  };
+  window._addDropSet = (ri, mi) => {
+    if (!ACTIVE_WORKOUT) return;
+    const orig = ACTIVE_WORKOUT.rounds[ri].moves[mi];
+    const gk = inferMoveGearKey(orig.exercise, ACTIVE_WORKOUT.env);
+    const wts = gk ? getOwnedGearWeights(gk) : [];
+    const curW = Number(orig.weight_lbs || 0);
+    const lighter = [...wts].reverse().find((w) => w < curW);
+    ACTIVE_WORKOUT.rounds[ri].moves.splice(mi + 1, 0, {
+      exercise: `${orig.exercise} (Drop Set)`,
+      target: orig.target, actual: orig.target,
+      weight_lbs: lighter != null ? lighter : Math.max(0, Math.round((curW * 0.7) / 5) * 5),
+      category: orig.category, isDrop: true
+    });
+    renderActiveWorkout();
+  };
+
+  window._completeRound = (ri) => {
+    if (!ACTIVE_WORKOUT) return;
+    ACTIVE_WORKOUT.rounds[ri].done = true;
+    const nextIdx = ACTIVE_WORKOUT.rounds.findIndex((r) => !r.done);
+    if (nextIdx >= 0) ACTIVE_WORKOUT.viewIdx = nextIdx;
+    playTone(880, 110, 1);
+    if (STATE.settings?.auto_rest_timer && nextIdx >= 0) {
+      startRestTimer(ACTIVE_WORKOUT.restSec);
+    }
+    renderActiveWorkout();
+  };
+
+  function startRestTimer(sec) {
+    stopRestTimer();
+    REST_LEFT = Math.max(5, Number(sec || 45));
+    $("restBar").classList.add("open");
+    $("restDisplay").textContent = fmtClock(REST_LEFT);
+    REST_TIMER = setInterval(() => {
+      REST_LEFT -= 1;
+      $("restDisplay").textContent = fmtClock(REST_LEFT);
+      if (REST_LEFT <= 0) {
+        stopRestTimer();
+        playTone(1046, 150, 2);
+        showToast("Rest complete — go when ready!");
+      }
+    }, 1000);
+  }
+  window._startRestTimer = startRestTimer;
+  function stopRestTimer() {
+    clearInterval(REST_TIMER);
+    REST_TIMER = null;
+    $("restBar")?.classList.remove("open");
+  }
+
+  // Mid-Workout 1-Tap Swap
+  window._openSwapModal = (ri, mi) => {
+    if (!ACTIVE_WORKOUT) return;
+    const curMove = ACTIVE_WORKOUT.rounds[ri].moves[mi];
+    const exObj = findExerciseByName(curMove.exercise);
+    const targetCat = exObj ? exObj.category : "Push";
+    const owned = new Set(STATE.settings.equipment || []);
+    const candidates = (STATE.exercise_library || []).filter((e) => {
+      if (e.name.toLowerCase() === curMove.exercise.toLowerCase()) return false;
+      const g = (e.gear || "zero").toLowerCase();
+      if (g !== "zero" && g !== "bar_bands" && !owned.has(g)) return false;
+      if (g === "bar" && !owned.has("pullup_bar")) return false;
+      if (g === "bands" && !owned.has("bands")) return false;
+      return e.category === targetCat;
+    }).slice(0, 8);
+    $("swapModalTitle").textContent = `Swap: ${curMove.exercise}`;
+    $("swapOptionsList").innerHTML = candidates.map((e) => `
+      <button type="button" class="swap-opt-btn" onclick="window._applyExerciseSwap(${ri},${mi},'${esc(e.name)}')">
+        <div>
+          <strong style="font-size:0.92rem;">${esc(e.name)}</strong>
+          <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">${esc(e.muscles)}</div>
+        </div>
+        <span class="badge">${esc(e.gear === "zero" ? "ZERO GEAR" : e.gear.toUpperCase())}</span>
+      </button>`).join("");
+    openModal("swapModal");
+  };
+
+  window._applyExerciseSwap = (ri, mi, newName) => {
+    if (!ACTIVE_WORKOUT) return;
+    const oldName = ACTIVE_WORKOUT.rounds[ri].moves[mi].exercise;
+    for (let r = ri; r < ACTIVE_WORKOUT.rounds.length; r++) {
+      ACTIVE_WORKOUT.rounds[r].moves.forEach((mv) => { if (mv.exercise === oldName) mv.exercise = newName; });
+    }
+    closeModal("swapModal");
+    renderActiveWorkout();
+    showToast(`Swapped to ${newName}`);
+  };
+
+  function showVerdict(summary) {
+    if (!summary) return;
+    const imp = describeSessionImpact(summary);
+    const s = STATE.stats || {};
+    const warnHtml = s.push_pull_status === "push_heavy"
+      ? `<div class="guardrail-banner alert"><span><strong>Overwork Heads-Up:</strong> Push sets are ${s.push_pull_ratio}× Pull over the last 7 days — make your next upper session Pull / Back focused.</span></div>`
+      : "";
+    $("debriefTitle").textContent = summary.template_name || "Workout Complete";
+    $("debriefBody").innerHTML = `
+      <div class="debrief-hero">
+        <span class="eyebrow" style="color:var(--green);">SESSION LOGGED</span>
+        <div class="debrief-stat-grid">
+          <div class="debrief-stat"><div class="debrief-stat-lbl">Time</div><div class="debrief-stat-val">${fmtClock(summary.duration_sec)}</div></div>
+          <div class="debrief-stat"><div class="debrief-stat-lbl">Total Reps</div><div class="debrief-stat-val">${summary.total_reps}</div></div>
+          <div class="debrief-stat"><div class="debrief-stat-lbl">Density</div><div class="debrief-stat-val">${summary.reps_per_min}/m</div></div>
+          <div class="debrief-stat"><div class="debrief-stat-lbl">Week Goal</div><div class="debrief-stat-val">${s.weekly_sessions_count || 0}/${s.weekly_goal || 4}</div></div>
+        </div>
+      </div>
+      <div class="card-soft stack" style="gap:6px;">
+        <strong style="font-size:0.84rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--crimson-bright);">What This Workout Did For You</strong>
+        <div style="font-size:0.9rem;color:var(--ink);"><strong>Muscles Worked:</strong> ${esc(imp.muscles)}</div>
+        <div style="font-size:0.86rem;color:var(--ink-secondary);"><strong>Effect:</strong> ${esc(imp.benefit)}</div>
+      </div>
+      ${warnHtml}
+      <div class="row-between">
+        <button class="btn btn-sm" type="button" onclick="closeModal('debriefModal'); switchTab('train','plan');">Update Benchmarks</button>
+        <button class="btn btn-green" type="button" onclick="closeModal('debriefModal')">Done</button>
+      </div>`;
+    openModal("debriefModal");
+  }
+
+  // ==================== TEXT DIRECTIONS & SKILL LADDERS (NO CARTOONS!) ====================
+  function renderDirectionsAndLadders() {
+    const ladGrid = $("laddersGrid");
+    if (ladGrid) {
+      const meta = STATE.ladders_meta || {};
+      const cur = STATE.settings?.ladders || {};
+      ladGrid.innerHTML = Object.entries(meta).map(([key, info]) => {
+        const activeIdx = Number(cur[key] || 0);
+        return `
+          <div class="card-soft stack" style="gap:8px;">
+            <strong style="font-size:0.98rem;">${esc(info.title)}</strong>
+            ${(info.levels || []).map((lv, idx) => `
+              <button type="button" class="swap-opt-btn ${idx === activeIdx ? "active" : ""}" style="${idx === activeIdx ? "border-color:var(--crimson-bright);background:var(--crimson-soft);" : ""}" onclick="window._setLadder('${esc(key)}',${idx})">
+                <div>
+                  <strong style="font-size:0.86rem;">Lv ${idx + 1}: ${esc(lv.name)}</strong>
+                  <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">Unlock next: ${esc(lv.unlock)}</div>
+                </div>
+                ${idx === activeIdx ? '<span class="badge red">CURRENT</span>' : idx < activeIdx ? '<span class="badge green">✓</span>' : ""}
+              </button>`).join("")}
+          </div>`;
+      }).join("");
+    }
+
+    const exGrid = $("exerciseLibraryGrid");
+    if (!exGrid) return;
+    const q = EX_SEARCH.trim().toLowerCase();
+    const list = (STATE.exercise_library || []).filter((e) => {
+      if (ACTIVE_EX_CAT !== "all" && e.category !== ACTIVE_EX_CAT) return false;
+      if (q && !`${e.name} ${e.muscles} ${e.category}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    exGrid.innerHTML = list.map((e) => `
+      <div class="demo-card" onclick="window._openDemo('${esc(e.id)}')">
+        <div>
+          <div class="workout-meta"><span class="meta-accent">${esc(e.category)}</span><span>·</span><span>${esc(e.gear === "zero" ? "ZERO GEAR" : e.gear.toUpperCase())}</span></div>
+          <h3 class="workout-card-title" style="margin-top:5px;">${esc(e.name)}</h3>
+          <div style="font-size:0.82rem;color:var(--muted);margin-top:3px;">${esc(e.muscles)}</div>
+          ${e.key_cue ? `<div class="demo-card-cue">${esc(e.key_cue)}</div>` : ""}
+        </div>
+        <div class="row-between" style="padding-top:10px;border-top:1px solid var(--hairline);">
+          <span style="font-size:0.76rem;color:var(--muted);">Tempo: ${esc(e.tempo || "Controlled")}</span>
+          <span style="font-family:var(--mono);font-size:0.74rem;color:var(--crimson-bright);font-weight:700;">Directions →</span>
+        </div>
+      </div>`).join("");
+  }
+
+  window._setLadder = async (key, idx) => {
+    const next = { ...(STATE.settings?.ladders || {}), [key]: idx };
+    const res = await api("/api/settings", "POST", { ladders: next });
+    STATE = res.state;
+    renderDirectionsAndLadders();
+    showToast("Skill ladder updated!");
+  };
+
+  window._openDemo = (exId) => {
+    const ex = (STATE.exercise_library || []).find((e) => e.id === exId);
+    if (!ex) return;
+    $("demoModalCat").textContent = `${ex.category.toUpperCase()} · ${ex.gear === "zero" ? "ZERO GEAR" : ex.gear.toUpperCase()}`;
+    $("demoModalTitle").textContent = ex.name;
+    $("demoModalBody").innerHTML = `
+      ${ex.key_cue ? `<div class="demo-key-cue">${esc(ex.key_cue)}</div>` : ""}
+      <div style="font-size:0.86rem;color:var(--ink-secondary);"><strong>Muscles Worked:</strong> ${esc(ex.muscles)} · <strong>Tempo:</strong> ${esc(ex.tempo || "Controlled")}</div>
+      <div>
+        <div class="eyebrow" style="margin-bottom:6px;">Step-by-Step Directions</div>
+        <ol class="demo-step-list">${(ex.steps || []).map((st) => `<li>${esc(st)}</li>`).join("")}</ol>
+      </div>
+      ${ex.avoid ? `<div class="demo-avoid-box"><strong>Avoid:</strong> ${esc(ex.avoid)}</div>` : ""}
+      <div class="grid-2" style="gap:10px;">
+        <div class="card-soft"><div class="eyebrow">Easier Option</div><div style="font-size:0.88rem;font-weight:600;margin-top:3px;">${esc(ex.easier || "Reduce reps")}</div></div>
+        <div class="card-soft"><div class="eyebrow">Harder Progression</div><div style="font-size:0.88rem;font-weight:600;margin-top:3px;">${esc(ex.harder || "Slow tempo / vest")}</div></div>
+      </div>`;
+    openModal("demoModal");
+  };
+  window._openDemoByName = (name) => {
+    const ex = findExerciseByName(name);
+    if (ex) window._openDemo(ex.id);
+    else showToast(getCueForMove(name));
+  };
+
+  // ==================== RUN / WALK ENGINE (GPS + VOICE CUES) ====================
+  function initRunPhase(ph) {
+    const rSec = Number(ph?.run_sec ?? 0);
+    const wSec = Number(ph?.walk_sec ?? 0);
+    if (rSec <= 0 && wSec > 0) {
+      RUN_STATE.mode = "walk";
+      RUN_STATE.secLeft = wSec;
+    } else {
+      RUN_STATE.mode = "run";
+      RUN_STATE.secLeft = rSec > 0 ? rSec : 180;
+    }
+  }
+
+  function selectRunPreset(pid, resetClock = true) {
+    const p = (STATE.run_presets || []).find((x) => x.id === pid);
+    if (!p) return;
+    stopRunEngine();
+    RUN_STATE.preset = p;
+    if (resetClock) {
+      RUN_STATE.phaseIdx = 0; RUN_STATE.phaseRound = 1; RUN_STATE.phaseStartMiles = 0;
+      RUN_STATE.elapsedSec = 0; RUN_STATE.intervalsDone = 0; RUN_STATE.gpsMiles = 0;
+      initRunPhase(p.phases?.[0]);
+    }
+    renderRunUI();
+  }
+  window._selectRunPreset = (pid) => selectRunPreset(pid, true);
+
+  function startRunEngine() {
+    if (!RUN_STATE.preset) return;
+    RUN_STATE.running = true;
+    playTone(880, 140, 2);
+    speakCue(RUN_STATE.mode === "run" ? "Run" : "Walk");
+    if ($("chkRunGps")?.checked && navigator.geolocation) {
+      RUN_STATE.lastPos = null;
+      RUN_STATE.gpsWatchId = navigator.geolocation.watchPosition((pos) => {
+        const { latitude, longitude } = pos.coords;
+        if (RUN_STATE.lastPos) {
+          const R = 3958.8;
+          const dLat = (latitude - RUN_STATE.lastPos.lat) * Math.PI / 180;
+          const dLon = (longitude - RUN_STATE.lastPos.lon) * Math.PI / 180;
+          const a = Math.sin(dLat / 2) ** 2 + Math.cos(RUN_STATE.lastPos.lat * Math.PI / 180) * Math.cos(latitude * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+          const d = 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          if (d < 0.25) RUN_STATE.gpsMiles += d;
+        }
+        RUN_STATE.lastPos = { lat: latitude, lon: longitude };
+        renderRunClockOnly();
+      }, () => {}, { enableHighAccuracy: true });
+    }
+    if ("wakeLock" in navigator) navigator.wakeLock.request("screen").then((wl) => { RUN_STATE.wakeLock = wl; }).catch(() => {});
+    RUN_STATE.timerId = setInterval(() => {
+      RUN_STATE.elapsedSec += 1;
+      RUN_STATE.secLeft -= 1;
+      if (RUN_STATE.secLeft <= 0) stepRunInterval();
+      renderRunClockOnly();
+    }, 1000);
+    renderRunUI();
+  }
+
+  function stopRunEngine() {
+    RUN_STATE.running = false;
+    clearInterval(RUN_STATE.timerId); RUN_STATE.timerId = null;
+    if (RUN_STATE.gpsWatchId != null && navigator.geolocation) { navigator.geolocation.clearWatch(RUN_STATE.gpsWatchId); RUN_STATE.gpsWatchId = null; }
+    if (RUN_STATE.wakeLock) { RUN_STATE.wakeLock.release().catch(() => {}); RUN_STATE.wakeLock = null; }
+    renderRunUI();
+  }
+
+  function stepRunInterval() {
+    const ph = RUN_STATE.preset?.phases?.[RUN_STATE.phaseIdx];
+    if (!ph) return;
+    const rSec = Number(ph.run_sec ?? 0);
+    const wSec = Number(ph.walk_sec ?? 0);
+    if (RUN_STATE.mode === "run" && wSec > 0) {
+      RUN_STATE.mode = "walk";
+      RUN_STATE.secLeft = wSec;
+      playTone(520, 160, 2);
+      speakCue("Walk");
+    } else {
+      RUN_STATE.intervalsDone += 1;
+      RUN_STATE.phaseRound += 1;
+      if (ph.mode === "rounds" && RUN_STATE.phaseRound > Number(ph.target_rounds || 1)) {
+        advanceRunStage(true);
+        return;
+      }
+      initRunPhase(ph);
+      playTone(RUN_STATE.mode === "run" ? 880 : 520, 140, 2);
+      speakCue(RUN_STATE.mode === "run" ? "Run" : "Walk");
+    }
+    renderRunUI();
+  }
+
+  function advanceRunStage(auto = false) {
+    const phases = RUN_STATE.preset?.phases || [];
+    if (RUN_STATE.phaseIdx + 1 < phases.length) {
+      RUN_STATE.phaseIdx += 1; RUN_STATE.phaseRound = 1;
+      initRunPhase(phases[RUN_STATE.phaseIdx]);
+      playTone(980, 160, 2);
+      speakCue(`Next stage: ${phases[RUN_STATE.phaseIdx].label}`);
+    } else if (auto) {
+      stopRunEngine();
+      playTone(1046, 180, 3);
+      speakCue("Session complete");
+      showToast("Run / Walk plan complete!");
+    }
+    renderRunUI();
+  }
+
+  function renderRunClockOnly() {
+    if ($("runClock")) $("runClock").textContent = fmtClock(RUN_STATE.secLeft);
+    if ($("runElapsed")) $("runElapsed").textContent = fmtClock(RUN_STATE.elapsedSec);
+    if ($("runGpsMiles")) $("runGpsMiles").textContent = `${RUN_STATE.gpsMiles.toFixed(2)} mi`;
+    if ($("runIntervalsDone")) $("runIntervalsDone").textContent = String(RUN_STATE.intervalsDone);
+  }
+
+  function renderRunUI() {
+    const p = RUN_STATE.preset;
+    if (p) {
+      $("runActiveTitle").textContent = p.name;
+      $("runActiveSub").textContent = p.notes || "Audio cues play cleanly over music.";
+      const ph = p.phases?.[RUN_STATE.phaseIdx];
+      $("runStageLabel").textContent = ph ? `${ph.label} · Round ${RUN_STATE.phaseRound}` : "Ready";
+      $("runActionBadge").textContent = RUN_STATE.running ? (RUN_STATE.mode === "run" ? "RUN / EFFORT" : "WALK / RECOVER") : "READY";
+      $("runConsole").className = `run-console ${RUN_STATE.running ? (RUN_STATE.mode === "run" ? "state-run" : "state-walk") : ""}`;
+      $("btnRunStartPause").textContent = RUN_STATE.running ? "Pause" : "Start Session";
+      $("runPhasePreview").innerHTML = (p.phases || []).map((st, idx) => {
+        const desc = Number(st.run_sec || 0) <= 0
+          ? `Walk ${fmtMinSecHuman(st.walk_sec)}`
+          : `Run ${fmtMinSecHuman(st.run_sec)} / Walk ${fmtMinSecHuman(st.walk_sec)}`;
+        const countStr = st.mode === "miles" ? `${st.target_miles} mi` : (Number(st.target_rounds || 1) > 1 ? `${st.target_rounds} rds` : "1 stage");
+        return `
+        <div style="${idx === RUN_STATE.phaseIdx ? "color:var(--ink);font-weight:700;" : "color:var(--muted);"}">
+          ${idx === RUN_STATE.phaseIdx ? "▶ " : ""}${esc(st.label)}: ${desc} (${countStr})
+        </div>`;
+      }).join("");
+    }
+    renderRunClockOnly();
+
+    if ($("runPresetsList")) {
+      $("runPresetsList").innerHTML = (STATE.run_presets || []).map((rp) => `
+        <div class="swap-opt-btn ${RUN_STATE.preset?.id === rp.id ? "active" : ""}" style="${RUN_STATE.preset?.id === rp.id ? "border-color:var(--crimson-bright);" : ""}" onclick="window._selectRunPreset('${esc(rp.id)}')">
+          <div>
+            <strong style="font-size:0.9rem;">${esc(rp.name)}</strong>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">${esc(rp.notes || "")}</div>
+          </div>
+          <span class="btn btn-sm">Load</span>
+        </div>`).join("");
+    }
+
+    if ($("runMileageGuardBanner")) {
+      const s = STATE.stats || {};
+      const wkMi = Number(s.week_miles || 0);
+      const capMi = Number(s.safe_cap_miles || 4.0);
+      const isCaution = s.mileage_guard === "caution";
+      $("runMileageGuardBanner").className = `guardrail-banner ${isCaution ? "warn" : ""}`;
+      $("runMileageGuardBanner").innerHTML = isCaution
+        ? `<span><strong>Weekly Mileage Guard:</strong> ${wkMi} mi logged this week (above your +15% safe ramp of ${capMi} mi) — consider a Zero-Impact Brisk Walk to protect your lower back &amp; knees.</span>`
+        : `<span><strong>Weekly Mileage Guard:</strong> ${wkMi} mi / ${capMi} mi safe ramp (+15% progression rule keeps knees, ankles, and your lower back healthy).</span>`;
+    }
+
+    if ($("runHistoryList")) {
+      $("runHistorySub").textContent = `${STATE.stats?.total_miles || 0} lifetime miles · ${STATE.stats?.week_miles || 0} mi this week`;
+      $("runHistoryList").innerHTML = (STATE.run_logs || []).length ? (STATE.run_logs || []).map((rl) => `
+        <div class="row-between" style="padding:10px 12px;background:var(--bg);border:1px solid var(--hairline);border-radius:4px;">
+          <div>
+            <strong style="font-size:0.9rem;">${esc(rl.preset_name)}</strong>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">${esc(rl.run_date)} · ${rl.miles} mi · ${fmtClock(rl.duration_sec)} (${fmtPace(rl.miles, rl.duration_sec)})</div>
+          </div>
+          <button class="btn btn-sm btn-ghost" type="button" onclick="window._deleteItem('run_logs','${esc(rl.id)}')">✕</button>
+        </div>`).join("") : `<div style="font-size:0.85rem;color:var(--muted);">No runs or walks logged yet.</div>`;
+    }
+  }
+
+  // ==================== PROGRESS & GEAR ====================
+  function renderProgress() {
+    const s = STATE.stats || {};
+    if ($("statBestDensity")) $("statBestDensity").textContent = `${s.best_density || 0} /min`;
+    if ($("statBestPullSession")) $("statBestPullSession").textContent = `${s.best_pullup_session || 0} reps`;
+    if ($("statTotalPullSub")) $("statTotalPullSub").textContent = `${s.total_pullups || 0} lifetime pull-ups`;
+    if ($("statStreak")) $("statStreak").textContent = `${s.total_pushups || 0}`;
+    if ($("statTotalPushSub")) $("statTotalPushSub").textContent = `${s.week_pushups || 0} push-ups this week`;
+
+    const latestChk = (STATE.checkins || [])[0];
+    if ($("statLatestBody")) $("statLatestBody").textContent = latestChk ? `${latestChk.weight_lbs || "—"} lb` : "—";
+    if ($("statBodyTrend")) $("statBodyTrend").textContent = latestChk ? `Max Push: ${latestChk.max_pushups || 0} · Max Pull: ${latestChk.max_pullups || 0}` : "Log PR & weight check-in below";
+
+    // Weekly Working Sets Grid (Science Sweet Spot: 10–16 sets/wk)
+    const wsGrid = $("weeklySetsGrid");
+    if (wsGrid) {
+      const buckets = [
+        { name: "Push Sets (7d)", val: Number(s.week_push_sets || 0) },
+        { name: "Pull Sets (7d)", val: Number(s.week_pull_sets || 0) },
+        { name: "Leg Sets (7d)", val: Number(s.week_leg_sets || 0) },
+        { name: "Core Sets (7d)", val: Number(s.week_core_sets || 0) }
+      ];
+      wsGrid.innerHTML = buckets.map((b) => {
+        const cls = b.val >= 18 ? "fatigued" : b.val >= 10 ? "fresh" : "moderate";
+        const tag = b.val >= 18 ? "HIGH / OVERWORK" : b.val >= 10 ? "OPTIMAL (10–16)" : b.val >= 4 ? "MAINTENANCE" : "LOW";
+        const pct = Math.min(100, Math.round((b.val / 16) * 100));
+        return `
+          <div class="rec-tile ${cls}">
+            <div class="rec-tile-name">${esc(b.name)}</div>
+            <div class="rec-tile-val">${b.val} <span style="font-size:0.65rem;color:var(--muted);">${tag}</span></div>
+            <div class="rec-bar-track"><div class="rec-bar-fill" style="width:${pct}%;"></div></div>
+          </div>`;
+      }).join("");
+    }
+
+    const bal = $("balanceMeterBody");
+    const balBadge = $("balanceStatusBadge");
+    if (bal && balBadge) {
+      const ps = s.week_push_sets || 0;
+      const pl = s.week_pull_sets || 0;
+      const tot = ps + pl;
+      balBadge.textContent = s.push_pull_status === "push_heavy" ? `PUSH HEAVY (${s.push_pull_ratio}:1)` : s.push_pull_status === "balanced" ? `BALANCED (${s.push_pull_ratio}:1)` : "NO DATA";
+      balBadge.className = `badge num ${s.push_pull_status === "push_heavy" ? "red" : s.push_pull_status === "balanced" ? "green" : ""}`;
+      const pPct = tot ? Math.round((ps / tot) * 100) : 50;
+      bal.innerHTML = `
+        <div class="balance-bar"><div class="balance-push" style="width:${pPct}%;"></div><div class="balance-pull" style="width:${100 - pPct}%;"></div></div>
+        <div class="row-between" style="font-size:0.8rem;color:var(--muted);margin-top:8px;">
+          <span>Push Sets (7d): <strong>${ps}</strong></span>
+          <span>Pull Sets (7d): <strong>${pl}</strong></span>
+        </div>`;
+    }
+
+    if ($("checkinsList")) {
+      $("checkinsList").innerHTML = (STATE.checkins || []).length ? (STATE.checkins || []).map((c) => `
+        <div class="row-between" style="padding:10px 12px;background:var(--bg);border:1px solid var(--hairline);border-radius:4px;">
+          <div>
+            <strong>${esc(c.check_date)}</strong>
+            <div style="font-size:0.8rem;color:var(--muted);">${c.weight_lbs ? `${c.weight_lbs} lb · ` : ""}${c.waist_in ? `${c.waist_in} in waist · ` : ""}Push: ${c.max_pushups || 0} · Pull: ${c.max_pullups || 0}</div>
+          </div>
+          <button class="btn btn-sm btn-ghost" type="button" onclick="window._deleteItem('checkins','${esc(c.id)}')">✕</button>
+        </div>`).join("") : `<div style="font-size:0.85rem;color:var(--muted);">No check-ins logged yet.</div>`;
+    }
+
+    if ($("sessionsList")) {
+      $("sessionsList").innerHTML = (STATE.sessions || []).length ? (STATE.sessions || []).map((se) => {
+        const imp = describeSessionImpact(se);
+        return `
+          <div style="padding:11px 12px;background:var(--bg);border:1px solid var(--hairline);border-radius:4px;">
+            <div class="row-between">
+              <strong>${esc(se.template_name)}</strong>
+              <div class="row" style="gap:6px;">
+                <span class="badge num">${se.total_reps} reps · ${fmtClock(se.duration_sec)}</span>
+                <button class="btn btn-sm btn-ghost" type="button" onclick="window._deleteItem('sessions','${esc(se.id)}')">✕</button>
+              </div>
+            </div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">${esc(se.session_date)} · ${esc(imp.muscles)}</div>
+          </div>`;
+      }).join("") : `<div style="font-size:0.85rem;color:var(--muted);">No completed sessions yet.</div>`;
+    }
+
+    if ($("dc30Grid")) {
+      const dc = s.daily_challenge || {};
+      const last30 = dc.last30 || [];
+      if ($("dc30SummaryBadge")) {
+        $("dc30SummaryBadge").textContent = `${dc.days_hit_30 || 0} / 30 DAYS · ${(dc.total_30 || 0).toLocaleString()} REPS`;
+      }
+      $("dc30Grid").innerHTML = last30.map((d) => `
+        <div class="dc-day-cell ${d.hit ? "hit" : d.total > 0 ? "partial" : ""}" title="${d.date}: ${d.total} push-ups (${d.workout} workout + ${d.bonus} daily)${d.band_pulls ? ` · ${d.band_pulls} band pulls` : ""}">
+          <div style="font-size:0.62rem;color:var(--muted);">${d.date.slice(5)}</div>
+          <div class="num" style="font-size:0.78rem;font-weight:800;margin-top:2px;color:${d.hit ? "var(--green)" : "var(--ink)"};">${d.hit ? "✓" : d.total}</div>
+        </div>`).join("");
+    }
+
+    if ($("heatmapGrid")) {
+      $("heatmapGrid").innerHTML = (s.last14 || []).map((d) => `
+        <div class="heat-cell ${d.total_reps >= 80 ? "hit" : d.total_reps > 0 ? "partial" : ""}" title="${d.date}: ${d.total_reps} reps">
+          <div style="font-size:0.64rem;color:var(--muted);">${d.date.slice(5)}</div>
+          <div class="num" style="font-size:0.82rem;font-weight:800;margin-top:3px;">${d.total_reps}</div>
+        </div>`).join("");
+    }
+  }
+
+  function renderSettings() {
+    const s = STATE.settings || {};
+    const eqGrid = $("settingsEquipmentGrid");
+    if (eqGrid) {
+      const owned = new Set(s.equipment || []);
+      eqGrid.innerHTML = (STATE.equipment_meta || []).map((eq) => {
+        const isOwned = owned.has(eq.id);
+        const wts = eq.weight_key ? getOwnedGearWeights(eq.weight_key) : [];
+        return `
+          <div class="equip-toggle-card ${isOwned ? "owned" : ""}" style="flex-direction:column;gap:10px;">
+            <label style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;width:100%;cursor:pointer;">
+              <div>
+                <strong style="font-size:0.94rem;">${esc(eq.name)}</strong>
+                <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">${esc(eq.desc)}</div>
+              </div>
+              <input type="checkbox" ${isOwned ? "checked" : ""} onchange="window._toggleGear('${esc(eq.id)}', this.checked)" />
+            </label>
+            ${eq.weight_key && isOwned ? `
+              <div class="row" style="gap:6px;flex-wrap:wrap;">
+                ${wts.map((w) => `<span class="weight-chip active">${w} ${esc(eq.weight_unit)} <span class="chip-x" onclick="window._removeGearWeight('${esc(eq.weight_key)}',${w})">×</span></span>`).join("")}
+                <button type="button" class="weight-chip" onclick="window._addGearWeight('${esc(eq.weight_key)}')">+ Add Weight</button>
+              </div>` : ""}
+          </div>`;
+      }).join("");
+    }
+    if ($("setAthleteName")) $("setAthleteName").value = s.athlete_name || "Joshua";
+    if ($("setWeeklyGoal")) $("setWeeklyGoal").value = String(s.weekly_goal || 4);
+    if ($("setStrengthRest")) $("setStrengthRest").value = Number(s.strength_rest_sec || 90);
+    if ($("setDensityRest")) $("setDensityRest").value = Number(s.density_rest_sec || 45);
+    if ($("setDaily100Enabled")) $("setDaily100Enabled").checked = s.daily_100_enabled !== false;
+    if ($("setAutoRestTimer")) $("setAutoRestTimer").checked = Boolean(s.auto_rest_timer);
+    if ($("setAudioCues")) $("setAudioCues").checked = s.audio_cues !== false;
+    if ($("setVoiceCues")) $("setVoiceCues").checked = s.voice_cues !== false;
+  }
+
+  window._toggleGear = async (id, checked) => {
+    const s = new Set(STATE.settings.equipment || []);
+    if (checked) s.add(id); else s.delete(id);
+    const res = await api("/api/settings", "POST", { equipment: Array.from(s) });
+    STATE = res.state;
+    renderAll();
+    showToast("Equipment updated!");
+  };
+  window._addGearWeight = async (key) => {
+    const raw = prompt("Enter weight in lbs (e.g. 25, 35, 50):");
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) return;
+    const gw = { ...(STATE.settings.gear_weights || {}) };
+    gw[key] = Array.from(new Set([...(gw[key] || []), n])).sort((a, b) => a - b);
+    const res = await api("/api/settings", "POST", { gear_weights: gw });
+    STATE = res.state;
+    renderSettings();
+  };
+  window._removeGearWeight = async (key, w) => {
+    const gw = { ...(STATE.settings.gear_weights || {}) };
+    gw[key] = (gw[key] || []).filter((x) => Number(x) !== Number(w));
+    const res = await api("/api/settings", "POST", { gear_weights: gw });
+    STATE = res.state;
+    renderSettings();
+  };
+  window._deleteItem = async (kind, id) => {
+    const res = await api(`/api/${kind}/${encodeURIComponent(id)}`, "DELETE");
+    STATE = res.state;
+    renderAll();
+    showToast("Deleted.");
+  };
+
+  // ==================== CUSTOM WORKOUT BUILDER ====================
+  function addTplRow(ex = "Standard Push-Up", reps = 10, category = "push") {
+    const lib = STATE.exercise_library || [];
+    const div = document.createElement("div");
+    div.className = "row"; div.style.gap = "6px";
+    const matched = lib.find((e) => e.name.toLowerCase() === String(ex || "").toLowerCase());
+    const catMap = { Push: "push", Pull: "pull", Arms: "arms", Legs: "legs", Core: "core", "Full Body": "push" };
+    const isCustom = !matched;
+    div.innerHTML = `
+      <select class="tpl-ex" style="flex:2;min-width:180px;padding:8px;border-radius:4px;border:1px solid var(--hairline-strong);background:var(--bg);color:var(--ink);">
+        <option value="__custom__|${esc(category)}" ${isCustom ? "selected" : ""}>Custom Exercise...</option>
+        ${lib.map((e) => `<option value="${esc(e.name)}|${catMap[e.category] || "push"}" ${matched?.id === e.id ? "selected" : ""}>${esc(e.name)} (${esc(e.category)})</option>`).join("")}
+      </select>
+      <input type="text" class="tpl-custom-name" value="${isCustom ? esc(ex) : ""}" placeholder="Exercise name" style="flex:1.4;min-width:120px;padding:8px;border-radius:4px;border:1px solid var(--hairline-strong);background:var(--bg);color:var(--ink);display:${isCustom ? "block" : "none"};" />
+      <input type="number" class="tpl-reps" min="1" max="200" value="${Number(reps || 10)}" style="width:72px;padding:8px;border-radius:4px;border:1px solid var(--hairline-strong);background:var(--bg);color:var(--ink);" />
+      <button class="btn btn-sm btn-red" type="button" onclick="this.parentElement.remove()">✕</button>`;
+    const selEl = div.querySelector(".tpl-ex");
+    const customInput = div.querySelector(".tpl-custom-name");
+    selEl.addEventListener("change", () => { customInput.style.display = selEl.value.startsWith("__custom__|") ? "block" : "none"; });
+    $("tplRowsWrap").appendChild(div);
+  }
+
+  window._editOrCloneTemplate = (tid, isClone = false) => {
+    const t = (STATE.templates || []).find((x) => x.id === tid);
+    if (!t) return;
+    $("tplModalTitle").textContent = isClone ? `Clone: ${t.name}` : `Edit: ${t.name}`;
+    $("tplEditId").value = isClone ? "" : t.id;
+    $("tplName").value = isClone ? `${t.name} (Custom)` : t.name;
+    $("tplCategory").value = t.category || "Full Body";
+    $("tplStyle").value = t.gear || "zero";
+    $("tplMode").value = t.mode || "density";
+    $("tplRounds").value = t.rounds?.length || 4;
+    $("tplEstMin").value = t.est_min || 15;
+    $("tplRestSec").value = t.rest_sec || 45;
+    $("tplNotes").value = t.notes || "";
+    $("tplRowsWrap").innerHTML = "";
+    (t.rounds?.[0]?.moves || []).forEach((m) => addTplRow(m.exercise, m.target, m.category));
+    openModal("tplModal");
+  };
+
+  function addRunPhaseRow(label = "Stage 1", mode = "miles", target = 2, runMin = 3, runSec = 0, walkMin = 1, walkSec = 30) {
+    const div = document.createElement("div");
+    div.className = "card-soft stack"; div.style.gap = "6px";
+    div.innerHTML = `
+      <div class="row-between">
+        <input type="text" class="rp-lbl" value="${esc(label)}" style="flex:1;padding:6px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--ink);" />
+        <button class="btn btn-sm btn-red" type="button" onclick="this.closest('.card-soft').remove()">✕</button>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label>By</label><select class="rp-mode"><option value="miles" ${mode === "miles" ? "selected" : ""}>Miles</option><option value="rounds" ${mode === "rounds" ? "selected" : ""}>Rounds</option></select></div>
+        <div class="field"><label>Miles / Rds</label><input type="number" step="0.25" min="0.25" class="rp-target" value="${target}" /></div>
+        <div class="field"><label>Run / Walk (m:s)</label><div class="row" style="gap:4px;"><input type="text" class="rp-run" value="${runMin}:${String(runSec).padStart(2, "0")}" style="width:60px;padding:6px;" /><span>/</span><input type="text" class="rp-walk" value="${walkMin}:${String(walkSec).padStart(2, "0")}" style="width:60px;padding:6px;" /></div></div>
+      </div>`;
+    $("runPhasesWrap").appendChild(div);
+  }
+
+  function parseMinSec(str, fallback = 60) {
+    const s = String(str || "").trim();
+    if (!s) return fallback;
+    if (s.includes(":")) { const [m, sec] = s.split(":").map(Number); return Math.max(5, (m || 0) * 60 + (sec || 0)); }
+    const n = Number(s);
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 60) : fallback;
+  }
+
+  function renderAll() {
+    renderToday();
+    renderRecoveryStrip();
+    renderDailyChallenge();
+    renderPlanBuilder();
+    renderWorkoutsLibrary();
+    renderDirectionsAndLadders();
+    renderRunUI();
+    renderProgress();
+    renderSettings();
+  }
+
+  // ==================== EVENTS ====================
+  function bindEvents() {
+    // Light / Dark Mode
+    function applyTheme(theme) {
+      const t = theme === "light" ? "light" : "dark";
+      document.documentElement.dataset.theme = t;
+      try { localStorage.setItem("mr_theme", t); } catch {}
+      if ($("btnThemeToggle")) $("btnThemeToggle").textContent = t === "light" ? "☾ Dark" : "☀ Light";
+      if ($("metaThemeColor")) $("metaThemeColor").setAttribute("content", t === "light" ? "#f1f4f9" : "#080a0f");
+    }
+    applyTheme(document.documentElement.dataset.theme || "dark");
+    $("btnThemeToggle")?.addEventListener("click", () => {
+      applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+    });
+
+    // 4 Clean Tabs & Sub-Tabs
+    document.querySelectorAll(".nav-btn, .dock-btn").forEach((b) => b.addEventListener("click", () => {
+      switchTab(b.dataset.tab);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }));
+    document.querySelectorAll(".sub-nav-btn").forEach((b) => b.addEventListener("click", () => {
+      const [g, s] = String(b.dataset.sub || "").split(":");
+      if (g && s) switchSubTab(g, s);
+    }));
+
+    // 4-Week RIR Wave Switcher on Today
+    document.querySelectorAll("[data-week]").forEach((b) => b.addEventListener("click", async () => {
+      const w = Number(b.dataset.week || 1);
+      const res = await api("/api/settings", "POST", { cycle_week: w });
+      STATE = res.state;
+      renderAll();
+      showToast(`Switched to ${WAVE_META[w].label}`);
+    }));
+
+    // Track Switcher
+    $("programTrackSelect")?.addEventListener("change", async (e) => {
+      const res = await api("/api/settings", "POST", { active_program: e.target.value });
+      STATE = res.state;
+      renderAll();
+    });
+
+    // Recovery Expand & Sore Modal
+    $("btnToggleRecovery")?.addEventListener("click", () => {
+      const w = $("recoveryDetailWrap");
+      const open = w.style.display !== "none";
+      w.style.display = open ? "none" : "block";
+      $("btnToggleRecovery").textContent = open ? "Body Map ▾" : "Hide Map ▴";
+    });
+    document.querySelectorAll("[data-sore]").forEach((b) => b.addEventListener("click", () => renderSoreSuggestions(b.dataset.sore)));
+    document.querySelectorAll("[data-mod-tab]").forEach((b) => b.addEventListener("click", () => window._switchModifyTab(b.dataset.modTab)));
+
+    // Baseline Benchmark Save & Off-Day Rules
+    $("btnSavePRs")?.addEventListener("click", async () => {
+      const res = await api("/api/settings", "POST", {
+        pr_pushups: Math.max(1, Number($("prPushups").value || 35)),
+        pr_pullups: Math.max(1, Number($("prPullups").value || 8)),
+        pr_squats: Math.max(3, Number($("prSquats").value || 16)),
+        pr_plank: Math.max(15, Number($("prPlank").value || 90)),
+        use_531_scaling: $("chkUse531").checked
+      });
+      STATE = res.state;
+      renderAll();
+      showToast("Baseline benchmarks saved — working reps recalculated!");
+    });
+    $("chkUse531")?.addEventListener("change", async (e) => {
+      const res = await api("/api/settings", "POST", { use_531_scaling: e.target.checked });
+      STATE = res.state;
+      renderAll();
+    });
+    document.querySelectorAll("[data-offday]").forEach((b) => b.addEventListener("click", async () => {
+      const day = Number(b.dataset.offday);
+      const set = new Set(Array.isArray(STATE.settings?.off_days) ? STATE.settings.off_days.map(Number) : [5, 6]);
+      if (set.has(day)) set.delete(day); else set.add(day);
+      const res = await api("/api/settings", "POST", { off_days: Array.from(set).sort((a, b) => a - b) });
+      STATE = res.state;
+      renderPlanBuilder();
+    }));
+    $("chkWinterNoRun")?.addEventListener("change", async (e) => {
+      const res = await api("/api/settings", "POST", { winter_no_run: e.target.checked });
+      STATE = res.state;
+      renderAll();
+      showToast(e.target.checked ? "Winter Mode ON — outdoor runs swapped to Indoor Low-Impact Cardio on Hybrid plans" : "Outdoor Run / Walk re-enabled");
+    });
+    $("btnAutoFillPlan")?.addEventListener("click", buildScienceFilled4WeekPlan);
+    $("btnSaveCustomSchedule")?.addEventListener("click", async () => {
+      const daysMeta = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+      const sched = [...document.querySelectorAll("[data-sched-day]")].map((sel, idx) => {
+        const [type, ref] = String(sel.value || "recovery:").split(":");
+        const label = type === "recovery" ? "Rest / Off Day"
+          : type === "workout" ? ((STATE.templates || []).find((t) => t.id === ref)?.name || "Workout")
+          : ((STATE.run_presets || []).find((r) => r.id === ref)?.name || "Run / Walk");
+        return { day: idx, short: daysMeta[idx], label, type, ref: ref || "" };
+      });
+      const res = await api("/api/settings", "POST", { custom_schedule: sched, active_program: "custom_plan" });
+      STATE = res.state;
+      renderAll();
+      showToast("Custom 4-Week Schedule saved!");
+    });
+
+    // Workouts & Directions Filters
+    document.querySelectorAll("[data-gear]").forEach((b) => b.addEventListener("click", () => {
+      ACTIVE_GEAR = b.dataset.gear;
+      document.querySelectorAll("[data-gear]").forEach((x) => x.classList.toggle("active", x === b));
+      renderWorkoutsLibrary();
+    }));
+    document.querySelectorAll("[data-cat]").forEach((b) => b.addEventListener("click", () => {
+      ACTIVE_CAT = b.dataset.cat;
+      document.querySelectorAll("[data-cat]").forEach((x) => x.classList.toggle("active", x === b));
+      renderWorkoutsLibrary();
+    }));
+    $("exSearchInput")?.addEventListener("input", (e) => { EX_SEARCH = e.target.value || ""; renderDirectionsAndLadders(); });
+    document.querySelectorAll("[data-ex-cat]").forEach((b) => b.addEventListener("click", () => {
+      ACTIVE_EX_CAT = b.dataset.exCat;
+      document.querySelectorAll("[data-ex-cat]").forEach((x) => x.classList.toggle("active", x === b));
+      renderDirectionsAndLadders();
+    }));
+
+    // Active Workout Finish / Cancel / Primer / Spacebar Hotkey
+    async function finishActiveSession() {
+      if (!ACTIVE_WORKOUT) return;
+      const done = ACTIVE_WORKOUT.rounds.filter((r) => r.done);
+      if (!done.length) { showToast("Complete at least 1 round first!"); return; }
+      const durSec = Math.max(10, Math.round((Date.now() - ACTIVE_WORKOUT.startedAt) / 1000));
+      clearInterval(ACTIVE_WORKOUT.clockTimer);
+      stopRestTimer();
+      const res = await api("/api/sessions", "POST", {
+        template_id: ACTIVE_WORKOUT.id, template_name: ACTIVE_WORKOUT.name,
+        env: ACTIVE_WORKOUT.env, duration_sec: durSec, vest_lbs: 0,
+        rpe: ACTIVE_WORKOUT.rpe || "solid", rounds: ACTIVE_WORKOUT.rounds
+      });
+      STATE = res.state;
+      ACTIVE_WORKOUT = null;
+      renderAll();
+      playTone(1046, 170, 3);
+      showVerdict(res.summary);
+    }
+    window._finishActiveSession = finishActiveSession;
+    $("btnFinishWorkout")?.addEventListener("click", finishActiveSession);
+    $("btnCancelWorkout")?.addEventListener("click", () => {
+      if (confirm("Exit workout without saving?")) {
+        clearInterval(ACTIVE_WORKOUT?.clockTimer);
+        ACTIVE_WORKOUT = null;
+        stopRestTimer();
+        renderToday();
+      }
+    });
+    $("btnTogglePrimer")?.addEventListener("click", () => {
+      if (!ACTIVE_WORKOUT) return;
+      ACTIVE_WORKOUT.primerOpen = !ACTIVE_WORKOUT.primerOpen;
+      renderActiveWorkout();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!ACTIVE_WORKOUT || document.querySelector(".modal-backdrop.open")) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+      if (e.code === "Space" || e.code === "Enter") {
+        e.preventDefault();
+        const cur = ACTIVE_WORKOUT.rounds[ACTIVE_WORKOUT.viewIdx];
+        if (ACTIVE_WORKOUT.rounds.every((r) => r.done)) finishActiveSession();
+        else if (cur && !cur.done) window._completeRound(ACTIVE_WORKOUT.viewIdx);
+      }
+    });
+
+    // Optional Rest Bar Controls
+    document.querySelectorAll("[data-rest-set]").forEach((b) => b.addEventListener("click", () => startRestTimer(Number(b.dataset.restSet))));
+    $("btnRestAdd15")?.addEventListener("click", () => { REST_LEFT += 15; $("restDisplay").textContent = fmtClock(REST_LEFT); });
+    $("btnRestStop")?.addEventListener("click", stopRestTimer);
+
+    // Custom Workout Modal
+    $("btnNewTemplate")?.addEventListener("click", () => {
+      $("tplForm").reset(); $("tplEditId").value = "";
+      $("tplModalTitle").textContent = "Build Custom Workout";
+      $("tplRowsWrap").innerHTML = "";
+      addTplRow("Wide-Grip Pull-Ups", 3, "pull");
+      addTplRow("Standard Push-Up", 12, "push");
+      addTplRow("Deep Air Squat", 15, "legs");
+      openModal("tplModal");
+    });
+    $("btnAddTplRow")?.addEventListener("click", () => addTplRow("Standard Push-Up", 10, "push"));
+    $("tplForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const moves = [...$("tplRowsWrap").children].map((row) => {
+        const [val, cat] = String(row.querySelector(".tpl-ex").value || "").split("|");
+        const ex = val === "__custom__" ? row.querySelector(".tpl-custom-name").value.trim() : val;
+        return { exercise: ex, target: Math.max(1, Number(row.querySelector(".tpl-reps").value || 10)), category: cat || "push" };
+      }).filter((m) => m.exercise);
+      if (!moves.length) return;
+      const rCount = Math.max(1, Number($("tplRounds").value || 5));
+      const rounds = Array.from({ length: rCount }, (_, i) => ({ round_num: i + 1, label: `Round ${i + 1}`, moves }));
+      const res = await api("/api/templates", "POST", {
+        id: $("tplEditId").value || undefined,
+        name: $("tplName").value.trim(), category: $("tplCategory").value,
+        gear: $("tplStyle").value, mode: $("tplMode").value,
+        est_min: Number($("tplEstMin").value || 15), rest_sec: Number($("tplRestSec").value || 45),
+        notes: $("tplNotes").value.trim(), rounds
+      });
+      STATE = res.state;
+      closeModal("tplModal");
+      renderAll();
+      showToast("Custom workout saved!");
+    });
+
+    // Check-In Modal
+    $("btnOpenCheckin")?.addEventListener("click", () => { $("checkinForm").reset(); openModal("checkinModal"); });
+    $("checkinForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await api("/api/checkins", "POST", {
+        weight_lbs: Number($("ckWeight").value || 0), waist_in: Number($("ckWaist").value || 0),
+        max_pushups: Number($("ckMaxPush").value || 0), max_pullups: Number($("ckMaxPull").value || 0),
+        notes: $("ckNotes").value.trim()
+      });
+      STATE = res.state;
+      closeModal("checkinModal");
+      renderAll();
+      showToast("Check-In saved!");
+    });
+
+    // Run / Walk Controls
+    $("btnRunStartPause")?.addEventListener("click", () => (RUN_STATE.running ? stopRunEngine() : startRunEngine()));
+    $("btnRunNextStage")?.addEventListener("click", () => advanceRunStage(false));
+    $("btnRunSkipInterval")?.addEventListener("click", stepRunInterval);
+    $("btnRunFinishLog")?.addEventListener("click", () => {
+      stopRunEngine();
+      const name = RUN_STATE.preset?.name || "Run / Walk";
+      $("lrName").value = name;
+      const planMi = (RUN_STATE.preset?.phases || []).reduce((s, p) => s + Number(p.target_miles || 0), 0);
+      $("lrMiles").value = RUN_STATE.gpsMiles > 0.05 ? RUN_STATE.gpsMiles.toFixed(2) : (planMi > 0 ? planMi.toFixed(2) : "2.00");
+      $("lrMins").value = Math.max(1, Math.round(RUN_STATE.elapsedSec / 60) || 20);
+      openModal("logRunModal");
+    });
+    $("btnManualLogRun")?.addEventListener("click", () => {
+      $("lrName").value = RUN_STATE.preset?.name || "Run / Walk";
+      $("lrMiles").value = "3.00"; $("lrMins").value = "30";
+      openModal("logRunModal");
+    });
+    $("logRunForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await api("/api/run_logs", "POST", {
+        preset_name: $("lrName").value.trim(), miles: Number($("lrMiles").value || 0),
+        duration_sec: Math.round(Number($("lrMins").value || 0) * 60),
+        ruck_lbs: 0, intervals_done: RUN_STATE.intervalsDone,
+        used_gps: RUN_STATE.gpsMiles > 0.05, notes: $("lrNotes").value.trim()
+      });
+      STATE = res.state;
+      closeModal("logRunModal");
+      renderAll();
+      showToast("Run / Walk logged!");
+    });
+    $("btnNewRunPreset")?.addEventListener("click", () => {
+      $("runPresetForm").reset(); $("runPhasesWrap").innerHTML = "";
+      addRunPhaseRow("Stage 1 (First 2 Miles)", "miles", 2, 3, 0, 1, 30);
+      addRunPhaseRow("Stage 2 (Next 4 Miles)", "miles", 4, 5, 0, 3, 0);
+      openModal("runPresetModal");
+    });
+    $("btnAddRunPhase")?.addEventListener("click", () => addRunPhaseRow(`Stage ${$("runPhasesWrap").children.length + 1}`, "miles", 2, 4, 0, 2, 0));
+    $("runPresetForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const phases = [...$("runPhasesWrap").children].map((b, i) => {
+        const mode = b.querySelector(".rp-mode").value;
+        const target = Number(b.querySelector(".rp-target").value || 1);
+        return {
+          label: b.querySelector(".rp-lbl").value.trim() || `Stage ${i + 1}`,
+          mode, target_miles: mode === "miles" ? target : 0,
+          target_rounds: mode === "rounds" ? Math.max(1, Math.round(target)) : 1,
+          run_sec: parseMinSec(b.querySelector(".rp-run").value, 180),
+          walk_sec: parseMinSec(b.querySelector(".rp-walk").value, 90)
+        };
+      });
+      if (!phases.length) return;
+      const res = await api("/api/run_presets", "POST", { name: $("rpName").value.trim(), notes: $("rpNotes").value.trim(), phases });
+      STATE = res.state;
+      closeModal("runPresetModal");
+      renderAll();
+      showToast("Run / Walk plan saved!");
+    });
+
+    // Settings & Backup
+    $("settingsProfileForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await api("/api/settings", "POST", {
+        athlete_name: $("setAthleteName").value.trim() || "Joshua",
+        weekly_goal: Math.max(1, Number($("setWeeklyGoal").value || 4)),
+        strength_rest_sec: Math.max(30, Number($("setStrengthRest").value || 90)),
+        density_rest_sec: Math.max(15, Number($("setDensityRest").value || 45)),
+        daily_100_enabled: $("setDaily100Enabled") ? $("setDaily100Enabled").checked : true,
+        auto_rest_timer: $("setAutoRestTimer").checked,
+        audio_cues: $("setAudioCues").checked,
+        voice_cues: $("setVoiceCues").checked
+      });
+      STATE = res.state;
+      renderAll();
+      showToast("Settings saved!");
+    });
+    $("btnExportBackup")?.addEventListener("click", async () => {
+      const payload = await api("/api/export");
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `calisthenics-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click(); URL.revokeObjectURL(url);
+      showToast("Backup exported!");
+    });
+    $("btnImportBackup")?.addEventListener("click", () => $("importBackupFile")?.click());
+    $("importBackupFile")?.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        const text = await f.text();
+        const parsed = JSON.parse(text);
+        const res = await api("/api/import", "POST", parsed);
+        STATE = res.state || (await api("/api/state"));
+        renderAll();
+        showToast("Backup restored successfully!");
+      } catch (err) {
+        showToast(`Import failed: ${err.message || "Invalid JSON file"}`);
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    // Modals
+    document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
+    document.querySelectorAll(".modal-backdrop").forEach((bd) => bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); }));
+  }
+
+  bindEvents();
+  loadState();
+  if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+})();

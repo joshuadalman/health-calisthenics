@@ -1,0 +1,17 @@
+# Never publish personal SQLite databases, logs, backups, Python scripts, or legacy unused assets!
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.log
+*.bak
+*backup*.json
+__pycache__/
+.DS_Store
+server.py
+export_offline_seed.py
+demos/
+demos.js
+death-proof-lockup.png
+dp-fist-bolt.png
+reaper-*
