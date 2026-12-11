@@ -2989,7 +2989,163 @@ html[data-theme="light"] .today-calm-hero .week-day.is-done.is-selected .week-da
 html[data-theme="light"] .today-calm-hero .week-day.is-done.is-selected .week-done-check {
   color: #ffffff !important;
 }
+/* ==================== v17.0: ALL-ROUNDS SINGLE PAGE, 13F EMBLEM & SUBTLE 13F MGRS TOPO THEME ==================== */
+:root {
+  --bg: #090c0a;
+  --surface: #111613;
+  --surface-2: #161d19;
+  --surface-hover: #1c2520;
+  --hairline: rgba(214, 224, 210, 0.09);
+  --hairline-strong: rgba(214, 224, 210, 0.18);
+  --border: rgba(214, 224, 210, 0.09);
+  --border-strong: rgba(214, 224, 210, 0.18);
+
+  --ink: #f3f5f1;
+  --ink-secondary: #cfd6cb;
+  --muted: #8c978b;
+
+  /* Artillery Crimson — matched to the 13F Skeleton Fist & Lightning Bolt emblem */
+  --crimson: #b91c1c;
+  --crimson-bright: #dc2626;
+  --crimson-hover: #ef4444;
+  --crimson-soft: rgba(220, 38, 38, 0.13);
+  --crimson-border: rgba(220, 38, 38, 0.45);
+}
+
+html, body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(74, 96, 72, 0.22), transparent 64%),
+    linear-gradient(180deg, #0c100d 0%, #090c0a 48%, #070907 100%);
+}
+
+/* Subtle Army 13F MGRS Topographic Contour Map + Grid Ticks */
+body::before {
+  opacity: 0.18;
+  background-size: 360px 360px;
+  background-repeat: repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%236d846c' stroke-width='0.9'%3E%3Cpath d='M-20 42 C 45 12, 118 68, 185 36 C 248 6, 305 56, 380 42' opacity='0.55'/%3E%3Cpath d='M-20 74 C 52 46, 122 104, 192 68 C 258 34, 310 88, 380 74' opacity='0.42'/%3E%3Cpath d='M-20 112 C 40 94, 98 148, 178 124 C 246 104, 302 132, 380 112' opacity='0.35'/%3E%3Cpath d='M48 168 C 82 142, 146 146, 168 178 C 190 210, 144 248, 92 242 C 40 236, 18 192, 48 168 Z' opacity='0.6'/%3E%3Cpath d='M72 182 C 94 166, 132 168, 146 188 C 160 208, 130 226, 98 222 C 66 218, 52 196, 72 182 Z' opacity='0.5'/%3E%3Cpath d='M94 194 C 106 186, 122 188, 128 197 C 134 206, 120 212, 106 210 C 92 208, 86 200, 94 194 Z' opacity='0.42'/%3E%3Cpath d='M224 236 C 258 206, 314 214, 332 252 C 350 290, 304 328, 254 316 C 204 304, 194 264, 224 236 Z' opacity='0.58'/%3E%3Cpath d='M248 252 C 272 234, 304 240, 314 264 C 324 288, 294 306, 264 298 C 234 290, 228 268, 248 252 Z' opacity='0.46'/%3E%3Cpath d='M-20 302 C 58 278, 126 334, 202 308 C 266 286, 316 322, 380 302' opacity='0.45'/%3E%3Cpath d='M-20 342 C 62 320, 136 364, 210 340 C 276 318, 326 352, 380 342' opacity='0.32'/%3E%3C/g%3E%3Cg stroke='%238aa387' stroke-width='0.6' opacity='0.28'%3E%3Cline x1='0' y1='180' x2='360' y2='180'/%3E%3Cline x1='180' y1='0' x2='180' y2='360'/%3E%3Cline x1='174' y1='180' x2='186' y2='180' stroke-width='1.1' opacity='0.65'/%3E%3Cline x1='180' y1='174' x2='180' y2='186' stroke-width='1.1' opacity='0.65'/%3E%3Cline x1='0' y1='0' x2='8' y2='0' stroke-width='1.1' opacity='0.65'/%3E%3Cline x1='0' y1='0' x2='0' y2='8' stroke-width='1.1' opacity='0.65'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.topbar {
+  background: rgba(9, 12, 10, 0.90);
+  border-bottom: 1px solid rgba(214, 224, 210, 0.11);
+}
+
+.brand-emblem-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+  border: 1.5px solid rgba(220, 38, 38, 0.58);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  background: #050505;
+}
+
+/* Daytime 13F Topo Map Light Mode */
+html[data-theme="light"] {
+  --bg: #f2f1eb;
+  --surface: #ffffff;
+  --surface-2: #e9e9e0;
+  --surface-hover: #dfe0d5;
+  --hairline: rgba(24, 34, 26, 0.11);
+  --hairline-strong: rgba(24, 34, 26, 0.22);
+  --border: rgba(24, 34, 26, 0.11);
+  --border-strong: rgba(24, 34, 26, 0.22);
+  --ink: #141a15;
+  --ink-secondary: #344036;
+  --muted: #616d62;
+  --crimson: #b91c1c;
+  --crimson-bright: #c81e2b;
+  --crimson-hover: #991b1b;
+}
+
+html[data-theme="light"],
+html[data-theme="light"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 85% 42% at 50% -10%, rgba(74, 96, 72, 0.08), transparent 62%),
+    linear-gradient(180deg, #f7f6f0 0%, #f2f1eb 55%, #eae9e0 100%);
+}
+
+html[data-theme="light"] body::before {
+  opacity: 0.14;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%23465745' stroke-width='0.9'%3E%3Cpath d='M-20 42 C 45 12, 118 68, 185 36 C 248 6, 305 56, 380 42' opacity='0.55'/%3E%3Cpath d='M-20 74 C 52 46, 122 104, 192 68 C 258 34, 310 88, 380 74' opacity='0.42'/%3E%3Cpath d='M-20 112 C 40 94, 98 148, 178 124 C 246 104, 302 132, 380 112' opacity='0.35'/%3E%3Cpath d='M48 168 C 82 142, 146 146, 168 178 C 190 210, 144 248, 92 242 C 40 236, 18 192, 48 168 Z' opacity='0.6'/%3E%3Cpath d='M72 182 C 94 166, 132 168, 146 188 C 160 208, 130 226, 98 222 C 66 218, 52 196, 72 182 Z' opacity='0.5'/%3E%3Cpath d='M94 194 C 106 186, 122 188, 128 197 C 134 206, 120 212, 106 210 C 92 208, 86 200, 94 194 Z' opacity='0.42'/%3E%3Cpath d='M224 236 C 258 206, 314 214, 332 252 C 350 290, 304 328, 254 316 C 204 304, 194 264, 224 236 Z' opacity='0.58'/%3E%3Cpath d='M248 252 C 272 234, 304 240, 314 264 C 324 288, 294 306, 264 298 C 234 290, 228 268, 248 252 Z' opacity='0.46'/%3E%3Cpath d='M-20 302 C 58 278, 126 334, 202 308 C 266 286, 316 322, 380 302' opacity='0.45'/%3E%3Cpath d='M-20 342 C 62 320, 136 364, 210 340 C 276 318, 326 352, 380 342' opacity='0.32'/%3E%3C/g%3E%3Cg stroke='%23465745' stroke-width='0.6' opacity='0.24'%3E%3Cline x1='0' y1='180' x2='360' y2='180'/%3E%3Cline x1='180' y1='0' x2='180' y2='360'/%3E%3Cline x1='174' y1='180' x2='186' y2='180' stroke-width='1.1' opacity='0.65'/%3E%3Cline x1='180' y1='174' x2='180' y2='186' stroke-width='1.1' opacity='0.65'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html[data-theme="light"] .topbar {
+  background: rgba(247, 246, 240, 0.92);
+  border-bottom: 1px solid var(--hairline);
+}
+
+html[data-theme="light"] .brand-emblem-img {
+  border-color: rgba(185, 28, 28, 0.6);
+  box-shadow: 0 2px 8px rgba(20, 26, 21, 0.22);
+}
+
+/* Single-Page All-Rounds Sections Inside Active Workout */
+.workout-round-section {
+  background: var(--surface-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 10px;
+  padding: 14px;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.workout-round-section.is-complete {
+  border-color: rgba(34, 197, 94, 0.6);
+  background: rgba(34, 197, 94, 0.07);
+  box-shadow: inset 0 2px 0 rgba(34, 197, 94, 0.55);
+}
+
+.workout-round-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.workout-round-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.workout-round-section.is-complete .workout-round-title {
+  color: #4ade80;
+}
+
+html[data-theme="light"] .workout-round-section {
+  background: #f8f8f3;
+  border-color: #d6d8cc;
+}
+
+html[data-theme="light"] .workout-round-section.is-complete {
+  background: #edf9f0;
+  border-color: #16a34a;
+  box-shadow: inset 0 2px 0 #16a34a;
+}
+
+html[data-theme="light"] .workout-round-section.is-complete .workout-round-title {
+  color: #15803d;
+}
+
 @media (max-width: 760px) {
+  .brand-emblem-img {
+    width: 38px;
+    height: 38px;
+  }
+  .workout-round-section {
+    padding: 11px 10px;
+  }
   .week-col-head {
     min-height: 16px;
     flex-direction: row;

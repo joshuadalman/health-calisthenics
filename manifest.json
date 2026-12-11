@@ -1,18 +1,24 @@
 {
-  "name": "Health & Calisthenics",
-  "short_name": "Calisthenics",
-  "description": "Personal Health & Calisthenics — Science-backed 4-week plans, Daily 100 challenge, sore swaps & GPS Run/Walk.",
+  "name": "13F Calisthenics",
+  "short_name": "13F PT",
+  "description": "Personal 13F Calisthenics — 4-week plans, Daily 100 challenge, sore swaps & GPS Run/Walk.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b0e14",
-  "theme_color": "#0b0e14",
+  "background_color": "#090c0a",
+  "theme_color": "#090c0a",
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./dp-fist-bolt.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

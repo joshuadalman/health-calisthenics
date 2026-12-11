@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#080a0f" id="metaThemeColor" />
+  <meta name="theme-color" content="#090c0a" id="metaThemeColor" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Calisthenics" />
-  <title>Health &amp; Calisthenics — Personal Dashboard</title>
+  <meta name="apple-mobile-web-app-title" content="13F PT" />
+  <title>13F Calisthenics</title>
   <script>
     (function () {
       try {
@@ -20,24 +20,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=16.10" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=17.0" />
+  <link rel="icon" href="./dp-fist-bolt.png" type="image/png" />
+  <link rel="stylesheet" href="./styles.css?v=17.0" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-lockup" aria-label="Health and Calisthenics">
-          <svg class="brand-shield" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
-            <rect x="2" y="2" width="32" height="32" rx="8" fill="#12161f" stroke="#e12d39" stroke-width="2" />
-            <polyline points="7,20 13,20 16,11 20,25 23,17 29,17" fill="none" stroke="#f4f6fa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <div class="brand-wordmark">
-            <span class="brand-title">HEALTH &amp; CALISTHENICS</span>
-          </div>
+        <div class="brand-lockup" aria-label="13F Calisthenics">
+          <img src="./dp-fist-bolt.png" alt="13F Emblem" class="brand-emblem-img" />
         </div>
-        <h1 class="sr-only">Health &amp; Calisthenics</h1>
+        <h1 class="sr-only">13F Calisthenics</h1>
       </div>
       <div class="topbar-right">
         <nav class="nav-bar" aria-label="Primary Navigation">
@@ -466,7 +460,7 @@
             <h2 class="section-heading">My Gear &amp; Settings</h2>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge num" id="appVersionBadge">v16.11</span>
+            <span class="badge num" id="appVersionBadge">v17.0</span>
             <button class="btn btn-green btn-sm" id="btnCheckPwaUpdate" type="button">Check for Update</button>
             <button class="btn btn-sm" id="btnExportBackup" type="button">Export JSON Backup</button>
             <button class="btn btn-sm" id="btnImportBackup" type="button">Import Backup</button>
@@ -783,6 +777,6 @@
 
   <script src="./offline_seed.js?v=16.3"></script>
   <script src="./offline_api.js?v=16.3"></script>
-  <script src="./app.js?v=16.11"></script>
+  <script src="./app.js?v=17.0"></script>
 </body>
 </html>

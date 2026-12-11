@@ -1502,31 +1502,80 @@
         </label>`).join("");
     }
 
-    $("activeRoundStrip").innerHTML = rounds.map((r, i) => `
-      <button type="button" class="round-pill ${r.done ? "done" : ""} ${i === ACTIVE_WORKOUT.viewIdx ? "current" : ""}" onclick="window._jumpRound(${i})">
-        R${r.round_num}${r.done ? " ✓" : ""}${r.isAmrap ? " ★" : ""}
-      </button>`).join("");
+    if ($("activeRoundStrip")) $("activeRoundStrip").style.display = "none";
 
-    const curIdx = Math.min(ACTIVE_WORKOUT.viewIdx, rounds.length - 1);
-    const cur = rounds[curIdx];
     const rpeOpts = [
       { id: "easy", label: "Too Easy", sub: "Ready to bump reps" },
       { id: "solid", label: "Solid Work", sub: "Right in the pocket" },
       { id: "hard", label: "All-Out Grind", sub: "Keep volume here" }
     ];
 
+    const roundsHtml = rounds.map((rd, ri) => {
+      const rdTotal = (rd.moves || []).length;
+      const rdDoneCnt = (rd.moves || []).filter((m) => m.done || rd.done).length;
+      const rdComplete = rd.done || (rdTotal > 0 && rdDoneCnt === rdTotal);
+      return `
+        <section class="workout-round-section ${rdComplete ? "is-complete" : ""}" id="roundSec-${ri}">
+          <div class="workout-round-head">
+            <div class="row" style="gap:8px;align-items:center;">
+              <h3 class="workout-round-title">${esc(rd.label)}</h3>
+              ${rd.isAmrap ? `<span class="badge">AMRAP ★</span>` : ""}
+            </div>
+            <span class="badge num ${rdComplete ? "green" : ""}">${rdComplete ? "COMPLETE ✓" : `${rdDoneCnt} / ${rdTotal}`}</span>
+          </div>
+          <div class="stack" style="gap:8px;">
+            ${(rd.moves || []).map((m, mi) => {
+              const gk = inferMoveGearKey(m.exercise, ACTIVE_WORKOUT.env);
+              const wts = gk ? getOwnedGearWeights(gk) : [];
+              const showWt = Boolean(gk) || Number(m.weight_lbs || 0) > 0;
+              const timed = m.timed !== undefined ? m.timed : isTimedExercise(m.exercise);
+              const isDone = Boolean(m.done || rd.done);
+              const hKey = `${ri}:${mi}`;
+              const isHolding = HOLD_KEY === hKey && Boolean(HOLD_TIMER);
+              const holdSecs = (HOLD_KEY === hKey && HOLD_LEFT > 0) ? HOLD_LEFT : Math.max(5, Number(m.actual || 30));
+              return `
+              <div class="focus-move-row ${m.isDrop ? "is-drop-set" : ""} ${isDone ? "is-done" : ""}">
+                <button type="button" class="move-bullet ${isDone ? "done" : ""}" aria-label="${isDone ? "Mark incomplete" : "Mark set complete"}" onclick="window._toggleMoveDone(${ri},${mi})">${isDone ? "✓" : ""}</button>
+                <div style="flex:1;min-width:165px;">
+                  <div class="row" style="gap:7px;align-items:center;flex-wrap:wrap;">
+                    <div class="focus-move-name">${esc(m.exercise)}</div>
+                    <button type="button" class="btn-demo-mini" onclick="window._openDemoByName('${esc(m.exercise)}')">Cues</button>
+                    <button type="button" class="btn-demo-mini" onclick="window._openSwapModal(${ri},${mi})">Swap</button>
+                    ${showWt && !m.isDrop ? `<button type="button" class="btn-demo-mini" onclick="window._addDropSet(${ri},${mi})">+ Drop</button>` : ""}
+                  </div>
+                  <div class="focus-move-cue">${esc(getCueForMove(m.exercise))}</div>
+                  ${timed ? `
+                    <div class="hold-timer-wrap">
+                      <button type="button" class="hold-timer-btn ${isHolding ? "running" : ""}" id="holdBtn-${ri}-${mi}" onclick="window._toggleHoldTimer(${ri},${mi})">
+                        <span>${isHolding ? "⏸" : "▶"}</span>
+                        <span id="holdDisp-${ri}-${mi}">${fmtClock(holdSecs)}</span>
+                      </button>
+                      <button type="button" class="hold-reset-btn" title="Reset hold timer" onclick="window._resetHoldTimer(${ri},${mi})">↺</button>
+                    </div>` : ""}
+                  ${showWt ? `
+                    <div class="row" style="gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
+                      <label class="hud-load-box" style="padding:3px 7px;">
+                        <span>Wt</span>
+                        <input type="number" min="0" max="500" step="2.5" value="${Number(m.weight_lbs || 0)}" onchange="window._setMoveWeight(${ri},${mi},this.value)" />
+                        <span>lb</span>
+                      </label>
+                      ${wts.map((w) => `<button type="button" class="weight-chip ${Number(m.weight_lbs) === w ? "active" : ""}" onclick="window._setMoveWeight(${ri},${mi},${w})">${w}lb</button>`).join("")}
+                    </div>` : ""}
+                </div>
+                <div class="focus-stepper" onclick="event.stopPropagation()">
+                  <button type="button" class="rep-chip" onclick="window._stepMove(${ri},${mi},${timed ? -5 : -1})">−</button>
+                  <input type="number" class="rep-input" id="repInput-${ri}-${mi}" min="0" max="600" value="${m.actual}" oninput="window._setMoveVal(${ri},${mi},this.value)" onchange="window._setMoveVal(${ri},${mi},this.value)" />
+                  <button type="button" class="rep-chip" onclick="window._stepMove(${ri},${mi},${timed ? 5 : 1})">+</button>
+                  ${timed ? `<span class="unit-tag">sec</span>` : ""}
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+        </section>`;
+    }).join("");
+
     $("activeCurrentRound").innerHTML = `
       <div class="focus-stage">
-        <div class="row-between" style="margin-bottom:14px;">
-          <div>
-            <span class="meta-kicker">${cur.done ? "ROUND COMPLETE" : (cur.isAmrap ? "FINAL ROUND · AMRAP PR TEST ★" : "CURRENT ROUND")}</span>
-            <h3 style="margin:4px 0 0;font-family:var(--display);font-size:1.55rem;letter-spacing:0.04em;text-transform:uppercase;">${esc(cur.label)} <span style="color:var(--muted);font-size:0.95rem;">of ${rounds.length}</span></h3>
-          </div>
-          <div class="row" style="gap:6px;">
-            <button class="btn btn-sm btn-ghost" type="button" onclick="window._jumpRound(${Math.max(0, curIdx - 1)})" ${curIdx === 0 ? "disabled" : ""}>← Prev</button>
-            <button class="btn btn-sm btn-ghost" type="button" onclick="window._jumpRound(${Math.min(rounds.length - 1, curIdx + 1)})" ${curIdx === rounds.length - 1 ? "disabled" : ""}>Next →</button>
-          </div>
-        </div>
         <div class="rest-mode-bar">
           <div class="row" style="gap:8px;align-items:center;">
             <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">Auto Rest</span>
@@ -1540,72 +1589,19 @@
             <button class="btn btn-sm btn-ghost" type="button" onclick="window._startRestTimer(${ACTIVE_WORKOUT.restSec}, 'Manual Rest')">⏱ ${ACTIVE_WORKOUT.restSec}s Rest</button>
           </div>
         </div>
-        <div class="stack" style="gap:9px;">
-          ${cur.moves.map((m, mi) => {
-            const gk = inferMoveGearKey(m.exercise, ACTIVE_WORKOUT.env);
-            const wts = gk ? getOwnedGearWeights(gk) : [];
-            const showWt = Boolean(gk) || Number(m.weight_lbs || 0) > 0;
-            const timed = m.timed !== undefined ? m.timed : isTimedExercise(m.exercise);
-            const isDone = Boolean(m.done || cur.done);
-            const hKey = `${curIdx}:${mi}`;
-            const isHolding = HOLD_KEY === hKey && Boolean(HOLD_TIMER);
-            const holdSecs = (HOLD_KEY === hKey && HOLD_LEFT > 0) ? HOLD_LEFT : Math.max(5, Number(m.actual || 30));
-            return `
-            <div class="focus-move-row ${m.isDrop ? "is-drop-set" : ""} ${isDone ? "is-done" : ""}">
-              <button type="button" class="move-bullet ${isDone ? "done" : ""}" aria-label="${isDone ? "Mark incomplete" : "Mark set complete"}" onclick="window._toggleMoveDone(${curIdx},${mi})">${isDone ? "✓" : ""}</button>
-              <div style="flex:1;min-width:170px;">
-                <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
-                  <div class="focus-move-name">${esc(m.exercise)}</div>
-                  <button type="button" class="btn-demo-mini" onclick="window._openDemoByName('${esc(m.exercise)}')">Cues</button>
-                  <button type="button" class="btn-demo-mini" onclick="window._openSwapModal(${curIdx},${mi})">Swap</button>
-                  ${showWt && !m.isDrop ? `<button type="button" class="btn-demo-mini" onclick="window._addDropSet(${curIdx},${mi})">+ Drop</button>` : ""}
-                </div>
-                <div class="focus-move-cue">${esc(getCueForMove(m.exercise))}</div>
-                ${timed ? `
-                  <div class="hold-timer-wrap">
-                    <button type="button" class="hold-timer-btn ${isHolding ? "running" : ""}" id="holdBtn-${curIdx}-${mi}" onclick="window._toggleHoldTimer(${curIdx},${mi})">
-                      <span>${isHolding ? "⏸" : "▶"}</span>
-                      <span id="holdDisp-${curIdx}-${mi}">${fmtClock(holdSecs)}</span>
-                    </button>
-                    <button type="button" class="hold-reset-btn" title="Reset hold timer" onclick="window._resetHoldTimer(${curIdx},${mi})">↺</button>
-                  </div>` : ""}
-                ${showWt ? `
-                  <div class="row" style="gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
-                    <label class="hud-load-box" style="padding:3px 7px;">
-                      <span>Wt</span>
-                      <input type="number" min="0" max="500" step="2.5" value="${Number(m.weight_lbs || 0)}" onchange="window._setMoveWeight(${curIdx},${mi},this.value)" />
-                      <span>lb</span>
-                    </label>
-                    ${wts.map((w) => `<button type="button" class="weight-chip ${Number(m.weight_lbs) === w ? "active" : ""}" onclick="window._setMoveWeight(${curIdx},${mi},${w})">${w}lb</button>`).join("")}
-                  </div>` : ""}
-              </div>
-              <div class="focus-stepper" onclick="event.stopPropagation()">
-                <button type="button" class="rep-chip" onclick="window._stepMove(${curIdx},${mi},${timed ? -5 : -1})">−</button>
-                <input type="number" class="rep-input" min="0" max="600" value="${m.actual}" oninput="window._setMoveVal(${curIdx},${mi},this.value)" onchange="window._setMoveVal(${curIdx},${mi},this.value)" />
-                <button type="button" class="rep-chip" onclick="window._stepMove(${curIdx},${mi},${timed ? 5 : 1})">+</button>
-                ${timed ? `<span class="unit-tag">sec</span>` : ""}
-              </div>
-            </div>`;
-          }).join("")}
-        </div>
-        <div class="focus-actions">
-          ${allDone ? `
-            <div class="stack" style="width:100%;gap:10px;">
-              <div class="eyebrow">How did that session feel?</div>
-              <div class="rpe-bar">
-                ${rpeOpts.map((o) => `
-                  <button type="button" class="rpe-btn ${ACTIVE_WORKOUT.rpe === o.id ? "active" : ""}" onclick="window._setRpe('${o.id}')">
-                    <strong>${o.label}</strong>
-                    <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${o.sub}</div>
-                  </button>`).join("")}
-              </div>
-              <button type="button" class="btn btn-green btn-lg" style="width:100%;" onclick="window._finishActiveSession()">Finish &amp; See Workout Impact →</button>
+        <div class="stack" style="gap:14px;">${roundsHtml}</div>
+        <div class="focus-actions" style="margin-top:18px;">
+          <div class="stack" style="width:100%;gap:10px;">
+            <div class="eyebrow">${allDone ? "All rounds complete — how did that session feel?" : "Session Effort (when ready to finish)"}</div>
+            <div class="rpe-bar">
+              ${rpeOpts.map((o) => `
+                <button type="button" class="rpe-btn ${ACTIVE_WORKOUT.rpe === o.id ? "active" : ""}" onclick="window._setRpe('${o.id}')">
+                  <strong>${o.label}</strong>
+                  <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${o.sub}</div>
+                </button>`).join("")}
             </div>
-          ` : `
-            <button type="button" class="btn btn-green btn-lg" style="width:100%;" onclick="window._completeRound(${curIdx})">
-              ${cur.done ? `Round ${cur.round_num} Completed ✓ (Jump Next)` : `Complete Round ${cur.round_num} of ${rounds.length}`}
-            </button>
-          `}
+            <button type="button" class="btn btn-green btn-lg" style="width:100%;" onclick="window._finishActiveSession()">Finish &amp; Log Workout →</button>
+          </div>
         </div>
       </div>`;
   }
@@ -1616,8 +1612,14 @@
   function syncMoveValForward(ri, exName, nextVal) {
     for (let r = ri + 1; r < ACTIVE_WORKOUT.rounds.length; r++) {
       if (ACTIVE_WORKOUT.rounds[r].done) continue;
-      ACTIVE_WORKOUT.rounds[r].moves.forEach((m) => {
-        if (m.exercise === exName && !m.done && !m.isDrop) m.actual = nextVal;
+      ACTIVE_WORKOUT.rounds[r].moves.forEach((m, mIdx) => {
+        if (m.exercise === exName && !m.done && !m.isDrop) {
+          m.actual = nextVal;
+          const inp = document.getElementById(`repInput-${r}-${mIdx}`);
+          if (inp && document.activeElement !== inp) inp.value = nextVal;
+          const disp = document.getElementById(`holdDisp-${r}-${mIdx}`);
+          if (disp && HOLD_KEY !== `${r}:${mIdx}`) disp.textContent = fmtClock(nextVal);
+        }
       });
     }
   }
@@ -2425,7 +2427,7 @@
       document.documentElement.dataset.theme = t;
       try { localStorage.setItem("mr_theme", t); } catch {}
       if ($("btnThemeToggle")) $("btnThemeToggle").textContent = t === "light" ? "☾ Dark" : "☀ Light";
-      if ($("metaThemeColor")) $("metaThemeColor").setAttribute("content", t === "light" ? "#f1f4f9" : "#080a0f");
+      if ($("metaThemeColor")) $("metaThemeColor").setAttribute("content", t === "light" ? "#f2f1eb" : "#090c0a");
     }
     applyTheme(document.documentElement.dataset.theme || "dark");
     $("btnThemeToggle")?.addEventListener("click", () => {
