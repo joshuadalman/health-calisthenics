@@ -2390,7 +2390,7 @@ html[data-theme="light"] .dc-day-cell.hit { background: rgba(22, 163, 74, 0.12);
   .shell { padding-bottom: 135px; }
 }
 
-/* ==================== 5/3/1 SET BULLETS, HOLD TIMERS & REST MODE (v16.1) ==================== */
+/* ==================== SET COMPLETION BULLETS, HOLD TIMERS & REST MODE ==================== */
 .focus-move-row {
   transition: border-color 0.16s ease, background 0.16s ease, opacity 0.16s ease;
 }
@@ -3428,7 +3428,7 @@ html[data-theme="light"] .rep-input {
   color: var(--ink);
 }
 
-/* ==================== v18.0: 5/3/1 BONUS SETS DRAWER & STYLING ==================== */
+/* ==================== v18.1: BONUS FINISHERS DRAWER & STYLING ==================== */
 .workout-round-section.is-bonus {
   border-color: var(--crimson-border);
   border-left: 3.5px solid var(--crimson-bright);

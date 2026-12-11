@@ -1476,7 +1476,7 @@
     const focusKey = detectWorkoutFocus(ACTIVE_WORKOUT);
     const bonusRounds = rounds.filter((r) => r.isBonus);
     const activeBonusType = bonusRounds.length ? bonusRounds[0].bonusType : null;
-    const jokerCount = bonusRounds.filter((r) => r.bonusType === "joker").length;
+    const peakCount = bonusRounds.filter((r) => r.bonusType === "peak").length;
 
     const roundsHtml = rounds.map((rd, ri) => {
       const rdTotal = (rd.moves || []).length;
@@ -1487,8 +1487,8 @@
           <div class="workout-round-head">
             <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
               <h3 class="workout-round-title">${esc(rd.label)}</h3>
-              ${rd.isBonus ? `<span class="badge">5/3/1 BONUS</span>` : ""}
-              ${rd.isAmrap ? `<span class="badge">PR + SET ★</span>` : ""}
+              ${rd.isBonus ? `<span class="badge">BONUS SET</span>` : ""}
+              ${rd.isAmrap ? `<span class="badge">MAX EFFORT ★</span>` : ""}
             </div>
             <div class="row" style="gap:6px;align-items:center;">
               ${rd.isBonus ? `<button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:0.72rem;" onclick="window._removeBonusRound(${ri})">Remove</button>` : ""}
@@ -1566,10 +1566,10 @@
         <div class="stack" style="gap:14px;">${roundsHtml}</div>
         <div class="bonus-drawer-wrap">
           <button type="button" class="btn btn-sm bonus-toggle-btn" onclick="window._toggleBonusDrawer()">
-            <span>${ACTIVE_WORKOUT.bonusOpen ? "▾ Hide 5/3/1 Bonus Sets" : "+ Add 5/3/1 Bonus Set (Optional)"}</span>
-            ${activeBonusType ? `<span class="badge">${activeBonusType === "joker" ? `${jokerCount} Joker` : activeBonusType.toUpperCase()}</span>` : ""}
+            <span>${ACTIVE_WORKOUT.bonusOpen ? "▾ Hide Bonus Finishers" : "+ Add Bonus Finisher (Optional)"}</span>
+            ${activeBonusType ? `<span class="badge">${activeBonusType === "peak" ? `${peakCount} Peak` : (activeBonusType === "backoff3" ? "3×10 Vol" : (activeBonusType === "backoff5" ? "5×10 Vol" : activeBonusType.toUpperCase()))}</span>` : ""}
           </button>
-          ${ACTIVE_WORKOUT.bonusOpen ? renderBonusPickerHtml(focusKey, activeBonusType, jokerCount, ACTIVE_WORKOUT.week) : ""}
+          ${ACTIVE_WORKOUT.bonusOpen ? renderBonusPickerHtml(focusKey, activeBonusType, peakCount, ACTIVE_WORKOUT.week) : ""}
         </div>
         <div class="focus-actions" style="margin-top:16px;">
           <button type="button" class="btn btn-green btn-lg" style="width:100%;" onclick="window._finishActiveSession()">Finish &amp; Log Workout →</button>
@@ -1594,17 +1594,17 @@
     return (top && top[1] > 0) ? top[0] : "push";
   }
 
-  function renderBonusPickerHtml(focus, activeType, jokerCount, week) {
-    const hasNonJoker = Boolean(activeType && activeType !== "joker");
-    const lockedByJoker = activeType === "joker";
-    const jokerMaxed = jokerCount >= 2;
+  function renderBonusPickerHtml(focus, activeType, peakCount, week) {
+    const hasNonPeak = Boolean(activeType && activeType !== "peak");
+    const lockedByPeak = activeType === "peak";
+    const peakMaxed = peakCount >= 2;
     const focusLabel = { pull: "Pull / Back", push: "Push / Chest", legs: "Legs / Lower", core: "Core / Bracing" }[focus] || "Full Body";
     const weekWarn = Number(week || 1) === 4
       ? `<div class="guardrail-banner warn" style="margin:0 0 10px;"><span><strong>Week 4 · Light:</strong> Recovery weeks work best without bonus finishers — only add if feeling 100% fresh.</span></div>`
       : "";
-    const lockNote = hasNonJoker
-      ? `<div class="bonus-lock-note">5/3/1 rule: stick to one finisher per workout. Tap <strong>Remove</strong> on the bonus section above if you want to switch.</div>`
-      : (lockedByJoker ? `<div class="bonus-lock-note">Joker active — you can add up to 2 Joker Sets when feeling strong, but don't mix with Boring/Burnout on the same day.</div>` : "");
+    const lockNote = hasNonPeak
+      ? `<div class="bonus-lock-note">Recovery rule: stick to one finisher per workout. Tap <strong>Remove</strong> on the bonus section above if you want to switch.</div>`
+      : (lockedByPeak ? `<div class="bonus-lock-note">Peak Set active — you can add up to 2 Peak Sets when feeling strong, but don't mix with high-volume finishers on the same day.</div>` : "");
 
     return `
       <div class="bonus-picker-panel">
@@ -1615,38 +1615,38 @@
         </div>
         ${lockNote}
         <div class="bonus-option-grid">
-          <button type="button" class="bonus-opt-card" ${hasNonJoker || jokerMaxed ? "disabled" : ""} onclick="window._add531Bonus('joker')">
+          <button type="button" class="bonus-opt-card" ${hasNonPeak || peakMaxed ? "disabled" : ""} onclick="window._addBonusFinisher('peak')">
             <div class="row-between">
-              <strong>Joker Set${jokerCount === 1 ? " #2" : ""}</strong>
+              <strong>Peak Set${peakCount === 1 ? " #2" : ""}</strong>
               <span class="badge">Strength</span>
             </div>
             <p>1 harder variation × 3–5 strict reps. Use only when you crushed your main rounds and feel fresh.</p>
           </button>
-          <button type="button" class="bonus-opt-card" ${hasNonJoker || lockedByJoker ? "disabled" : ""} onclick="window._add531Bonus('fsl')">
+          <button type="button" class="bonus-opt-card" ${hasNonPeak || lockedByPeak ? "disabled" : ""} onclick="window._addBonusFinisher('backoff3')">
             <div class="row-between">
-              <strong>Boring · FSL (3×10)</strong>
+              <strong>Back-Off Volume (3×10)</strong>
               <span class="badge">Quality Vol</span>
             </div>
             <p>3 crisp back-off sets at ~60% effort (60s rest). Builds muscle &amp; tendon resilience without burnout.</p>
           </button>
-          <button type="button" class="bonus-opt-card" ${hasNonJoker || lockedByJoker ? "disabled" : ""} onclick="window._add531Bonus('bbb')">
+          <button type="button" class="bonus-opt-card" ${hasNonPeak || lockedByPeak ? "disabled" : ""} onclick="window._addBonusFinisher('backoff5')">
             <div class="row-between">
-              <strong>Boring · BBB (5×10)</strong>
+              <strong>High-Volume Builder (5×10)</strong>
               <span class="badge">Hypertrophy</span>
             </div>
-            <p>Classic 5×10 controlled volume finisher on an easier joint-friendly variation.</p>
+            <p>5×10 controlled volume finisher on an easier, joint-friendly variation.</p>
           </button>
-          <button type="button" class="bonus-opt-card" ${hasNonJoker || lockedByJoker ? "disabled" : ""} onclick="window._add531Bonus('pyramid')">
+          <button type="button" class="bonus-opt-card" ${hasNonPeak || lockedByPeak ? "disabled" : ""} onclick="window._addBonusFinisher('pyramid')">
             <div class="row-between">
               <strong>Pyramid Ladder</strong>
               <span class="badge">Skill &amp; Reps</span>
             </div>
             <p>Up-and-down rungs (short 20–30s breaths). Great for building unbroken pull-ups &amp; clean reps.</p>
           </button>
-          <button type="button" class="bonus-opt-card" ${hasNonJoker || lockedByJoker ? "disabled" : ""} onclick="window._add531Bonus('restpause')">
+          <button type="button" class="bonus-opt-card" ${hasNonPeak || lockedByPeak ? "disabled" : ""} onclick="window._addBonusFinisher('burnout')">
             <div class="row-between">
-              <strong>Widowmaker / Rest-Pause</strong>
-              <span class="badge">2-Min Burnout</span>
+              <strong>20-Rep Burnout / Rest-Pause</strong>
+              <span class="badge">2-Min Finisher</span>
             </div>
             <p>1 all-out 20-rep breather set or 3 quick rest-pause clusters (15s breaths) to empty the tank.</p>
           </button>
@@ -1654,41 +1654,41 @@
       </div>`;
   }
 
-  function build531BonusRound(type, wk) {
+  function buildBonusFinisherRound(type, wk) {
     const focus = detectWorkoutFocus(wk);
     const hasBar = hasGear("pullup_bar");
     const hasBands = hasGear("bands");
     const prPull = Number(STATE.settings?.pr_pullups || 8);
     const prPush = Number(STATE.settings?.pr_pushups || 35);
-    const jokerNum = wk.rounds.filter((r) => r.bonusType === "joker").length + 1;
+    const peakNum = wk.rounds.filter((r) => r.bonusType === "peak").length + 1;
     const mk = (exercise, target, category, timed = false) => ({
       exercise, target, actual: target, weight_lbs: 0, category, isDrop: false, done: false, timed
     });
 
-    if (type === "joker") {
+    if (type === "peak") {
       let move;
       if (focus === "pull") {
         move = hasBar
-          ? mk(jokerNum === 1 ? "Chest-to-Bar / Explosive Pull-Ups" : "Slow 3s Negative Pull-Ups", jokerNum === 1 ? 4 : 3, "pull")
+          ? mk(peakNum === 1 ? "Chest-to-Bar / Explosive Pull-Ups" : "Slow 3s Negative Pull-Ups", peakNum === 1 ? 4 : 3, "pull")
           : mk("Heavy Band Rows (2s Pause)", 6, "pull");
       } else if (focus === "legs") {
-        move = mk(jokerNum === 1 ? "Assisted Pistol Squats (Each Side)" : "Tempo 3-1-1 Split Squats (Each)", jokerNum === 1 ? 4 : 5, "legs");
+        move = mk(peakNum === 1 ? "Assisted Pistol Squats (Each Side)" : "Tempo 3-1-1 Split Squats (Each)", peakNum === 1 ? 4 : 5, "legs");
       } else if (focus === "core") {
-        move = mk(jokerNum === 1 ? "RKC Hardstyle Plank" : "Hollow Body Hold", 30, "core", true);
+        move = mk(peakNum === 1 ? "RKC Hardstyle Plank" : "Hollow Body Hold", 30, "core", true);
       } else {
-        move = mk(jokerNum === 1 ? "Decline / Archer Push-Ups" : "Pseudo-Planche Push-Ups", jokerNum === 1 ? 5 : 4, "push");
+        move = mk(peakNum === 1 ? "Decline / Archer Push-Ups" : "Pseudo-Planche Push-Ups", peakNum === 1 ? 5 : 4, "push");
       }
       return {
         round_num: wk.rounds.length + 1,
-        label: `Joker Set #${jokerNum}`,
-        isBonus: true, bonusType: "joker",
+        label: `Peak Set #${peakNum}`,
+        isBonus: true, bonusType: "peak",
         bonusNote: "Harder leverage · stop immediately if form slows down.",
         done: false, isAmrap: false, moves: [move]
       };
     }
 
-    if (type === "fsl" || type === "bbb") {
-      const sets = type === "bbb" ? 5 : 3;
+    if (type === "backoff3" || type === "backoff5") {
+      const sets = type === "backoff5" ? 5 : 3;
       let exName = "Incline / Tempo Push-Ups";
       let reps = Math.max(8, Math.min(12, Math.round(prPush * 0.32)));
       let cat = "push";
@@ -1708,7 +1708,7 @@
       const moves = Array.from({ length: sets }, (_, i) => mk(`${exName} · Set ${i + 1}`, reps, cat));
       return {
         round_num: wk.rounds.length + 1,
-        label: type === "bbb" ? "Boring Set · BBB (5×10)" : "Boring Set · FSL (3×10)",
+        label: type === "backoff5" ? "High-Volume Builder (5×10)" : "Back-Off Volume (3×10)",
         isBonus: true, bonusType: type,
         bonusNote: "~60% controlled back-off volume · 60s rest between sets.",
         done: false, isAmrap: false, moves
@@ -1748,13 +1748,13 @@
       };
     }
 
-    // Rest-Pause / Widowmaker
+    // 20-Rep Burnout / Rest-Pause
     if (focus === "pull") {
       const ex = hasBands ? "Band Rows" : "Inverted Rows";
       return {
         round_num: wk.rounds.length + 1,
         label: "Rest-Pause Finisher",
-        isBonus: true, bonusType: "restpause",
+        isBonus: true, bonusType: "burnout",
         bonusNote: "1 hard set → 15s breath → max → 15s breath → max.",
         done: false, isAmrap: false,
         moves: [
@@ -1764,16 +1764,16 @@
         ]
       };
     }
-    const wmMove = focus === "legs"
-      ? mk("Widowmaker Bodyweight Squats", 20, "legs")
-      : (focus === "core" ? mk("Rest-Pause Dead Bugs", 20, "core") : mk("Widowmaker Incline Push-Ups", 20, "push"));
+    const boMove = focus === "legs"
+      ? mk("20-Rep Bodyweight Squats (Breather)", 20, "legs")
+      : (focus === "core" ? mk("Rest-Pause Dead Bugs", 20, "core") : mk("20-Rep Incline Push-Ups (Breather)", 20, "push"));
     return {
       round_num: wk.rounds.length + 1,
-      label: "Widowmaker (1×20)",
-      isBonus: true, bonusType: "restpause",
+      label: "20-Rep Burnout (1×20)",
+      isBonus: true, bonusType: "burnout",
       bonusNote: "One 20-rep breather set · pause 3–5 sec at the top as needed, don't quit early.",
       done: false, isAmrap: false,
-      moves: [wmMove]
+      moves: [boMove]
     };
   }
 
@@ -1783,23 +1783,23 @@
     renderActiveWorkout();
   };
 
-  window._add531Bonus = (type) => {
+  window._addBonusFinisher = (type) => {
     if (!ACTIVE_WORKOUT) return;
     const bonusRounds = ACTIVE_WORKOUT.rounds.filter((r) => r.isBonus);
     const activeType = bonusRounds.length ? bonusRounds[0].bonusType : null;
-    if (activeType && activeType !== "joker") {
+    if (activeType && activeType !== "peak") {
       showToast("Remove your current bonus set first before switching.");
       return;
     }
-    if (activeType === "joker" && type !== "joker") {
-      showToast("5/3/1 rule: don't mix Joker Sets with Boring/Burnout on the same day.");
+    if (activeType === "peak" && type !== "peak") {
+      showToast("Recovery rule: don't mix Peak Sets with high-volume finishers on the same day.");
       return;
     }
-    if (type === "joker" && bonusRounds.length >= 2) {
-      showToast("Cap at 2 Joker Sets to protect recovery.");
+    if (type === "peak" && bonusRounds.length >= 2) {
+      showToast("Cap at 2 Peak Sets to protect recovery.");
       return;
     }
-    const rd = build531BonusRound(type, ACTIVE_WORKOUT);
+    const rd = buildBonusFinisherRound(type, ACTIVE_WORKOUT);
     ACTIVE_WORKOUT.rounds.push(rd);
     ACTIVE_WORKOUT.bonusOpen = false;
     playTone(784, 110, 1);
@@ -2202,7 +2202,7 @@
       const list = perf.bumps.map((b) => `<li><strong>${esc(b.label)}</strong> (+${b.avgDelta} ${b.unit}/set over target) → bump baseline <strong>${b.curVal} → ${b.nextVal} ${b.unit}</strong></li>`).join("");
       perfHtml = `
         <div class="card-soft stack" id="debriefProgressBox" style="gap:8px;border-color:var(--crimson-border);background:var(--crimson-soft);">
-          <strong style="font-size:0.84rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--crimson-bright);">5/3/1 Progress Detected</strong>
+          <strong style="font-size:0.84rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--crimson-bright);">Baseline Progress Detected</strong>
           <ul style="margin:0;padding-left:18px;font-size:0.86rem;color:var(--ink);line-height:1.5;">${list}</ul>
           <button class="btn btn-green btn-sm" type="button" onclick="window._applyPerformanceBumps()">Level Up Baselines →</button>
         </div>`;
