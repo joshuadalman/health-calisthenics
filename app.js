@@ -656,10 +656,21 @@
         const isSelected = d.day === SELECTED_DAY_IDX;
         const tpl = d.type === "workout" ? (STATE.templates || []).find((t) => t.id === d.ref) : null;
         const focusTag = getDayFocusLabel(d, tpl);
+        const ftLow = focusTag.toLowerCase();
+        const kindCls = (d.type === "recovery" || d.type === "skipped" || ftLow === "rest")
+          ? "day-rest"
+          : (d.type === "run" || ftLow.includes("run") || ftLow.includes("walk") || ftLow.includes("cardio"))
+            ? "day-run"
+            : ftLow.includes("leg") || ftLow.includes("lower")
+              ? "day-legs"
+              : ftLow.includes("core") || ftLow.includes("mobility")
+                ? "day-core"
+                : "day-train";
         return `
-          <button type="button" class="week-day ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}" onclick="window._selectMissionDay(${d.day})" title="Click to preview ${esc(d.short)}: ${esc(focusTag)}">
-            <div class="week-day-name">${esc(d.short)}${isDone ? " ✓" : isToday ? " ·" : ""}</div>
+          <button type="button" class="week-day ${kindCls} ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}" onclick="window._selectMissionDay(${d.day})" title="Click to preview ${esc(d.short)}: ${esc(focusTag)}">
+            <div class="week-day-name">${esc(d.short)}${isDone ? " ✓" : ""}</div>
             <div class="week-day-tag">${esc(focusTag)}</div>
+            ${isToday ? `<span class="week-today-dot">TODAY</span>` : ""}
           </button>`;
       }).join("");
     }

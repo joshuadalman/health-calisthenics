@@ -2673,3 +2673,150 @@ html[data-theme="light"] .hold-timer-btn.running {
     font-size: 1.32rem;
   }
 }
+
+/* ==================== HIGH-CONTRAST WEEK STRIP & DAY HIGHLIGHTS (v16.4) ==================== */
+.today-calm-hero .week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.today-calm-hero .week-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 68px;
+  padding: 10px 6px 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--hairline-strong);
+  border-top-width: 3.5px;
+  background: var(--surface-2);
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+.today-calm-hero .week-day:hover {
+  transform: translateY(-1px);
+}
+
+/* Color-Coded Focus Accents So Training Days Pop & Rest Days Recede */
+.today-calm-hero .week-day.day-train { border-top-color: #3b82f6; }
+.today-calm-hero .week-day.day-legs  { border-top-color: #d97706; }
+.today-calm-hero .week-day.day-core  { border-top-color: #14b8a6; }
+.today-calm-hero .week-day.day-run   { border-top-color: #22c55e; }
+.today-calm-hero .week-day.day-rest {
+  border-top-width: 1.5px;
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.52;
+}
+.today-calm-hero .week-day.day-rest:hover { opacity: 0.85; }
+
+/* TODAY Indicator Pill */
+.week-today-dot {
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+  margin-top: 2px;
+}
+.today-calm-hero .week-day.is-today {
+  border-color: var(--ink-secondary);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+/* Completed Day = Crisp Green */
+.today-calm-hero .week-day.is-done {
+  border-color: rgba(34, 197, 94, 0.65);
+  border-top-color: #22c55e;
+  background: rgba(34, 197, 94, 0.12);
+  opacity: 1;
+}
+.today-calm-hero .week-day.is-done .week-day-name { color: #4ade80; }
+
+/* SELECTED Day = Bold Unmistakable High-Contrast Highlight */
+.today-calm-hero .week-day.is-selected {
+  opacity: 1;
+  background: var(--crimson-bright);
+  border-color: var(--crimson-bright);
+  border-top-color: var(--crimson-bright);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+  transform: translateY(-2px);
+}
+.today-calm-hero .week-day.is-selected .week-day-name,
+.today-calm-hero .week-day.is-selected .week-day-tag {
+  color: #ffffff !important;
+}
+.today-calm-hero .week-day.is-selected .week-today-dot {
+  background: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+
+/* Distinct Elevated Spotlight Surface Below the Week Strip */
+.today-spotlight {
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--hairline-strong);
+  border-left: 4px solid var(--green);
+  background: var(--bg);
+}
+
+/* Crisp Light-Mode Contrast Overrides */
+html[data-theme="light"] .today-calm-hero .week-day {
+  background: #ffffff;
+  border-color: #d7dfe9;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+html[data-theme="light"] .today-calm-hero .week-day.day-rest {
+  background: #f4f6f9;
+  border-color: #cbd5e1;
+  box-shadow: none;
+}
+html[data-theme="light"] .today-calm-hero .week-day.is-today {
+  border-color: #334155;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
+}
+html[data-theme="light"] .today-calm-hero .week-day.is-done {
+  background: #ecfdf5;
+  border-color: #86efac;
+  border-top-color: #16a34a;
+}
+html[data-theme="light"] .today-calm-hero .week-day.is-done .week-day-name {
+  color: #15803d;
+}
+html[data-theme="light"] .today-calm-hero .week-day.is-selected {
+  background: #0f766e;
+  border-color: #0f766e;
+  border-top-color: #0f766e;
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.26);
+}
+html[data-theme="light"] .week-today-dot {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+html[data-theme="light"] .today-spotlight {
+  background: #f8fafc;
+  border-color: #d7dfe9;
+  border-left-color: #15803d;
+}
+
+@media (max-width: 760px) {
+  .today-calm-hero .week-strip {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 4px;
+  }
+  .today-calm-hero .week-day {
+    min-height: 60px;
+    padding: 7px 2px 6px;
+    border-radius: 8px;
+  }
+  .today-calm-hero .week-day-name { font-size: 0.65rem; letter-spacing: 0.01em; }
+  .today-calm-hero .week-day-tag { font-size: 0.6rem; line-height: 1.1; }
+  .week-today-dot { font-size: 0.48rem; padding: 1px 3px; }
+  .today-spotlight { padding: 14px 14px; }
+}
