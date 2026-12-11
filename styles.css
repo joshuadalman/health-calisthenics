@@ -2558,3 +2558,118 @@ html[data-theme="light"] .hold-timer-btn.running {
     font-size: 1.45rem;
   }
 }
+
+/* ==================== CALM, EYE-PLEASING TODAY REDESIGN (v16.3) ==================== */
+.today-calm-hero {
+  padding: 20px 22px;
+}
+.today-top-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.today-plan-select {
+  flex: 1;
+  min-width: 170px;
+  max-width: 320px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.today-week-select {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 6px 10px;
+}
+.today-calm-hero .week-strip {
+  margin: 0 0 18px;
+  gap: 6px;
+}
+.today-spotlight {
+  display: block;
+  padding: 18px 0 2px;
+  border-top: 1px solid var(--hairline);
+}
+.today-spotlight-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.today-spotlight-body .mission-hero-title {
+  margin: 0;
+  font-size: 1.55rem;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+}
+.today-stat-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.today-stat-chip {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.today-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.today-preview-details {
+  border-top: 1px solid var(--hairline);
+  padding-top: 10px;
+  margin-top: 2px;
+}
+.today-preview-details summary {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.today-preview-details summary::-webkit-details-marker { display: none; }
+.today-preview-details summary::after {
+  content: "▾";
+  font-size: 0.75rem;
+  transition: transform 0.15s ease;
+}
+.today-preview-details[open] summary::after {
+  transform: rotate(180deg);
+}
+.today-preview-details summary:hover {
+  color: var(--ink);
+}
+.today-preview-inner {
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .today-calm-hero {
+    padding: 16px 14px;
+  }
+  .today-top-controls {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .today-plan-select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .today-spotlight-body .mission-hero-title {
+    font-size: 1.32rem;
+  }
+}

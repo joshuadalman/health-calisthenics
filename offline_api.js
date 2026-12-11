@@ -83,12 +83,21 @@
     db.run_logs = Array.isArray(db.run_logs) ? db.run_logs : [];
 
     let dirty = false;
-    const tplIds = new Set(db.templates.map((t) => t.id));
+    const TARGET_TPL_VER = 163;
+    const shouldRefreshDefaults = Number(db.template_version || 0) < TARGET_TPL_VER;
+    const tplById = new Map(db.templates.map((t, i) => [t.id, i]));
     for (const dt of (seed.default_templates || [])) {
-      if (!tplIds.has(dt.id)) {
+      if (!tplById.has(dt.id)) {
         db.templates.push(clone(dt));
         dirty = true;
+      } else if (shouldRefreshDefaults) {
+        db.templates[tplById.get(dt.id)] = clone(dt);
+        dirty = true;
       }
+    }
+    if (shouldRefreshDefaults) {
+      db.template_version = TARGET_TPL_VER;
+      dirty = true;
     }
     const rpIds = new Set(db.run_presets.map((p) => p.id));
     for (const dr of (seed.default_run_presets || [])) {

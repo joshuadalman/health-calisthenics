@@ -22,7 +22,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=16.1" />
+  <link rel="stylesheet" href="./styles.css?v=16.3" />
 </head>
 <body>
   <header class="topbar">
@@ -80,25 +80,23 @@
         <div id="activeCurrentRound"></div>
       </div>
 
-      <!-- Hero: Week Strip (Focus Labels) + Selected Day Preview + Start / Modify -->
-      <section class="mission-hero" id="missionCard">
-        <div class="row-between" style="margin-bottom:14px;gap:10px;flex-wrap:wrap;">
-          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
-            <span class="eyebrow">This Week's Schedule</span>
-            <span class="badge num" id="weeklyGoalBadge">0 / 4 THIS WEEK</span>
-            <div class="wave-pills" id="cycleWeekPills" role="group" aria-label="4-Week RIR Wave">
-              <button class="wave-pill active" data-week="1" type="button" title="Week 1: RIR 3 Base (leave ~3 reps in tank)">W1 · RIR 3</button>
-              <button class="wave-pill" data-week="2" type="button" title="Week 2: RIR 2 Build (leave ~2 reps in tank)">W2 · RIR 2</button>
-              <button class="wave-pill" data-week="3" type="button" title="Week 3: RIR 1 Peak (leave ~1 rep in tank)">W3 · RIR 1</button>
-              <button class="wave-pill" data-week="4" type="button" title="Week 4: Deload (joint recovery)">W4 · Deload</button>
-            </div>
+      <!-- Hero: Calm 3-Step Today View (Week Strip -> Focused Workout -> Progressive Disclosure Details) -->
+      <section class="mission-hero today-calm-hero" id="missionCard">
+        <div class="today-top-controls">
+          <select id="programTrackSelect" class="track-select today-plan-select" aria-label="Select 4-Week Plan"></select>
+          <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap;">
+            <select id="cycleWeekSelect" class="track-select today-week-select" aria-label="4-Week RIR Wave">
+              <option value="1">W1 · RIR 3</option>
+              <option value="2">W2 · RIR 2</option>
+              <option value="3">W3 · RIR 1</option>
+              <option value="4">W4 · Deload</option>
+            </select>
+            <span class="badge num" id="weeklyGoalBadge">0 / 4</span>
           </div>
-          <select id="programTrackSelect" class="track-select" aria-label="Select 4-Week Plan"></select>
         </div>
-        <div class="week-strip" id="missionWeekStrip" style="margin-top:0;margin-bottom:18px;"></div>
-        <div class="mission-today-bar" id="missionTodayBar"></div>
+        <div class="week-strip" id="missionWeekStrip"></div>
+        <div class="mission-today-bar today-spotlight" id="missionTodayBar"></div>
         <div class="guardrail-banner warn" id="collisionSwapBanner" style="display:none;margin-top:12px;"></div>
-        <p class="mission-summary-note" id="missionTrackSummary" style="margin:12px 0 0;"></p>
       </section>
 
       <!-- Recovery, Overwork Warning & What Your Training Is Building -->
@@ -781,8 +779,8 @@
     <button class="dock-btn" data-tab="profile" type="button">Progress</button>
   </nav>
 
-  <script src="./offline_seed.js?v=16.2"></script>
-  <script src="./offline_api.js?v=16.2"></script>
-  <script src="./app.js?v=16.2"></script>
+  <script src="./offline_seed.js?v=16.3"></script>
+  <script src="./offline_api.js?v=16.3"></script>
+  <script src="./app.js?v=16.3"></script>
 </body>
 </html>

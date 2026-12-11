@@ -613,6 +613,7 @@
 
     // Wave pills
     document.querySelectorAll("[data-week]").forEach((b) => b.classList.toggle("active", Number(b.dataset.week) === week));
+    if ($("cycleWeekSelect")) $("cycleWeekSelect").value = String(week);
 
     // Track selector
     const sel = $("programTrackSelect");
@@ -627,7 +628,7 @@
 
     const s = STATE.stats || {};
     if ($("weeklyGoalBadge")) {
-      $("weeklyGoalBadge").textContent = `${s.weekly_sessions_count || 0} / ${s.weekly_goal || 4} THIS WEEK`;
+      $("weeklyGoalBadge").textContent = `${s.weekly_sessions_count || 0} / ${s.weekly_goal || 4} wk`;
     }
 
     const todayWd = Number(s.today_weekday ?? ((new Date().getDay() + 6) % 7));
@@ -694,31 +695,46 @@
           : "";
 
       const movePills = tpl
-        ? [...new Set((tpl.rounds || []).flatMap((r) => (r.moves || []).map((m) => m.exercise)))].slice(0, 6)
+        ? [...new Set((tpl.rounds || []).flatMap((r) => (r.moves || []).map((m) => m.exercise)))]
         : [];
 
+      const statChips = tpl
+        ? `<div class="today-stat-chips">
+            <span class="today-stat-chip">~${tpl.est_min} min</span>
+            <span class="today-stat-chip">${tpl.rounds.length} rounds</span>
+            <span class="today-stat-chip">${movePills.length} exercises</span>
+           </div>`
+        : runP
+          ? `<div class="today-stat-chips"><span class="today-stat-chip">GPS Run / Walk</span><span class="today-stat-chip">Guided Audio Cues</span></div>`
+          : "";
+
       const primaryBtn = chosenDay?.type === "workout" && tpl
-        ? `<button class="btn btn-green btn-lg" type="button" onclick="window._startCircuit('${esc(tpl.id)}')">Start Workout</button>`
+        ? `<button class="btn btn-green btn-lg" style="flex:1;min-width:170px;" type="button" onclick="window._startCircuit('${esc(tpl.id)}')">Start Workout</button>`
         : chosenDay?.type === "run"
-          ? `<button class="btn btn-green btn-lg" type="button" onclick="window._launchMission('run','${esc(chosenDay.ref)}')">Open Run / Walk</button>`
+          ? `<button class="btn btn-green btn-lg" style="flex:1;min-width:170px;" type="button" onclick="window._launchMission('run','${esc(chosenDay.ref)}')">Open Run / Walk</button>`
           : chosenDay?._modified
-            ? `<button class="btn btn-lg" type="button" onclick="window._clearDayOverride()">Restore Workout</button>`
-            : `<button class="btn btn-lg" type="button" onclick="window._startCircuit('tpl_joint_flush')">Optional 12m Mobility</button>`;
+            ? `<button class="btn btn-lg" style="flex:1;min-width:170px;" type="button" onclick="window._clearDayOverride()">Restore Workout</button>`
+            : `<button class="btn btn-lg" style="flex:1;min-width:170px;" type="button" onclick="window._startCircuit('tpl_joint_flush')">Optional 20m Mobility</button>`;
 
       const modifyBtn = `<button class="btn btn-lg" type="button" onclick="window._openModifyModal('sore')">Modify</button>`;
       const resetLink = chosenDay?._modified && chosenDay?.type !== "skipped"
-        ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._clearDayOverride()">Reset to Plan</button>`
+        ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._clearDayOverride()">Reset</button>`
         : "";
 
       $("missionTodayBar").innerHTML = `
-        <div class="mission-hero-copy">
-          <div class="meta-kicker">${esc(fullDayNames[chosenDay?.day ?? 0])}${isToday ? " (TODAY)" : ""} · ${esc(focusLabel.toUpperCase())} · ${esc(wave.label)}${chosenDay?._modified ? " · MODIFIED" : ""}</div>
+        <div class="today-spotlight-body">
+          <div class="meta-kicker">${esc(fullDayNames[chosenDay?.day ?? 0])}${isToday ? " · TODAY" : ""} · ${esc(focusLabel.toUpperCase())}${chosenDay?._modified ? " · MODIFIED" : ""}</div>
           <h2 class="mission-hero-title">${esc(title)}</h2>
-          ${metaLine ? `<p class="mission-hero-desc" style="margin-top:6px;">${esc(metaLine)}</p>` : ""}
-          <div class="mission-purpose-box"><strong>What it's for:</strong> ${esc(purposeText)}</div>
-          ${movePills.length ? `<div class="mission-preview-pills">${movePills.map((m) => `<span class="mission-preview-pill">${esc(m)}</span>`).join("")}</div>` : ""}
-        </div>
-        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;">${primaryBtn}${modifyBtn}${resetLink}</div>`;
+          ${statChips}
+          <div class="today-cta-row">${primaryBtn}${modifyBtn}${resetLink}</div>
+          <details class="today-preview-details">
+            <summary>Workout Details &amp; Exercises</summary>
+            <div class="today-preview-inner">
+              <p style="margin:0 0 10px;font-size:0.86rem;color:var(--ink-secondary);line-height:1.5;">${esc(purposeText)}</p>
+              ${movePills.length ? `<div class="mission-preview-pills">${movePills.map((m) => `<span class="mission-preview-pill">${esc(m)}</span>`).join("")}</div>` : ""}
+            </div>
+          </details>
+        </div>`;
     }
 
     const swapBanner = $("collisionSwapBanner");
@@ -866,37 +882,34 @@
       : "Separate from your 4-week plan — workout push-ups auto-credit here";
 
     card.innerHTML = `
-      <div class="row-between" style="flex-wrap:wrap;gap:10px;">
-        <div>
-          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
-            <span class="eyebrow">Daily ${goal} Push-Up Challenge</span>
-            ${dc.best_single_set > 0 ? `<span class="badge num">BEST SET: ${dc.best_single_set} / 100</span>` : ""}
-            ${dc.streak > 0 ? `<span class="badge green num">${dc.streak}-DAY STREAK</span>` : ""}
-            ${hit ? `<span class="badge green">COMPLETE ✓</span>` : ""}
-          </div>
-          <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(creditNote)}</div>
+      <div class="row-between" style="align-items:baseline;gap:10px;">
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="eyebrow">Daily ${goal} Push-Ups</span>
+          ${dc.streak > 0 ? `<span class="badge green num">${dc.streak}d streak</span>` : ""}
+          ${hit ? `<span class="badge green">Done ✓</span>` : ""}
         </div>
-        <div class="num" style="font-size:1.35rem;font-weight:800;color:${hit ? "var(--green)" : "var(--ink)"};">${total} <span style="font-size:0.85rem;color:var(--muted);font-weight:600;">/ ${goal}</span></div>
+        <div class="num" style="font-size:1.3rem;font-weight:800;color:${hit ? "var(--green)" : "var(--ink)"};">${total}<span style="font-size:0.84rem;color:var(--muted);font-weight:600;"> / ${goal}</span></div>
       </div>
       <div class="daily-100-bar-track"><div class="daily-100-bar-fill ${hit ? "done" : ""}" style="width:${pct}%;"></div></div>
-      <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+      <div class="row-between" style="gap:8px;flex-wrap:wrap;">
         <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
           <button class="btn btn-sm" type="button" onclick="window._logDaily100(10,'pushups')">+10</button>
           <button class="btn btn-sm" type="button" onclick="window._logDaily100(20,'pushups')">+20</button>
           <button class="btn btn-sm btn-green" type="button" onclick="window._logDaily100(25,'pushups')">+25</button>
-          <button class="btn btn-sm" type="button" onclick="window._logDaily100(30,'pushups')">+30</button>
-          <button class="btn btn-sm" type="button" onclick="window._logDaily100(50,'pushups')">+50</button>
-          <div class="row" style="gap:4px;align-items:center;">
-            <input type="number" id="dcCustomReps" min="1" max="500" placeholder="Custom" style="width:74px;padding:5px 8px;border-radius:var(--radius-xs);border:1px solid var(--hairline-strong);background:var(--bg);color:var(--ink);font-size:0.8rem;" onkeydown="if(event.key==='Enter'){event.preventDefault();window._logDaily100Custom();}" />
-            <button class="btn btn-sm" type="button" onclick="window._logDaily100Custom()">Add</button>
+          <button class="btn btn-sm" type="button" onclick="const w=document.getElementById('dcCustomWrap');if(w){w.style.display=w.style.display==='flex'?'none':'flex';const i=document.getElementById('dcCustomReps');if(i&&w.style.display==='flex')i.focus();}">Custom</button>
+          <div id="dcCustomWrap" class="row" style="display:none;gap:4px;align-items:center;">
+            <input type="number" id="dcCustomReps" min="1" max="500" placeholder="Reps" style="width:72px;padding:5px 8px;border-radius:var(--radius-xs);border:1px solid var(--hairline-strong);background:var(--bg);color:var(--ink);font-size:0.85rem;" onkeydown="if(event.key==='Enter'){event.preventDefault();window._logDaily100Custom();}" />
+            <button class="btn btn-sm btn-green" type="button" onclick="window._logDaily100Custom()">Add</button>
           </div>
         </div>
-        ${dc.can_undo ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDaily100('pushups')">Undo</button>` : ""}
+        <div class="row" style="gap:6px;align-items:center;">
+          ${dc.best_single_set > 0 ? `<span style="font-size:0.74rem;color:var(--muted);font-weight:700;">Best: ${dc.best_single_set}</span>` : ""}
+          ${dc.can_undo ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDaily100('pushups')">Undo</button>` : ""}
+        </div>
       </div>
       <div class="daily-100-band-row">
-        <span>Shoulder Balance · Band Pull-Aparts: <strong class="num" style="color:var(--ink);">${dc.today_band_pulls || 0} / 50</strong></span>
+        <span>Pull-Aparts: <strong class="num" style="color:var(--ink);">${dc.today_band_pulls || 0} / 50</strong></span>
         <div class="row" style="gap:6px;">
-          <button class="btn btn-ghost btn-sm" type="button" onclick="window._logDaily100(15,'band_pulls')">+15</button>
           <button class="btn btn-ghost btn-sm" type="button" onclick="window._logDaily100(25,'band_pulls')">+25</button>
           ${dc.can_undo_band ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDaily100('band_pulls')">Undo</button>` : ""}
         </div>
@@ -2298,6 +2311,13 @@
       renderAll();
       showToast(`Switched to ${WAVE_META[w].label}`);
     }));
+    $("cycleWeekSelect")?.addEventListener("change", async (e) => {
+      const w = Number(e.target.value || 1);
+      const res = await api("/api/settings", "POST", { cycle_week: w });
+      STATE = res.state;
+      renderAll();
+      showToast(`Switched to ${WAVE_META[w].label}`);
+    });
 
     // Track Switcher
     $("programTrackSelect")?.addEventListener("change", async (e) => {
