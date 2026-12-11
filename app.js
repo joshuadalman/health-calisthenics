@@ -671,11 +671,16 @@
                 ? "day-core"
                 : "day-train";
         return `
-          <button type="button" class="week-day ${kindCls} ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}" onclick="window._selectMissionDay(${d.day})" title="Click to preview ${esc(d.short)}: ${esc(focusTag)}">
-            <div class="week-day-name">${esc(d.short)}${isDone ? " ✓" : ""}</div>
-            <div class="week-day-tag">${esc(focusTag)}</div>
-            ${isToday ? `<span class="week-today-dot">TODAY</span>` : ""}
-          </button>`;
+          <div class="week-col ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}">
+            <div class="week-col-head">
+              <span>${esc(d.short)}</span>
+              ${isToday ? `<span class="week-today-dot">TODAY</span>` : ""}
+            </div>
+            <button type="button" class="week-day ${kindCls} ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}" onclick="window._selectMissionDay(${d.day})" title="Click to preview ${esc(d.short)}: ${esc(focusTag)}">
+              <div class="week-day-tag">${esc(focusTag)}</div>
+              ${isDone ? `<span class="week-done-check">✓</span>` : ""}
+            </button>
+          </div>`;
       }).join("");
     }
 
