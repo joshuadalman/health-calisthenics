@@ -3097,92 +3097,166 @@ body::before {
   background: #050505;
 }
 
-/* Daytime OCP Desert Tan 499 / Olive Drab Light Mode */
+/* Daytime OCP Inverse: Rich Darker Field Tan / Coyote Sand + Deep Olive Drab Accents */
 html[data-theme="light"] {
-  --bg: #eee9dc;
-  --surface: #fcfaf4;
-  --surface-2: #e4decb;
-  --surface-hover: #d8d1bc;
-  --hairline: rgba(59, 69, 48, 0.14);
-  --hairline-strong: rgba(59, 69, 48, 0.26);
-  --border: rgba(59, 69, 48, 0.14);
-  --border-strong: rgba(59, 69, 48, 0.26);
-  --ink: #1b2016;
-  --ink-secondary: #3f4636;
-  --muted: #686d5c;
+  --bg: #bfa982;
+  --surface: #d7c8a8;
+  --surface-2: #cab995;
+  --surface-hover: #bca982;
+  --hairline: rgba(34, 42, 26, 0.18);
+  --hairline-strong: rgba(34, 42, 26, 0.34);
+  --border: rgba(34, 42, 26, 0.18);
+  --border-strong: rgba(34, 42, 26, 0.34);
+  --ink: #161b12;
+  --ink-secondary: #2c3424;
+  --muted: #4b5240;
 
-  /* Army OCP Olive Drab Primary Accent in Light Mode */
-  --crimson: #3e4e30;
-  --crimson-bright: #4b5e3a;
-  --crimson-hover: #3b4b2d;
-  --crimson-soft: rgba(75, 94, 58, 0.12);
-  --crimson-border: rgba(75, 94, 58, 0.42);
+  /* True Inverse of Dark Mode: Deep OCP Forest Olive Primary Accent */
+  --crimson: #2c3a21;
+  --crimson-bright: #3a4c2c;
+  --crimson-hover: #2c3a21;
+  --crimson-soft: rgba(58, 76, 44, 0.16);
+  --crimson-border: rgba(58, 76, 44, 0.48);
 }
 
 html[data-theme="light"],
 html[data-theme="light"] body {
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 85% 42% at 20% -10%, rgba(164, 140, 96, 0.16), transparent 62%),
-    radial-gradient(ellipse 70% 42% at 85% 105%, rgba(75, 94, 58, 0.12), transparent 60%),
-    linear-gradient(180deg, #f5f1e6 0%, #eee9dc 55%, #e5dfcf 100%);
+    radial-gradient(ellipse 85% 46% at 18% -10%, rgba(140, 116, 76, 0.32), transparent 62%),
+    radial-gradient(ellipse 72% 46% at 86% 106%, rgba(58, 76, 44, 0.22), transparent 60%),
+    linear-gradient(180deg, #cbb994 0%, #bfa982 54%, #b19b72 100%);
 }
 
 html[data-theme="light"] body::before {
-  opacity: 0.36;
+  opacity: 0.42;
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg stroke='%234b5e3a' stroke-width='0.6' opacity='0.22'%3E%3Cpath d='M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000M0 200H1600M0 400H1600M0 600H1600M0 800H1600'/%3E%3C/g%3E%3Cg stroke='%234b5e3a' stroke-width='1.15' opacity='0.48'%3E%3Cpath d='M393 200h14M400 193v14M793 200h14M800 193v14M1193 200h14M1200 193v14M393 600h14M400 593v14M793 600h14M800 593v14M1193 600h14M1200 593v14M393 800h14M400 793v14M1193 800h14M1200 793v14'/%3E%3C/g%3E%3Cg fill='none' stroke='%23546648' stroke-linecap='round'%3E%3Cpath d='M-80 175 C 140 95, 340 75, 510 175 C 680 275, 845 145, 1070 125 C 1295 105, 1470 215, 1680 155' stroke-width='1.05' opacity='0.68'/%3E%3Cpath d='M-80 235 C 155 155, 350 135, 525 235 C 700 335, 875 210, 1110 190 C 1345 170, 1485 280, 1680 220' stroke-width='1' opacity='0.58'/%3E%3Cpath d='M120 332 C 168 272, 285 262, 348 314 C 412 366, 396 468, 312 496 C 228 524, 124 476, 98 412 C 84 378, 94 364, 120 332 Z' stroke-width='1.1' opacity='0.74'/%3E%3Cpath d='M165 356 C 198 314, 272 308, 312 344 C 352 380, 342 442, 286 460 C 230 478, 168 446, 152 406 C 142 384, 148 376, 165 356 Z' stroke-width='1' opacity='0.64'/%3E%3Cpath d='M210 382 C 228 362, 266 360, 284 378 C 302 396, 294 422, 266 430 C 238 438, 208 422, 202 402 C 198 392, 202 390, 210 382 Z' stroke-width='0.95' opacity='0.55'/%3E%3Cpath d='M-80 675 C 135 720, 330 690, 505 610 C 680 530, 780 415, 965 415 C 1150 415, 1295 340, 1465 385 C 1575 415, 1625 445, 1680 430' stroke-width='1.05' opacity='0.64'/%3E%3Cpath d='M1135 552 C 1205 492, 1345 488, 1420 552 C 1495 616, 1478 740, 1378 782 C 1278 824, 1138 785, 1098 702 C 1070 644, 1090 590, 1135 552 Z' stroke-width='1.1' opacity='0.74'/%3E%3Cpath d='M1185 588 C 1235 546, 1328 544, 1376 588 C 1424 632, 1412 708, 1346 734 C 1280 760, 1188 734, 1162 678 C 1146 642, 1158 612, 1185 588 Z' stroke-width='1' opacity='0.64'/%3E%3Cpath d='M1236 626 C 1262 604, 1310 604, 1332 628 C 1354 652, 1346 684, 1312 696 C 1278 708, 1236 694, 1224 666 C 1218 650, 1222 638, 1236 626 Z' stroke-width='0.95' opacity='0.55'/%3E%3Cpath d='M195 806 C 258 768, 372 772, 428 824 C 484 876, 456 948, 366 972 C 276 996, 178 952, 165 886 C 156 846, 168 822, 195 806 Z' stroke-width='1.05' opacity='0.64'/%3E%3Cpath d='M250 842 C 288 822, 348 826, 378 854 C 408 882, 390 920, 342 932 C 294 944, 242 920, 235 884 C 230 864, 236 850, 250 842 Z' stroke-width='0.95' opacity='0.54'/%3E%3Cpath d='M645 1040 C 710 910, 810 830, 925 875 C 1015 910, 1060 995, 1195 1005' stroke-width='1' opacity='0.56'/%3E%3C/g%3E%3Cg fill='none' stroke='%237d653e' stroke-linecap='round'%3E%3Cpath d='M-80 120 C 120 40, 320 20, 490 120 C 660 220, 820 90, 1040 70 C 1260 50, 1460 150, 1680 90' stroke-width='1.65' opacity='0.82'/%3E%3Cpath d='M75 310 C 135 230, 295 215, 385 285 C 475 355, 455 495, 340 535 C 225 575, 80 510, 45 425 C 25 375, 40 355, 75 310 Z' stroke-width='1.65' opacity='0.85'/%3E%3Cpath d='M-80 610 C 110 660, 290 640, 460 560 C 630 480, 740 360, 930 355 C 1120 350, 1260 270, 1430 305 C 1550 330, 1610 365, 1680 350' stroke-width='1.6' opacity='0.8'/%3E%3Cpath d='M1085 520 C 1175 440, 1365 435, 1465 520 C 1565 605, 1545 775, 1410 830 C 1275 885, 1085 835, 1030 725 C 990 645, 1020 578, 1085 520 Z' stroke-width='1.65' opacity='0.85'/%3E%3Cpath d='M140 770 C 230 715, 395 720, 480 795 C 565 870, 525 975, 390 1010 C 255 1045, 115 985, 95 890 C 82 830, 100 795, 140 770 Z' stroke-width='1.55' opacity='0.76'/%3E%3Cpath d='M575 1030 C 645 870, 770 760, 910 815 C 1020 858, 1055 955, 1185 960 C 1340 966, 1510 910, 1680 940' stroke-width='1.5' opacity='0.74'/%3E%3Cpath d='M1210 -40 C 1275 45, 1420 65, 1540 15 C 1600 -10, 1645 -10, 1680 10' stroke-width='1.45' opacity='0.7'/%3E%3C/g%3E%3Cg fill='%23635032' font-family='monospace' font-size='11' letter-spacing='1.5' opacity='0.6'%3E%3Ctext x='236' y='406'%3E520%3C/text%3E%3Ctext x='1270' y='662'%3E640%3C/text%3E%3Ctext x='304' y='888'%3E410%3C/text%3E%3Ctext x='806' y='194'%3E13F%3C/text%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg stroke='%23334227' stroke-width='0.65' opacity='0.26'%3E%3Cpath d='M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000M0 200H1600M0 400H1600M0 600H1600M0 800H1600'/%3E%3C/g%3E%3Cg stroke='%2329361f' stroke-width='1.2' opacity='0.54'%3E%3Cpath d='M393 200h14M400 193v14M793 200h14M800 193v14M1193 200h14M1200 193v14M393 600h14M400 593v14M793 600h14M800 593v14M1193 600h14M1200 593v14M393 800h14M400 793v14M1193 800h14M1200 793v14'/%3E%3C/g%3E%3Cg fill='none' stroke='%233d4d30' stroke-linecap='round'%3E%3Cpath d='M-80 175 C 140 95, 340 75, 510 175 C 680 275, 845 145, 1070 125 C 1295 105, 1470 215, 1680 155' stroke-width='1.1' opacity='0.72'/%3E%3Cpath d='M-80 235 C 155 155, 350 135, 525 235 C 700 335, 875 210, 1110 190 C 1345 170, 1485 280, 1680 220' stroke-width='1' opacity='0.62'/%3E%3Cpath d='M120 332 C 168 272, 285 262, 348 314 C 412 366, 396 468, 312 496 C 228 524, 124 476, 98 412 C 84 378, 94 364, 120 332 Z' stroke-width='1.15' opacity='0.78'/%3E%3Cpath d='M165 356 C 198 314, 272 308, 312 344 C 352 380, 342 442, 286 460 C 230 478, 168 446, 152 406 C 142 384, 148 376, 165 356 Z' stroke-width='1' opacity='0.66'/%3E%3Cpath d='M210 382 C 228 362, 266 360, 284 378 C 302 396, 294 422, 266 430 C 238 438, 208 422, 202 402 C 198 392, 202 390, 210 382 Z' stroke-width='0.95' opacity='0.58'/%3E%3Cpath d='M-80 675 C 135 720, 330 690, 505 610 C 680 530, 780 415, 965 415 C 1150 415, 1295 340, 1465 385 C 1575 415, 1625 445, 1680 430' stroke-width='1.1' opacity='0.68'/%3E%3Cpath d='M1135 552 C 1205 492, 1345 488, 1420 552 C 1495 616, 1478 740, 1378 782 C 1278 824, 1138 785, 1098 702 C 1070 644, 1090 590, 1135 552 Z' stroke-width='1.15' opacity='0.78'/%3E%3Cpath d='M1185 588 C 1235 546, 1328 544, 1376 588 C 1424 632, 1412 708, 1346 734 C 1280 760, 1188 734, 1162 678 C 1146 642, 1158 612, 1185 588 Z' stroke-width='1' opacity='0.66'/%3E%3Cpath d='M1236 626 C 1262 604, 1310 604, 1332 628 C 1354 652, 1346 684, 1312 696 C 1278 708, 1236 694, 1224 666 C 1218 650, 1222 638, 1236 626 Z' stroke-width='0.95' opacity='0.58'/%3E%3Cpath d='M195 806 C 258 768, 372 772, 428 824 C 484 876, 456 948, 366 972 C 276 996, 178 952, 165 886 C 156 846, 168 822, 195 806 Z' stroke-width='1.05' opacity='0.68'/%3E%3Cpath d='M250 842 C 288 822, 348 826, 378 854 C 408 882, 390 920, 342 932 C 294 944, 242 920, 235 884 C 230 864, 236 850, 250 842 Z' stroke-width='0.95' opacity='0.56'/%3E%3Cpath d='M645 1040 C 710 910, 810 830, 925 875 C 1015 910, 1060 995, 1195 1005' stroke-width='1' opacity='0.6'/%3E%3C/g%3E%3Cg fill='none' stroke='%23574327' stroke-linecap='round'%3E%3Cpath d='M-80 120 C 120 40, 320 20, 490 120 C 660 220, 820 90, 1040 70 C 1260 50, 1460 150, 1680 90' stroke-width='1.7' opacity='0.86'/%3E%3Cpath d='M75 310 C 135 230, 295 215, 385 285 C 475 355, 455 495, 340 535 C 225 575, 80 510, 45 425 C 25 375, 40 355, 75 310 Z' stroke-width='1.7' opacity='0.88'/%3E%3Cpath d='M-80 610 C 110 660, 290 640, 460 560 C 630 480, 740 360, 930 355 C 1120 350, 1260 270, 1430 305 C 1550 330, 1610 365, 1680 350' stroke-width='1.65' opacity='0.84'/%3E%3Cpath d='M1085 520 C 1175 440, 1365 435, 1465 520 C 1565 605, 1545 775, 1410 830 C 1275 885, 1085 835, 1030 725 C 990 645, 1020 578, 1085 520 Z' stroke-width='1.7' opacity='0.88'/%3E%3Cpath d='M140 770 C 230 715, 395 720, 480 795 C 565 870, 525 975, 390 1010 C 255 1045, 115 985, 95 890 C 82 830, 100 795, 140 770 Z' stroke-width='1.6' opacity='0.8'/%3E%3Cpath d='M575 1030 C 645 870, 770 760, 910 815 C 1020 858, 1055 955, 1185 960 C 1340 966, 1510 910, 1680 940' stroke-width='1.55' opacity='0.78'/%3E%3Cpath d='M1210 -40 C 1275 45, 1420 65, 1540 15 C 1600 -10, 1645 -10, 1680 10' stroke-width='1.5' opacity='0.72'/%3E%3C/g%3E%3Cg fill='%233d301c' font-family='monospace' font-size='11' font-weight='700' letter-spacing='1.5' opacity='0.68'%3E%3Ctext x='236' y='406'%3E520%3C/text%3E%3Ctext x='1270' y='662'%3E640%3C/text%3E%3Ctext x='304' y='888'%3E410%3C/text%3E%3Ctext x='806' y='194'%3E13F%3C/text%3E%3C/g%3E%3C/svg%3E");
 }
 
 html[data-theme="light"] .card,
 html[data-theme="light"] .mission-hero {
-  background: rgba(252, 250, 244, 0.88);
-  border-color: rgba(59, 69, 48, 0.16);
+  background: rgba(215, 200, 168, 0.88);
+  border-color: rgba(44, 54, 34, 0.22);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
 }
 
 html[data-theme="light"] .today-spotlight {
-  background: rgba(244, 240, 228, 0.86);
-  border-left-color: #4b5e3a;
+  background: rgba(202, 185, 149, 0.88);
+  border-color: rgba(44, 54, 34, 0.26);
+  border-left-color: #3a4c2c;
 }
 
 html[data-theme="light"] .topbar {
-  background: rgba(245, 241, 230, 0.92);
-  border-bottom: 1px solid var(--hairline);
+  background: rgba(196, 177, 139, 0.92);
+  border-bottom: 1px solid rgba(44, 54, 34, 0.24);
 }
 
 html[data-theme="light"] .mobile-dock {
-  background: rgba(245, 241, 230, 0.95);
-  border-top: 1px solid var(--hairline);
+  background: rgba(196, 177, 139, 0.96);
+  border-top: 1px solid rgba(44, 54, 34, 0.24);
+}
+
+/* Override earlier stark-white light-mode boxes to rich OCP Field Tan */
+html[data-theme="light"] .modal-box,
+html[data-theme="light"] .quick-jump-card,
+html[data-theme="light"] .squad-card,
+html[data-theme="light"] .admin-row {
+  background: #d7c8a8;
+  border-color: rgba(44, 54, 34, 0.24);
+}
+
+html[data-theme="light"] .sub-nav-bar {
+  background: #c1af89;
+  border-color: rgba(44, 54, 34, 0.22);
+}
+
+html[data-theme="light"] .sub-nav-btn.active {
+  background: #3a4c2c;
+  color: #f4f0e4;
+}
+
+html[data-theme="light"] .btn,
+html[data-theme="light"] .btn-start-quiet,
+html[data-theme="light"] .btn-demo-mini,
+html[data-theme="light"] .rep-chip,
+html[data-theme="light"] .track-select,
+html[data-theme="light"] .track-select option,
+html[data-theme="light"] .field input,
+html[data-theme="light"] .field select,
+html[data-theme="light"] .field textarea,
+html[data-theme="light"] .search-input,
+html[data-theme="light"] .dc-day-cell,
+html[data-theme="light"] .anchor-chip,
+html[data-theme="light"] .guardrail-banner,
+html[data-theme="light"] .demo-key-cue {
+  background: #cfc09e;
+  border-color: rgba(44, 54, 34, 0.28);
+  color: var(--ink);
+}
+
+html[data-theme="light"] .today-calm-hero .week-day,
+html[data-theme="light"] .today-calm-hero .week-day.day-train,
+html[data-theme="light"] .today-calm-hero .week-day.day-legs,
+html[data-theme="light"] .today-calm-hero .week-day.day-core,
+html[data-theme="light"] .today-calm-hero .week-day.day-run {
+  background: #cfc09e;
+  border-color: rgba(44, 54, 34, 0.28);
+}
+
+html[data-theme="light"] .today-calm-hero .week-day.day-rest {
+  background: rgba(185, 167, 130, 0.45);
+  border-color: rgba(44, 54, 34, 0.28);
+}
+
+html[data-theme="light"] .today-calm-hero .week-day.is-selected {
+  background: #dfd2b5;
+  border-color: #2c3a21;
+  box-shadow: 0 0 0 1.5px #2c3a21;
+}
+
+html[data-theme="light"] .today-calm-hero .week-day.is-done {
+  background: rgba(22, 163, 74, 0.22);
+  border-color: #15803d;
+}
+
+html[data-theme="light"] .today-calm-hero .week-day.is-done.is-selected {
+  background: #15803d;
+  border-color: #14532d;
 }
 
 html[data-theme="light"] .btn-green,
 html[data-theme="light"] .btn-green:hover,
-html[data-theme="light"] .sub-nav-btn.active,
 html[data-theme="light"] .wave-pill.active,
 html[data-theme="light"] .rest-mode-pill.active,
 html[data-theme="light"] .toast,
 html[data-theme="light"] .workout-card:hover .btn-start-quiet {
-  color: #ffffff;
+  background: #3a4c2c;
+  border-color: #2c3a21;
+  color: #f4f0e4;
+}
+
+html[data-theme="light"] .btn-green:hover {
+  background: #2c3a21;
 }
 
 html[data-theme="light"] .btn-red {
-  background: rgba(220, 38, 38, 0.1);
-  border-color: rgba(220, 38, 38, 0.36);
-  color: #b91c1c;
+  background: rgba(185, 28, 28, 0.14);
+  border-color: rgba(185, 28, 28, 0.45);
+  color: #991b1b;
 }
 html[data-theme="light"] .btn-red:hover {
-  background: #dc2626;
-  border-color: #dc2626;
+  background: #b91c1c;
+  border-color: #991b1b;
   color: #ffffff;
 }
 
 html[data-theme="light"] .brand-emblem-img {
-  border-color: rgba(75, 94, 58, 0.7);
-  box-shadow: 0 2px 8px rgba(27, 32, 22, 0.24);
+  border-color: #2c3a21;
+  box-shadow: 0 2px 8px rgba(27, 32, 22, 0.34);
 }
 
 /* Single-Page All-Rounds Sections Inside Active Workout */
@@ -3225,14 +3299,14 @@ html[data-theme="light"] .brand-emblem-img {
 }
 
 html[data-theme="light"] .workout-round-section {
-  background: #f8f8f3;
-  border-color: #d6d8cc;
+  background: #cfc09e;
+  border-color: rgba(44, 54, 34, 0.28);
 }
 
 html[data-theme="light"] .workout-round-section.is-complete {
-  background: #edf9f0;
-  border-color: #16a34a;
-  box-shadow: inset 0 2px 0 #16a34a;
+  background: rgba(22, 163, 74, 0.16);
+  border-color: #15803d;
+  box-shadow: inset 0 2px 0 #15803d;
 }
 
 html[data-theme="light"] .workout-round-section.is-complete .workout-round-title {
