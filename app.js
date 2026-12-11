@@ -1731,8 +1731,9 @@
 
   function buildBonusFinisherRound(type, wk) {
     const focus = detectWorkoutFocus(wk);
-    const hasBar = hasGear("pullup_bar");
-    const hasBands = hasGear("bands");
+    const owned = new Set(STATE.settings?.equipment || []);
+    const hasBar = owned.has("pullup_bar");
+    const hasBands = owned.has("bands");
     const peakNum = wk.rounds.filter((r) => r.bonusType === "peak").length + 1;
     const opts = getBonusExerciseOptions(type);
 
