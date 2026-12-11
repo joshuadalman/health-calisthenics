@@ -2877,21 +2877,26 @@ html[data-theme="light"] .week-col.is-done .week-col-head {
   color: #ffffff;
 }
 @media (max-width: 760px) {
-  .week-col { gap: 4px; }
+  .week-col { gap: 4px; align-items: center; }
   .week-col-head {
-    flex-direction: column;
-    gap: 1px;
+    flex-direction: row;
+    justify-content: center !important;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    min-height: 16px;
     font-size: 0.64rem;
     letter-spacing: 0.02em;
-    min-height: 24px;
-    justify-content: flex-end;
   }
   .today-calm-hero .week-col .week-day {
+    margin: 0;
+    width: 100%;
     min-height: 48px;
     padding: 6px 2px;
   }
   .today-calm-hero .week-col .week-day-tag {
     font-size: 0.62rem;
+    text-align: center;
   }
 }
 
@@ -2988,5 +2993,6 @@ html[data-theme="light"] .today-calm-hero .week-day.is-done.is-selected .week-do
   .week-col-head {
     min-height: 16px;
     flex-direction: row;
+    justify-content: center !important;
   }
 }
