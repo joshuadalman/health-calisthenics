@@ -1292,12 +1292,18 @@
 
     const week = getCycleWeek();
     const isStr = (t.mode || "density") === "strength";
-    const defaultRest = isStr ? Number(STATE.settings.strength_rest_sec || 90) : Number(STATE.settings.density_rest_sec || 45);
+    const defaultRest = isStr ? Number(STATE.settings.strength_rest_sec || 90) : Number(STATE.settings.density_rest_sec || 60);
     const totalRds = (t.rounds || []).length;
+    let savedRestMode = "set";
+    try { savedRestMode = localStorage.getItem("hc_rest_mode") || "set"; } catch {}
+
+    stopHoldTimer();
+    stopRestTimer();
 
     ACTIVE_WORKOUT = {
       id: t.id, name: t.name, env: t.gear || "zero", mode: t.mode || "density",
-      restSec: Number(t.rest_sec || defaultRest), vestLbs: 0, rpe: "solid",
+      restSec: Number(t.rest_sec || defaultRest), restMode: savedRestMode,
+      vestLbs: 0, rpe: "solid",
       viewIdx: 0, primerOpen: false, primerDone: {}, startedAt: Date.now(), clockTimer: null,
       week,
       rounds: (t.rounds || []).map((r, idx) => ({
@@ -1311,7 +1317,9 @@
           actual: scaleMoveTarget531(m.exercise, m.target, totalRds),
           weight_lbs: Number(m.weight_lbs || inferMoveGearWeight(m.exercise, t.gear)),
           category: m.category || "push",
-          isDrop: false
+          isDrop: false,
+          done: false,
+          timed: isTimedExercise(m.exercise)
         }))
       }))
     };
@@ -1346,9 +1354,13 @@
     const wave = WAVE_META[ACTIVE_WORKOUT.week || 1];
 
     $("activeWorkoutTitle").textContent = ACTIVE_WORKOUT.name;
-    $("activeModeBadge").textContent = `${wave.label}${STATE.settings?.auto_rest_timer ? ` · ${ACTIVE_WORKOUT.restSec}S REST` : " · SELF-PACED"}`;
-    $("activeWorkoutTarget").textContent = "Work at your own pace between sets — press SPACE or tap Complete Round when ready.";
-    $("activeProgBadge").textContent = `${doneCnt} / ${rounds.length}`;
+    const restModeLbl = ACTIVE_WORKOUT.restMode === "set" ? `REST: ${ACTIVE_WORKOUT.restSec}S / SET`
+      : (ACTIVE_WORKOUT.restMode === "round" ? `REST: ${ACTIVE_WORKOUT.restSec}S / ROUND` : "SELF-PACED");
+    $("activeModeBadge").textContent = `${wave.label} · ${restModeLbl}`;
+    $("activeWorkoutTarget").textContent = "Tap the circle next to each exercise when finished — timed holds include a built-in countdown.";
+    const totalSets = rounds.reduce((s, r) => s + r.moves.length, 0);
+    const doneSets = rounds.reduce((s, r) => s + r.moves.filter((m) => m.done || r.done).length, 0);
+    $("activeProgBadge").textContent = `${doneSets} / ${totalSets} sets`;
     $("activeClockBadge").textContent = fmtClock(Math.floor((Date.now() - ACTIVE_WORKOUT.startedAt) / 1000));
 
     const primerBox = $("jointPrimerBox");
@@ -1385,9 +1397,21 @@
             <h3 style="margin:4px 0 0;font-family:var(--display);font-size:1.55rem;letter-spacing:0.04em;text-transform:uppercase;">${esc(cur.label)} <span style="color:var(--muted);font-size:0.95rem;">of ${rounds.length}</span></h3>
           </div>
           <div class="row" style="gap:6px;">
-            <button class="btn btn-sm btn-ghost" type="button" onclick="window._startRestTimer(${ACTIVE_WORKOUT.restSec})">⏱ ${ACTIVE_WORKOUT.restSec}s Timer</button>
             <button class="btn btn-sm btn-ghost" type="button" onclick="window._jumpRound(${Math.max(0, curIdx - 1)})" ${curIdx === 0 ? "disabled" : ""}>← Prev</button>
             <button class="btn btn-sm btn-ghost" type="button" onclick="window._jumpRound(${Math.min(rounds.length - 1, curIdx + 1)})" ${curIdx === rounds.length - 1 ? "disabled" : ""}>Next →</button>
+          </div>
+        </div>
+        <div class="rest-mode-bar">
+          <div class="row" style="gap:8px;align-items:center;">
+            <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">Auto Rest</span>
+            <div class="rest-mode-pills" role="group" aria-label="Auto Rest Timer Mode">
+              <button type="button" class="rest-mode-pill ${ACTIVE_WORKOUT.restMode === "set" ? "active" : ""}" onclick="window._setRestMode('set')">Every Set</button>
+              <button type="button" class="rest-mode-pill ${ACTIVE_WORKOUT.restMode === "round" ? "active" : ""}" onclick="window._setRestMode('round')">End of Round</button>
+              <button type="button" class="rest-mode-pill ${ACTIVE_WORKOUT.restMode === "off" ? "active" : ""}" onclick="window._setRestMode('off')">Off</button>
+            </div>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button class="btn btn-sm btn-ghost" type="button" onclick="window._startRestTimer(${ACTIVE_WORKOUT.restSec}, 'Manual Rest')">⏱ ${ACTIVE_WORKOUT.restSec}s Rest</button>
           </div>
         </div>
         <div class="stack" style="gap:9px;">
@@ -1395,9 +1419,15 @@
             const gk = inferMoveGearKey(m.exercise, ACTIVE_WORKOUT.env);
             const wts = gk ? getOwnedGearWeights(gk) : [];
             const showWt = Boolean(gk) || Number(m.weight_lbs || 0) > 0;
+            const timed = m.timed !== undefined ? m.timed : isTimedExercise(m.exercise);
+            const isDone = Boolean(m.done || cur.done);
+            const hKey = `${curIdx}:${mi}`;
+            const isHolding = HOLD_KEY === hKey && Boolean(HOLD_TIMER);
+            const holdSecs = (HOLD_KEY === hKey && HOLD_LEFT > 0) ? HOLD_LEFT : Math.max(5, Number(m.actual || 30));
             return `
-            <div class="focus-move-row ${m.isDrop ? "is-drop-set" : ""}">
-              <div style="flex:1;min-width:190px;">
+            <div class="focus-move-row ${m.isDrop ? "is-drop-set" : ""} ${isDone ? "is-done" : ""}">
+              <button type="button" class="move-bullet ${isDone ? "done" : ""}" aria-label="${isDone ? "Mark incomplete" : "Mark set complete"}" onclick="window._toggleMoveDone(${curIdx},${mi})">${isDone ? "✓" : ""}</button>
+              <div style="flex:1;min-width:170px;">
                 <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
                   <div class="focus-move-name">${esc(m.exercise)}</div>
                   <button type="button" class="btn-demo-mini" onclick="window._openDemoByName('${esc(m.exercise)}')">Cues</button>
@@ -1405,6 +1435,14 @@
                   ${showWt && !m.isDrop ? `<button type="button" class="btn-demo-mini" onclick="window._addDropSet(${curIdx},${mi})">+ Drop</button>` : ""}
                 </div>
                 <div class="focus-move-cue">${esc(getCueForMove(m.exercise))}</div>
+                ${timed ? `
+                  <div class="hold-timer-wrap">
+                    <button type="button" class="hold-timer-btn ${isHolding ? "running" : ""}" id="holdBtn-${curIdx}-${mi}" onclick="window._toggleHoldTimer(${curIdx},${mi})">
+                      <span>${isHolding ? "⏸" : "▶"}</span>
+                      <span id="holdDisp-${curIdx}-${mi}">${fmtClock(holdSecs)}</span>
+                    </button>
+                    <button type="button" class="hold-reset-btn" title="Reset hold timer" onclick="window._resetHoldTimer(${curIdx},${mi})">↺</button>
+                  </div>` : ""}
                 ${showWt ? `
                   <div class="row" style="gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
                     <label class="hud-load-box" style="padding:3px 7px;">
@@ -1416,9 +1454,10 @@
                   </div>` : ""}
               </div>
               <div class="focus-stepper">
-                <button type="button" class="rep-chip" onclick="window._stepMove(${curIdx},${mi},-1)">−</button>
-                <input type="number" class="rep-input" min="0" max="500" value="${m.actual}" onchange="window._setMoveVal(${curIdx},${mi},this.value)" />
-                <button type="button" class="rep-chip" onclick="window._stepMove(${curIdx},${mi},1)">+</button>
+                <button type="button" class="rep-chip" onclick="window._stepMove(${curIdx},${mi},${timed ? -5 : -1})">−</button>
+                <input type="number" class="rep-input" min="0" max="600" value="${m.actual}" onchange="window._setMoveVal(${curIdx},${mi},this.value)" />
+                <button type="button" class="rep-chip" onclick="window._stepMove(${curIdx},${mi},${timed ? 5 : 1})">+</button>
+                ${timed ? `<span class="unit-tag">sec</span>` : ""}
               </div>
             </div>`;
           }).join("")}
@@ -1482,29 +1521,150 @@
     renderActiveWorkout();
   };
 
-  window._completeRound = (ri) => {
+  // Timed / Isometric Exercise Detection & Inline Hold Countdown Timer
+  let HOLD_TIMER = null;
+  let HOLD_KEY = null;
+  let HOLD_LEFT = 0;
+
+  function isTimedExercise(name) {
+    const n = String(name || "").toLowerCase();
+    if (n.includes("shoulder taps") || n.includes("pause squat")) return false;
+    return /\([^)]*sec[^)]*\)|plank|dead hang|wall sit|hollow|l-sit|superman|side bridge|\bhold\b/.test(n);
+  }
+
+  function stopHoldTimer() {
+    clearInterval(HOLD_TIMER);
+    HOLD_TIMER = null;
+  }
+
+  window._toggleHoldTimer = (ri, mi) => {
     if (!ACTIVE_WORKOUT) return;
-    ACTIVE_WORKOUT.rounds[ri].done = true;
-    const nextIdx = ACTIVE_WORKOUT.rounds.findIndex((r) => !r.done);
-    if (nextIdx >= 0) ACTIVE_WORKOUT.viewIdx = nextIdx;
-    playTone(880, 110, 1);
-    if (STATE.settings?.auto_rest_timer && nextIdx >= 0) {
-      startRestTimer(ACTIVE_WORKOUT.restSec);
+    const mv = ACTIVE_WORKOUT.rounds[ri]?.moves[mi];
+    if (!mv) return;
+    const key = `${ri}:${mi}`;
+    // Pause if already running on this exercise
+    if (HOLD_KEY === key && HOLD_TIMER) {
+      stopHoldTimer();
+      renderActiveWorkout();
+      return;
+    }
+    stopHoldTimer();
+    stopRestTimer();
+    if (HOLD_KEY !== key || HOLD_LEFT <= 0) {
+      HOLD_LEFT = Math.max(5, Number(mv.actual || 30));
+    }
+    HOLD_KEY = key;
+    playTone(720, 90, 1);
+    renderActiveWorkout();
+
+    HOLD_TIMER = setInterval(() => {
+      HOLD_LEFT -= 1;
+      const disp = document.getElementById(`holdDisp-${ri}-${mi}`);
+      if (disp) disp.textContent = fmtClock(Math.max(0, HOLD_LEFT));
+      if (HOLD_LEFT <= 3 && HOLD_LEFT > 0) playTone(620, 60, 1);
+      if (HOLD_LEFT <= 0) {
+        stopHoldTimer();
+        HOLD_KEY = null;
+        HOLD_LEFT = 0;
+        playTone(1046, 160, 2);
+        try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch {}
+        showToast(`${mv.exercise} complete!`);
+        window._toggleMoveDone(ri, mi, true);
+      }
+    }, 1000);
+  };
+
+  window._resetHoldTimer = (ri, mi) => {
+    if (!ACTIVE_WORKOUT) return;
+    const mv = ACTIVE_WORKOUT.rounds[ri]?.moves[mi];
+    if (!mv) return;
+    if (HOLD_KEY === `${ri}:${mi}`) {
+      stopHoldTimer();
+      HOLD_LEFT = Math.max(5, Number(mv.actual || 30));
     }
     renderActiveWorkout();
   };
 
-  function startRestTimer(sec) {
+  window._setRestMode = (mode) => {
+    if (!ACTIVE_WORKOUT) return;
+    ACTIVE_WORKOUT.restMode = mode;
+    try { localStorage.setItem("hc_rest_mode", mode); } catch {}
+    if (mode === "off") stopRestTimer();
+    renderActiveWorkout();
+  };
+
+  window._toggleMoveDone = (ri, mi, forceDone = null) => {
+    if (!ACTIVE_WORKOUT) return;
+    const round = ACTIVE_WORKOUT.rounds[ri];
+    const mv = round?.moves[mi];
+    if (!mv) return;
+    const nextDone = forceDone !== null ? Boolean(forceDone) : !mv.done;
+    mv.done = nextDone;
+
+    if (HOLD_KEY === `${ri}:${mi}` && nextDone) {
+      stopHoldTimer();
+      HOLD_KEY = null;
+      HOLD_LEFT = 0;
+    }
+
+    if (nextDone) {
+      playTone(880, 90, 1);
+      const allMovesDone = round.moves.every((x) => x.done);
+      if (allMovesDone) {
+        round.done = true;
+        const nextRoundIdx = ACTIVE_WORKOUT.rounds.findIndex((r) => !r.done);
+        if (nextRoundIdx >= 0) {
+          ACTIVE_WORKOUT.viewIdx = nextRoundIdx;
+          if (ACTIVE_WORKOUT.restMode === "set" || ACTIVE_WORKOUT.restMode === "round") {
+            const nextRound = ACTIVE_WORKOUT.rounds[nextRoundIdx];
+            startRestTimer(ACTIVE_WORKOUT.restSec, `Rest · Next: ${nextRound.label}`);
+          }
+        } else {
+          stopRestTimer();
+        }
+      } else if (ACTIVE_WORKOUT.restMode === "set") {
+        const nextMove = round.moves.find((x, idx) => idx > mi && !x.done) || round.moves.find((x) => !x.done);
+        const lbl = nextMove ? `Rest · Next: ${nextMove.exercise}` : "Rest";
+        startRestTimer(ACTIVE_WORKOUT.restSec, lbl);
+      }
+    } else {
+      round.done = false;
+    }
+    renderActiveWorkout();
+  };
+
+  window._completeRound = (ri) => {
+    if (!ACTIVE_WORKOUT) return;
+    stopHoldTimer();
+    HOLD_KEY = null;
+    ACTIVE_WORKOUT.rounds[ri].done = true;
+    ACTIVE_WORKOUT.rounds[ri].moves.forEach((m) => { m.done = true; });
+    const nextIdx = ACTIVE_WORKOUT.rounds.findIndex((r) => !r.done);
+    if (nextIdx >= 0) ACTIVE_WORKOUT.viewIdx = nextIdx;
+    playTone(880, 110, 1);
+    if ((ACTIVE_WORKOUT.restMode === "set" || ACTIVE_WORKOUT.restMode === "round") && nextIdx >= 0) {
+      const nextRound = ACTIVE_WORKOUT.rounds[nextIdx];
+      startRestTimer(ACTIVE_WORKOUT.restSec, `Rest · Next: ${nextRound.label}`);
+    } else if (nextIdx < 0) {
+      stopRestTimer();
+    }
+    renderActiveWorkout();
+  };
+
+  function startRestTimer(sec, label = "Rest") {
     stopRestTimer();
-    REST_LEFT = Math.max(5, Number(sec || 45));
+    REST_LEFT = Math.max(5, Number(sec || 60));
+    if (ACTIVE_WORKOUT && Number(sec) >= 15) ACTIVE_WORKOUT.restSec = Number(sec);
     $("restBar").classList.add("open");
+    if ($("restLabel")) $("restLabel").textContent = label || "Rest";
     $("restDisplay").textContent = fmtClock(REST_LEFT);
     REST_TIMER = setInterval(() => {
       REST_LEFT -= 1;
-      $("restDisplay").textContent = fmtClock(REST_LEFT);
+      $("restDisplay").textContent = fmtClock(Math.max(0, REST_LEFT));
       if (REST_LEFT <= 0) {
         stopRestTimer();
         playTone(1046, 150, 2);
+        try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch {}
         showToast("Rest complete — go when ready!");
       }
     }, 1000);
@@ -2200,15 +2360,22 @@
     // Active Workout Finish / Cancel / Primer / Spacebar Hotkey
     async function finishActiveSession() {
       if (!ACTIVE_WORKOUT) return;
-      const done = ACTIVE_WORKOUT.rounds.filter((r) => r.done);
-      if (!done.length) { showToast("Complete at least 1 round first!"); return; }
+      const done = ACTIVE_WORKOUT.rounds.filter((r) => r.done || (r.moves || []).some((m) => m.done));
+      if (!done.length) { showToast("Check off at least 1 exercise first!"); return; }
       const durSec = Math.max(10, Math.round((Date.now() - ACTIVE_WORKOUT.startedAt) / 1000));
       clearInterval(ACTIVE_WORKOUT.clockTimer);
+      stopHoldTimer();
+      HOLD_KEY = null;
       stopRestTimer();
+      const payloadRounds = ACTIVE_WORKOUT.rounds.map((r) => ({
+        ...r,
+        done: Boolean(r.done || (r.moves || []).some((m) => m.done)),
+        moves: r.done ? r.moves : (r.moves || []).filter((m) => m.done)
+      }));
       const res = await api("/api/sessions", "POST", {
         template_id: ACTIVE_WORKOUT.id, template_name: ACTIVE_WORKOUT.name,
         env: ACTIVE_WORKOUT.env, duration_sec: durSec, vest_lbs: 0,
-        rpe: ACTIVE_WORKOUT.rpe || "solid", rounds: ACTIVE_WORKOUT.rounds
+        rpe: ACTIVE_WORKOUT.rpe || "solid", rounds: payloadRounds
       });
       STATE = res.state;
       ACTIVE_WORKOUT = null;
@@ -2222,6 +2389,8 @@
       if (confirm("Exit workout without saving?")) {
         clearInterval(ACTIVE_WORKOUT?.clockTimer);
         ACTIVE_WORKOUT = null;
+        stopHoldTimer();
+        HOLD_KEY = null;
         stopRestTimer();
         renderToday();
       }
@@ -2243,7 +2412,8 @@
     });
 
     // Optional Rest Bar Controls
-    document.querySelectorAll("[data-rest-set]").forEach((b) => b.addEventListener("click", () => startRestTimer(Number(b.dataset.restSet))));
+    document.querySelectorAll("[data-rest-set]").forEach((b) => b.addEventListener("click", () => startRestTimer(Number(b.dataset.restSet), $("restLabel")?.textContent || "Rest")));
+    $("btnRestSub15")?.addEventListener("click", () => { REST_LEFT = Math.max(5, REST_LEFT - 15); $("restDisplay").textContent = fmtClock(REST_LEFT); });
     $("btnRestAdd15")?.addEventListener("click", () => { REST_LEFT += 15; $("restDisplay").textContent = fmtClock(REST_LEFT); });
     $("btnRestStop")?.addEventListener("click", stopRestTimer);
 

@@ -22,7 +22,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=16.0" />
+  <link rel="stylesheet" href="./styles.css?v=16.1" />
 </head>
 <body>
   <header class="topbar">
@@ -540,18 +540,22 @@
     </section>
   </main>
 
-  <!-- Optional Sticky Rest Timer (Only pops up if Auto-Rest is ON or manually triggered) -->
+  <!-- Smart Sticky Rest Timer (Between Sets / Between Rounds / On Demand) -->
   <div class="rest-bar" id="restBar">
-    <div class="row" style="gap:12px;">
-      <span style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:800;">Rest</span>
-      <span class="rest-time num" id="restDisplay">00:45</span>
+    <div class="row" style="gap:12px;align-items:center;">
+      <div>
+        <div id="restLabel" style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:800;">Rest</div>
+        <span class="rest-time num" id="restDisplay">01:00</span>
+      </div>
     </div>
-    <div class="row" style="gap:6px;">
-      <button class="btn btn-sm" data-rest-set="30" type="button">30s</button>
+    <div class="row" style="gap:6px;flex-wrap:wrap;">
       <button class="btn btn-sm" data-rest-set="45" type="button">45s</button>
       <button class="btn btn-sm" data-rest-set="60" type="button">60s</button>
+      <button class="btn btn-sm" data-rest-set="90" type="button">90s</button>
+      <button class="btn btn-sm" data-rest-set="120" type="button">2m</button>
+      <button class="btn btn-sm" id="btnRestSub15" type="button">−15s</button>
       <button class="btn btn-sm btn-amber" id="btnRestAdd15" type="button">+15s</button>
-      <button class="btn btn-sm btn-red" id="btnRestStop" type="button">Dismiss</button>
+      <button class="btn btn-sm btn-red" id="btnRestStop" type="button">Skip</button>
     </div>
   </div>
 
@@ -777,8 +781,8 @@
     <button class="dock-btn" data-tab="profile" type="button">Progress</button>
   </nav>
 
-  <script src="./offline_seed.js?v=16.0"></script>
-  <script src="./offline_api.js?v=16.0"></script>
-  <script src="./app.js?v=16.0"></script>
+  <script src="./offline_seed.js?v=16.1"></script>
+  <script src="./offline_api.js?v=16.1"></script>
+  <script src="./app.js?v=16.1"></script>
 </body>
 </html>
