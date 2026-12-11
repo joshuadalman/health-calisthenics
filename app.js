@@ -743,11 +743,11 @@
             ? `<button class="btn btn-lg" style="flex:1;min-width:160px;" type="button" onclick="window._clearDayOverride()">Restore Workout</button>`
             : `<button class="btn btn-lg" style="flex:1;min-width:160px;" type="button" onclick="window._startCircuit('tpl_joint_flush','${esc(chosenIso)}')">Optional 20m Mobility</button>`;
 
-      const completeBtn = (chosenDay?.type === "workout" && tpl) || (chosenDay?.type === "run" && runP)
-        ? (isDayDone
-            ? `<button class="btn btn-lg" type="button" onclick="window._unmarkDayComplete('${esc(chosenIso)}')" title="Undo completion for this day">Completed ✓ · Undo</button>`
-            : `<button class="btn btn-lg" type="button" onclick="window._quickMarkDayComplete(${chosenDay.day})" title="Mark ${esc(fullDayNames[chosenDay.day])} complete without running timer">Mark Complete ✓</button>`)
-        : "";
+      const completeBtn = isDayDone
+        ? `<button class="btn btn-lg" type="button" onclick="window._unmarkDayComplete('${esc(chosenIso)}')" title="Undo completion for this day">Completed ✓ · Undo</button>`
+        : (chosenDay?.type === "run" && runP
+            ? `<button class="btn btn-lg" type="button" onclick="window._quickMarkDayComplete(${chosenDay.day})">Mark Complete ✓</button>`
+            : "");
 
       const modifyBtn = `<button class="btn btn-lg" type="button" onclick="window._openModifyModal('sore')">Modify</button>`;
       const resetLink = chosenDay?._modified && chosenDay?.type !== "skipped"
@@ -803,7 +803,7 @@
               <span class="eyebrow">Last Completed Workout · ${esc(lastSess.session_date)}</span>
               <h3 class="card-title" style="font-size:1.12rem;margin-top:3px;">${esc(lastSess.template_name)}</h3>
             </div>
-            <span class="badge green num">${lastSess.total_reps} reps · ${fmtClock(lastSess.duration_sec)}</span>
+            <span class="badge green num">${lastSess.total_reps} reps logged</span>
           </div>
           <div style="font-size:0.86rem;color:var(--ink-secondary);line-height:1.5;">
             <strong style="color:var(--ink);">What it worked:</strong> ${esc(imp.muscles)}<br/>
@@ -1433,6 +1433,7 @@
 
     ACTIVE_WORKOUT = {
       id: t.id, name: t.name, env: t.gear || "zero", mode: t.mode || "density",
+      estMin: Number(t.est_min || 35),
       sessionDate: targetSessionDate || todayISO(),
       restSec: Number(t.rest_sec || defaultRest), restMode: savedRestMode,
       vestLbs: 0, rpe: "solid",
@@ -1456,10 +1457,6 @@
       }))
     };
 
-    ACTIVE_WORKOUT.clockTimer = setInterval(() => {
-      if (!ACTIVE_WORKOUT) return;
-      if ($("activeClockBadge")) $("activeClockBadge").textContent = fmtClock(Math.floor((Date.now() - ACTIVE_WORKOUT.startedAt) / 1000));
-    }, 1000);
     renderActiveWorkout();
     playTone(660, 120, 1);
   };
@@ -1490,7 +1487,7 @@
     const totalSets = rounds.reduce((s, r) => s + r.moves.length, 0);
     const doneSets = rounds.reduce((s, r) => s + r.moves.filter((m) => m.done || r.done).length, 0);
     $("activeProgBadge").textContent = `${doneSets} / ${totalSets} sets`;
-    $("activeClockBadge").textContent = fmtClock(Math.floor((Date.now() - ACTIVE_WORKOUT.startedAt) / 1000));
+    if ($("btnMarkAllDone")) $("btnMarkAllDone").style.display = allDone ? "none" : "inline-flex";
 
     const primerBox = $("jointPrimerBox");
     primerBox.style.display = ACTIVE_WORKOUT.primerOpen ? "block" : "none";
@@ -1616,12 +1613,22 @@
   window._togglePrimerStep = (pid, checked) => { if (ACTIVE_WORKOUT) ACTIVE_WORKOUT.primerDone[pid] = checked; };
   window._jumpRound = (idx) => { if (!ACTIVE_WORKOUT) return; ACTIVE_WORKOUT.viewIdx = idx; renderActiveWorkout(); };
   window._setRpe = (rpe) => { if (!ACTIVE_WORKOUT) return; ACTIVE_WORKOUT.rpe = rpe; renderActiveWorkout(); };
+  function syncMoveValForward(ri, exName, nextVal) {
+    for (let r = ri + 1; r < ACTIVE_WORKOUT.rounds.length; r++) {
+      if (ACTIVE_WORKOUT.rounds[r].done) continue;
+      ACTIVE_WORKOUT.rounds[r].moves.forEach((m) => {
+        if (m.exercise === exName && !m.done && !m.isDrop) m.actual = nextVal;
+      });
+    }
+  }
+
   window._stepMove = (ri, mi, delta) => {
     if (!ACTIVE_WORKOUT) return;
     const mv = ACTIVE_WORKOUT.rounds[ri]?.moves[mi];
     if (!mv) return;
     const minVal = (mv.timed || isTimedExercise(mv.exercise)) ? 5 : 0;
     mv.actual = Math.max(minVal, Number(mv.actual || 0) + delta);
+    syncMoveValForward(ri, mv.exercise, mv.actual);
     if (HOLD_KEY === `${ri}:${mi}`) {
       stopHoldTimer();
       HOLD_KEY = null;
@@ -1635,6 +1642,7 @@
     if (!mv) return;
     const nextVal = Math.max(0, Number(val || 0));
     mv.actual = nextVal;
+    syncMoveValForward(ri, mv.exercise, nextVal);
     const key = `${ri}:${mi}`;
     if (HOLD_KEY === key) {
       stopHoldTimer();
@@ -1649,6 +1657,22 @@
     }
     const disp = document.getElementById(`holdDisp-${ri}-${mi}`);
     if (disp) disp.textContent = fmtClock(nextVal);
+  };
+
+  window._markAllWorkoutDone = () => {
+    if (!ACTIVE_WORKOUT) return;
+    stopHoldTimer();
+    HOLD_KEY = null;
+    HOLD_LEFT = 0;
+    stopRestTimer();
+    ACTIVE_WORKOUT.rounds.forEach((r) => {
+      r.done = true;
+      (r.moves || []).forEach((m) => { m.done = true; });
+    });
+    ACTIVE_WORKOUT.viewIdx = Math.max(0, ACTIVE_WORKOUT.rounds.length - 1);
+    playTone(1046, 130, 2);
+    renderActiveWorkout();
+    showToast("All sets marked complete — tap Finish to save!");
   };
   window._setMoveWeight = (ri, mi, val) => {
     if (!ACTIVE_WORKOUT) return;
@@ -1879,10 +1903,9 @@
     $("debriefBody").innerHTML = `
       <div class="debrief-hero">
         <span class="eyebrow" style="color:var(--green);">SESSION LOGGED</span>
-        <div class="debrief-stat-grid">
-          <div class="debrief-stat"><div class="debrief-stat-lbl">Time</div><div class="debrief-stat-val">${fmtClock(summary.duration_sec)}</div></div>
-          <div class="debrief-stat"><div class="debrief-stat-lbl">Total Reps</div><div class="debrief-stat-val">${summary.total_reps}</div></div>
-          <div class="debrief-stat"><div class="debrief-stat-lbl">Density</div><div class="debrief-stat-val">${summary.reps_per_min}/m</div></div>
+        <div class="debrief-stat-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+          <div class="debrief-stat"><div class="debrief-stat-lbl">Total Volume</div><div class="debrief-stat-val">${summary.total_reps}</div></div>
+          <div class="debrief-stat"><div class="debrief-stat-lbl">Push / Pull</div><div class="debrief-stat-val">${summary.pushups || 0} / ${summary.pullups || 0}</div></div>
           <div class="debrief-stat"><div class="debrief-stat-lbl">Week Goal</div><div class="debrief-stat-val">${s.weekly_sessions_count || 0}/${s.weekly_goal || 4}</div></div>
         </div>
       </div>
@@ -2522,8 +2545,8 @@
     async function finishActiveSession() {
       if (!ACTIVE_WORKOUT) return;
       const done = ACTIVE_WORKOUT.rounds.filter((r) => r.done || (r.moves || []).some((m) => m.done));
-      if (!done.length) { showToast("Check off at least 1 exercise first!"); return; }
-      const durSec = Math.max(10, Math.round((Date.now() - ACTIVE_WORKOUT.startedAt) / 1000));
+      if (!done.length) { showToast("Check off at least 1 exercise or tap Mark All Done!"); return; }
+      const estSec = Math.max(60, Math.round(Number(ACTIVE_WORKOUT.estMin || 35) * 60 * (done.length / Math.max(1, ACTIVE_WORKOUT.rounds.length))));
       clearInterval(ACTIVE_WORKOUT.clockTimer);
       stopHoldTimer();
       HOLD_KEY = null;
@@ -2536,7 +2559,7 @@
       const res = await api("/api/sessions", "POST", {
         template_id: ACTIVE_WORKOUT.id, template_name: ACTIVE_WORKOUT.name,
         env: ACTIVE_WORKOUT.env, session_date: ACTIVE_WORKOUT.sessionDate || todayISO(),
-        duration_sec: durSec, vest_lbs: 0,
+        duration_sec: estSec, vest_lbs: 0,
         rpe: ACTIVE_WORKOUT.rpe || "solid", rounds: payloadRounds
       });
       STATE = res.state;
@@ -2546,6 +2569,7 @@
       showVerdict(res.summary);
     }
     window._finishActiveSession = finishActiveSession;
+    $("btnMarkAllDone")?.addEventListener("click", () => window._markAllWorkoutDone());
     $("btnFinishWorkout")?.addEventListener("click", finishActiveSession);
     $("btnCancelWorkout")?.addEventListener("click", () => {
       if (confirm("Exit workout without saving?")) {

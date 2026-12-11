@@ -66,10 +66,10 @@
             </div>
             <p class="card-sub" id="activeWorkoutTarget"></p>
           </div>
-          <div class="row" style="gap:8px;align-items:center;">
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
             <button class="btn btn-sm" id="btnTogglePrimer" type="button">3m Warm-Up</button>
-            <span class="num hud-clock" id="activeClockBadge">00:00</span>
             <span class="num hud-prog" id="activeProgBadge">0 / 10</span>
+            <button class="btn btn-sm" id="btnMarkAllDone" type="button" title="Check off all sets across every round">Mark All Done</button>
             <button class="btn btn-green btn-sm" id="btnFinishWorkout" type="button">Finish</button>
             <button class="btn btn-ghost btn-sm" id="btnCancelWorkout" type="button">Exit</button>
           </div>
@@ -466,7 +466,7 @@
             <h2 class="section-heading">My Gear &amp; Settings</h2>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge num" id="appVersionBadge">v16.10</span>
+            <span class="badge num" id="appVersionBadge">v16.11</span>
             <button class="btn btn-green btn-sm" id="btnCheckPwaUpdate" type="button">Check for Update</button>
             <button class="btn btn-sm" id="btnExportBackup" type="button">Export JSON Backup</button>
             <button class="btn btn-sm" id="btnImportBackup" type="button">Import Backup</button>
@@ -783,6 +783,6 @@
 
   <script src="./offline_seed.js?v=16.3"></script>
   <script src="./offline_api.js?v=16.3"></script>
-  <script src="./app.js?v=16.9"></script>
+  <script src="./app.js?v=16.11"></script>
 </body>
 </html>
