@@ -3423,12 +3423,12 @@ html[data-theme="light"] .workout-round-section.is-complete .workout-round-title
 }
 
 html[data-theme="light"] .focus-move-row {
-  background: #cdd6c0;
-  border-color: rgba(58, 76, 44, 0.28);
+  background: #f5f1e6;
+  border-color: rgba(44, 54, 34, 0.22);
 }
 
 html[data-theme="light"] .focus-move-row.is-done {
-  background: #b9dfb9;
+  background: #dcf2dc;
   border-color: #15803d;
 }
 
@@ -3447,8 +3447,8 @@ html[data-theme="light"] .debrief-hero {
 }
 
 html[data-theme="light"] .rep-input {
-  background: #e4e9dc;
-  border-color: rgba(58, 76, 44, 0.34);
+  background: #fdfbf6;
+  border-color: rgba(44, 54, 34, 0.26);
   color: var(--ink);
 }
 

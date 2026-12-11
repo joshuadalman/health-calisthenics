@@ -1449,9 +1449,7 @@
     const wave = WAVE_META[ACTIVE_WORKOUT.week || 1];
 
     $("activeWorkoutTitle").textContent = ACTIVE_WORKOUT.name;
-    const restModeLbl = ACTIVE_WORKOUT.restMode === "set" ? `REST: ${ACTIVE_WORKOUT.restSec}S / SET`
-      : (ACTIVE_WORKOUT.restMode === "round" ? `REST: ${ACTIVE_WORKOUT.restSec}S / ROUND` : "SELF-PACED");
-    $("activeModeBadge").textContent = `${wave.label} · ${restModeLbl}`;
+    $("activeModeBadge").textContent = wave.label;
     $("activeWorkoutTarget").textContent = "Tap the circle next to each exercise when finished — timed holds include a built-in countdown.";
     const totalSets = rounds.reduce((s, r) => s + r.moves.length, 0);
     const doneSets = rounds.reduce((s, r) => s + r.moves.filter((m) => m.done || r.done).length, 0);
@@ -1562,19 +1560,6 @@
 
     $("activeCurrentRound").innerHTML = `
       <div class="focus-stage">
-        <div class="rest-mode-bar">
-          <div class="row" style="gap:8px;align-items:center;">
-            <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">Auto Rest</span>
-            <div class="rest-mode-pills" role="group" aria-label="Auto Rest Timer Mode">
-              <button type="button" class="rest-mode-pill ${ACTIVE_WORKOUT.restMode === "set" ? "active" : ""}" onclick="window._setRestMode('set')">Every Set</button>
-              <button type="button" class="rest-mode-pill ${ACTIVE_WORKOUT.restMode === "round" ? "active" : ""}" onclick="window._setRestMode('round')">End of Round</button>
-              <button type="button" class="rest-mode-pill ${ACTIVE_WORKOUT.restMode === "off" ? "active" : ""}" onclick="window._setRestMode('off')">Off</button>
-            </div>
-          </div>
-          <div class="row" style="gap:6px;">
-            <button class="btn btn-sm btn-ghost" type="button" onclick="window._startRestTimer(${ACTIVE_WORKOUT.restSec}, 'Manual Rest')">⏱ ${ACTIVE_WORKOUT.restSec}s Rest</button>
-          </div>
-        </div>
         <div class="stack" style="gap:14px;">${roundsHtml}</div>
         <div class="bonus-drawer-wrap">
           <button type="button" class="btn btn-sm bonus-toggle-btn" onclick="window._toggleBonusDrawer()">
@@ -2114,19 +2099,7 @@
       if (allMovesDone) {
         round.done = true;
         const nextRoundIdx = ACTIVE_WORKOUT.rounds.findIndex((r) => !r.done);
-        if (nextRoundIdx >= 0) {
-          ACTIVE_WORKOUT.viewIdx = nextRoundIdx;
-          if (ACTIVE_WORKOUT.restMode === "set" || ACTIVE_WORKOUT.restMode === "round") {
-            const nextRound = ACTIVE_WORKOUT.rounds[nextRoundIdx];
-            startRestTimer(ACTIVE_WORKOUT.restSec, `Rest · Next: ${nextRound.label}`);
-          }
-        } else {
-          stopRestTimer();
-        }
-      } else if (ACTIVE_WORKOUT.restMode === "set") {
-        const nextMove = round.moves.find((x, idx) => idx > mi && !x.done) || round.moves.find((x) => !x.done);
-        const lbl = nextMove ? `Rest · Next: ${nextMove.exercise}` : "Rest";
-        startRestTimer(ACTIVE_WORKOUT.restSec, lbl);
+        if (nextRoundIdx >= 0) ACTIVE_WORKOUT.viewIdx = nextRoundIdx;
       }
     } else {
       round.done = false;
@@ -2143,12 +2116,6 @@
     const nextIdx = ACTIVE_WORKOUT.rounds.findIndex((r) => !r.done);
     if (nextIdx >= 0) ACTIVE_WORKOUT.viewIdx = nextIdx;
     playTone(880, 110, 1);
-    if ((ACTIVE_WORKOUT.restMode === "set" || ACTIVE_WORKOUT.restMode === "round") && nextIdx >= 0) {
-      const nextRound = ACTIVE_WORKOUT.rounds[nextIdx];
-      startRestTimer(ACTIVE_WORKOUT.restSec, `Rest · Next: ${nextRound.label}`);
-    } else if (nextIdx < 0) {
-      stopRestTimer();
-    }
     renderActiveWorkout();
   };
 
