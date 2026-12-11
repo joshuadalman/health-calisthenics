@@ -1746,7 +1746,6 @@
         ${weekWarn}
         <div class="row-between" style="margin-bottom:8px;">
           <span class="eyebrow">Auto-Matched to ${esc(focusLabel)}</span>
-          <span style="font-size:0.74rem;color:var(--muted);">Add 1 or more · Exercise editable</span>
         </div>
         ${stackTip}
         <div class="bonus-option-grid">
@@ -2719,7 +2718,7 @@
       const fmtUnit = (m) => m.timed ? `${m.target} sec` : `${m.target} ${m.target === 1 ? "rep" : "reps"}`;
       const finHtml = d.finishers.length ? `
         <div class="fin-box">
-          <div class="fin-title">Optional Bonus Finishers (Do after main rounds if you still have gas in the tank)</div>
+          <div class="fin-title">Optional Bonus Finishers</div>
           ${d.finishers.map((f) => `
             <div class="fin-item">
               <div><strong>${esc(f.label)}</strong></div>

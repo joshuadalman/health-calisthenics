@@ -1,14 +1,14 @@
 /* Health & Calisthenics — Network-First Offline Service Worker
  * Pulls fresh updates automatically whenever online, and serves cached app shell in Airplane Mode.
  */
-const CACHE_NAME = "hc-pwa-v19.1";
+const CACHE_NAME = "hc-pwa-v19.2";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=19.0",
   "./offline_seed.js?v=16.3",
   "./offline_api.js?v=16.3",
-  "./app.js?v=19.1",
+  "./app.js?v=19.2",
   "./manifest.json",
   "./dp-fist-bolt.png",
   "./apple-touch-icon.png"
