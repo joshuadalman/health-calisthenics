@@ -3422,9 +3422,33 @@ html[data-theme="light"] .workout-round-section.is-complete .workout-round-title
   border-color: var(--crimson-bright);
 }
 
+html[data-theme="light"] .focus-move-row {
+  background: #cdd6c0;
+  border-color: rgba(58, 76, 44, 0.28);
+}
+
+html[data-theme="light"] .focus-move-row.is-done {
+  background: #b9dfb9;
+  border-color: #15803d;
+}
+
+html[data-theme="light"] .rest-mode-bar,
+html[data-theme="light"] .rec-tile,
+html[data-theme="light"] .debrief-stat,
+html[data-theme="light"] .swap-opt-btn,
+html[data-theme="light"] .sched-row {
+  background: #d7cfb9;
+  border-color: rgba(44, 54, 34, 0.22);
+}
+
+html[data-theme="light"] .debrief-hero {
+  background: linear-gradient(155deg, #e5dfd1, #d5ccb8);
+  border-color: rgba(44, 54, 34, 0.26);
+}
+
 html[data-theme="light"] .rep-input {
-  background: #e9e3d5;
-  border-color: rgba(44, 54, 34, 0.28);
+  background: #e4e9dc;
+  border-color: rgba(58, 76, 44, 0.34);
   color: var(--ink);
 }
 
