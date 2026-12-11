@@ -1535,15 +1535,25 @@
               const holdSecs = (HOLD_KEY === hKey && HOLD_LEFT > 0) ? HOLD_LEFT : Math.max(5, Number(m.actual || 30));
               return `
               <div class="focus-move-row ${m.isDrop ? "is-drop-set" : ""} ${isDone ? "is-done" : ""}">
-                <button type="button" class="move-bullet ${isDone ? "done" : ""}" aria-label="${isDone ? "Mark incomplete" : "Mark set complete"}" onclick="window._toggleMoveDone(${ri},${mi})">${isDone ? "✓" : ""}</button>
-                <div style="flex:1;min-width:165px;">
-                  <div class="row" style="gap:7px;align-items:center;flex-wrap:wrap;">
-                    <div class="focus-move-name">${esc(m.exercise)}</div>
-                    <button type="button" class="btn-demo-mini" onclick="window._openDemoByName('${esc(m.exercise)}')">Cues</button>
-                    <button type="button" class="btn-demo-mini" onclick="window._openSwapModal(${ri},${mi})">Swap</button>
-                    ${showWt && !m.isDrop ? `<button type="button" class="btn-demo-mini" onclick="window._addDropSet(${ri},${mi})">+ Drop</button>` : ""}
+                <div class="focus-move-main">
+                  <button type="button" class="move-bullet ${isDone ? "done" : ""}" aria-label="${isDone ? "Mark incomplete" : "Mark set complete"}" onclick="window._toggleMoveDone(${ri},${mi})">${isDone ? "✓" : ""}</button>
+                  <div class="focus-move-info">
+                    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+                      <div class="focus-move-name">${esc(m.exercise)}</div>
+                      ${showWt && !m.isDrop ? `<button type="button" class="btn-demo-mini" onclick="window._addDropSet(${ri},${mi})">+ Drop</button>` : ""}
+                    </div>
+                    ${showWt ? `
+                      <div class="row" style="gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
+                        <label class="hud-load-box" style="padding:3px 7px;">
+                          <span>Wt</span>
+                          <input type="number" min="0" max="500" step="2.5" value="${Number(m.weight_lbs || 0)}" onchange="window._setMoveWeight(${ri},${mi},this.value)" />
+                          <span>lb</span>
+                        </label>
+                        ${wts.map((w) => `<button type="button" class="weight-chip ${Number(m.weight_lbs) === w ? "active" : ""}" onclick="window._setMoveWeight(${ri},${mi},${w})">${w}lb</button>`).join("")}
+                      </div>` : ""}
                   </div>
-                  <div class="focus-move-cue">${esc(getCueForMove(m.exercise))}</div>
+                </div>
+                <div class="focus-move-controls" onclick="event.stopPropagation()">
                   ${timed ? `
                     <div class="hold-timer-wrap">
                       <button type="button" class="hold-timer-btn ${isHolding ? "running" : ""}" id="holdBtn-${ri}-${mi}" onclick="window._toggleHoldTimer(${ri},${mi})">
@@ -1552,21 +1562,12 @@
                       </button>
                       <button type="button" class="hold-reset-btn" title="Reset hold timer" onclick="window._resetHoldTimer(${ri},${mi})">↺</button>
                     </div>` : ""}
-                  ${showWt ? `
-                    <div class="row" style="gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
-                      <label class="hud-load-box" style="padding:3px 7px;">
-                        <span>Wt</span>
-                        <input type="number" min="0" max="500" step="2.5" value="${Number(m.weight_lbs || 0)}" onchange="window._setMoveWeight(${ri},${mi},this.value)" />
-                        <span>lb</span>
-                      </label>
-                      ${wts.map((w) => `<button type="button" class="weight-chip ${Number(m.weight_lbs) === w ? "active" : ""}" onclick="window._setMoveWeight(${ri},${mi},${w})">${w}lb</button>`).join("")}
-                    </div>` : ""}
-                </div>
-                <div class="focus-stepper" onclick="event.stopPropagation()">
-                  <button type="button" class="rep-chip" onclick="window._stepMove(${ri},${mi},${timed ? -5 : -1})">−</button>
-                  <input type="number" class="rep-input" id="repInput-${ri}-${mi}" min="0" max="600" value="${m.actual}" oninput="window._setMoveVal(${ri},${mi},this.value)" onchange="window._setMoveVal(${ri},${mi},this.value)" />
-                  <button type="button" class="rep-chip" onclick="window._stepMove(${ri},${mi},${timed ? 5 : 1})">+</button>
-                  ${timed ? `<span class="unit-tag">sec</span>` : ""}
+                  <div class="focus-stepper">
+                    <button type="button" class="rep-chip" aria-label="Decrease" onclick="window._stepMove(${ri},${mi},${timed ? -5 : -1})">−</button>
+                    <input type="number" class="rep-input num" id="repInput-${ri}-${mi}" min="0" max="600" value="${m.actual}" oninput="window._setMoveVal(${ri},${mi},this.value)" onchange="window._setMoveVal(${ri},${mi},this.value)" />
+                    <button type="button" class="rep-chip" aria-label="Increase" onclick="window._stepMove(${ri},${mi},${timed ? 5 : 1})">+</button>
+                    <span class="unit-tag">${timed ? "sec" : "reps"}</span>
+                  </div>
                 </div>
               </div>`;
             }).join("")}
