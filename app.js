@@ -1482,20 +1482,19 @@
       const rdTotal = (rd.moves || []).length;
       const rdDoneCnt = (rd.moves || []).filter((m) => m.done || rd.done).length;
       const rdComplete = rd.done || (rdTotal > 0 && rdDoneCnt === rdTotal);
-      const isCollapsed = Boolean(rd.isBonus && rd.collapsed);
+      const isCollapsed = Boolean(rd.collapsed);
       const bonusOpts = rd.isBonus ? getBonusExerciseOptions(rd.bonusType) : [];
       return `
-        <section class="workout-round-section ${rd.isBonus ? "is-bonus" : ""} ${rdComplete ? "is-complete" : ""}" id="roundSec-${ri}">
-          <div class="workout-round-head">
+        <section class="workout-round-section ${rd.isBonus ? "is-bonus" : ""} ${rdComplete ? "is-complete" : ""} ${isCollapsed ? "is-collapsed" : ""}" id="roundSec-${ri}">
+          <div class="workout-round-head is-clickable" role="button" tabindex="0" aria-expanded="${!isCollapsed}" onclick="window._toggleRoundCollapse(${ri})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window._toggleRoundCollapse(${ri});}">
             <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
-              ${rd.isBonus
-                ? `<button type="button" class="bonus-collapse-btn" onclick="window._toggleBonusRound(${ri})" aria-expanded="${!isCollapsed}">${isCollapsed ? "▸" : "▾"} ${esc(rd.label)}</button>`
-                : `<h3 class="workout-round-title">${esc(rd.label)}</h3>`}
+              <span class="round-chevron" aria-hidden="true">${isCollapsed ? "▸" : "▾"}</span>
+              <h3 class="workout-round-title">${esc(rd.label)}</h3>
               ${rd.isBonus ? `<span class="badge">BONUS SET</span>` : ""}
               ${rd.isAmrap ? `<span class="badge">MAX EFFORT ★</span>` : ""}
             </div>
             <div class="row" style="gap:6px;align-items:center;">
-              ${rd.isBonus ? `<button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:0.72rem;" onclick="window._removeBonusRound(${ri})">Remove</button>` : ""}
+              ${rd.isBonus ? `<button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:0.72rem;" onclick="event.stopPropagation(); window._removeBonusRound(${ri})">Remove</button>` : ""}
               <span class="badge num ${rdComplete ? "green" : ""}">${rdComplete ? "COMPLETE ✓" : `${rdDoneCnt} / ${rdTotal}`}</span>
             </div>
           </div>
@@ -1794,13 +1793,14 @@
     renderActiveWorkout();
   };
 
-  window._toggleBonusRound = (ri) => {
+  window._toggleRoundCollapse = (ri) => {
     if (!ACTIVE_WORKOUT) return;
     const rd = ACTIVE_WORKOUT.rounds[ri];
-    if (!rd || !rd.isBonus) return;
+    if (!rd) return;
     rd.collapsed = !rd.collapsed;
     renderActiveWorkout();
   };
+  window._toggleBonusRound = window._toggleRoundCollapse;
 
   window._changeBonusExercise = (ri, optKey) => {
     if (!ACTIVE_WORKOUT) return;
@@ -1825,6 +1825,7 @@
     if (!ACTIVE_WORKOUT) return;
     const rd = buildBonusFinisherRound(type, ACTIVE_WORKOUT);
     ACTIVE_WORKOUT.rounds.push(rd);
+    ACTIVE_WORKOUT.bonusOpen = false;
     playTone(784, 110, 1);
     renderActiveWorkout();
     showToast(`Added ${rd.label}!`);

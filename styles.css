@@ -3437,6 +3437,23 @@ html[data-theme="light"] .rep-input {
   border-color: rgba(34, 197, 94, 0.6);
   border-left-color: #22c55e;
 }
+.workout-round-head.is-clickable {
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.workout-round-section.is-collapsed .workout-round-head {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.round-chevron {
+  font-size: 0.95rem;
+  color: var(--muted);
+  width: 14px;
+  display: inline-block;
+  text-align: center;
+}
 .bonus-round-note {
   font-size: 0.8rem;
   color: var(--muted);
