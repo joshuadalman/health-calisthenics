@@ -83,11 +83,11 @@
         <div class="today-top-controls">
           <select id="programTrackSelect" class="track-select today-plan-select" aria-label="Select 4-Week Plan"></select>
           <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap;">
-            <select id="cycleWeekSelect" class="track-select today-week-select" aria-label="4-Week RIR Wave">
-              <option value="1">W1 · RIR 3</option>
-              <option value="2">W2 · RIR 2</option>
-              <option value="3">W3 · RIR 1</option>
-              <option value="4">W4 · Deload</option>
+            <select id="cycleWeekSelect" class="track-select today-week-select" aria-label="4-Week Cycle">
+              <option value="1">Week 1</option>
+              <option value="2">Week 2</option>
+              <option value="3">Week 3</option>
+              <option value="4">Week 4 · Light</option>
             </select>
             <span class="badge num" id="weeklyGoalBadge">0 / 4</span>
           </div>
@@ -99,9 +99,6 @@
 
       <!-- Separate Daily 100 Push-Up Challenge (Auto-credits workout push-ups · zero plan interference) -->
       <section class="card daily-100-card" id="dailyChallengeCard"></section>
-
-      <!-- Last Completed Workout Breakdown ("What It Did For Me") -->
-      <section class="card stack" id="lastWorkoutImpactCard" style="display:none;gap:10px;"></section>
     </section>
 
     <!-- ==================== TAB 2: 4-WEEK PLAN BUILDER & WORKOUTS ==================== -->
@@ -464,7 +461,7 @@
             <h2 class="section-heading">My Gear &amp; Settings</h2>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge num" id="appVersionBadge">v17.7</span>
+            <span class="badge num" id="appVersionBadge">v17.8</span>
             <button class="btn btn-green btn-sm" id="btnCheckPwaUpdate" type="button">Check for Update</button>
             <button class="btn btn-sm" id="btnExportBackup" type="button">Export JSON Backup</button>
             <button class="btn btn-sm" id="btnImportBackup" type="button">Import Backup</button>
@@ -781,6 +778,6 @@
 
   <script src="./offline_seed.js?v=16.3"></script>
   <script src="./offline_api.js?v=16.3"></script>
-  <script src="./app.js?v=17.7"></script>
+  <script src="./app.js?v=17.8"></script>
 </body>
 </html>

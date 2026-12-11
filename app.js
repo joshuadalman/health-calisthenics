@@ -92,10 +92,10 @@
   ];
 
   const WAVE_META = {
-    1: { pct: 0.65, label: "WEEK 1 · RIR 3 BASE", desc: "Leave ~3 clean reps in the tank — groove strict form and zero joint strain." },
-    2: { pct: 0.75, label: "WEEK 2 · RIR 2 BUILD", desc: "Sweet spot for strength & hypertrophy — stop ~2 reps before form breaks." },
-    3: { pct: 0.85, label: "WEEK 3 · RIR 1 PEAK", desc: "Hardest week — crisp high-effort sets (~1 rep in reserve) before deload." },
-    4: { pct: 0.55, label: "WEEK 4 · DELOAD", desc: "Light recovery week — let tendons, shoulders, and lower back rebound stronger." }
+    1: { pct: 0.65, label: "WEEK 1 · BASE", desc: "Groove strict form and build steady momentum." },
+    2: { pct: 0.75, label: "WEEK 2 · BUILD", desc: "Sweet spot for strength & muscle — crisp controlled reps." },
+    3: { pct: 0.85, label: "WEEK 3 · PEAK", desc: "Hardest week — push high-effort sets before recovery week." },
+    4: { pct: 0.55, label: "WEEK 4 · LIGHT", desc: "Light recovery week — let joints, shoulders, and lower back rebound stronger." }
   };
 
   let RUN_STATE = {
@@ -790,30 +790,6 @@
       $("missionTrackSummary").textContent = track.summary || "";
     }
 
-    // Last Completed Workout Impact Card ("What It Did For Me")
-    const impactCard = $("lastWorkoutImpactCard");
-    const lastSess = (STATE.sessions || [])[0];
-    if (impactCard) {
-      if (lastSess) {
-        const imp = describeSessionImpact(lastSess);
-        impactCard.style.display = "flex";
-        impactCard.innerHTML = `
-          <div class="row-between">
-            <div>
-              <span class="eyebrow">Last Completed Workout · ${esc(lastSess.session_date)}</span>
-              <h3 class="card-title" style="font-size:1.12rem;margin-top:3px;">${esc(lastSess.template_name)}</h3>
-            </div>
-            <span class="badge green num">${lastSess.total_reps} reps logged</span>
-          </div>
-          <div style="font-size:0.86rem;color:var(--ink-secondary);line-height:1.5;">
-            <strong style="color:var(--ink);">What it worked:</strong> ${esc(imp.muscles)}<br/>
-            <strong style="color:var(--ink);">Training effect:</strong> ${esc(imp.benefit)}
-          </div>`;
-      } else {
-        impactCard.style.display = "none";
-      }
-    }
-
     renderActiveWorkout();
   }
 
@@ -938,13 +914,6 @@
         <div class="row" style="gap:6px;align-items:center;">
           ${dc.best_single_set > 0 ? `<span style="font-size:0.74rem;color:var(--muted);font-weight:700;">Best: ${dc.best_single_set}</span>` : ""}
           ${dc.can_undo ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDaily100('pushups')">Undo</button>` : ""}
-        </div>
-      </div>
-      <div class="daily-100-band-row">
-        <span>Pull-Aparts: <strong class="num" style="color:var(--ink);">${dc.today_band_pulls || 0} / 50</strong></span>
-        <div class="row" style="gap:6px;">
-          <button class="btn btn-ghost btn-sm" type="button" onclick="window._logDaily100(25,'band_pulls')">+25</button>
-          ${dc.can_undo_band ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDaily100('band_pulls')">Undo</button>` : ""}
         </div>
       </div>`;
   }
