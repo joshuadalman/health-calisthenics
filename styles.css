@@ -3440,8 +3440,50 @@ html[data-theme="light"] .rep-input {
 .bonus-round-note {
   font-size: 0.8rem;
   color: var(--muted);
-  margin: -4px 0 10px;
+  margin: -2px 0 10px;
   line-height: 1.4;
+}
+.bonus-collapse-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: var(--display);
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.workout-round-section.is-complete .bonus-collapse-btn {
+  color: #4ade80;
+}
+html[data-theme="light"] .workout-round-section.is-complete .bonus-collapse-btn {
+  color: #15803d;
+}
+.bonus-ex-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.bonus-ex-picker-row label {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.bonus-ex-select {
+  flex: 1;
+  min-width: 190px;
+  padding: 7px 10px;
+  font-size: 0.84rem;
 }
 .bonus-drawer-wrap {
   margin-top: 14px;
