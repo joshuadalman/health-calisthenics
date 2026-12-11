@@ -1453,9 +1453,9 @@
                     ${wts.map((w) => `<button type="button" class="weight-chip ${Number(m.weight_lbs) === w ? "active" : ""}" onclick="window._setMoveWeight(${curIdx},${mi},${w})">${w}lb</button>`).join("")}
                   </div>` : ""}
               </div>
-              <div class="focus-stepper">
+              <div class="focus-stepper" onclick="event.stopPropagation()">
                 <button type="button" class="rep-chip" onclick="window._stepMove(${curIdx},${mi},${timed ? -5 : -1})">−</button>
-                <input type="number" class="rep-input" min="0" max="600" value="${m.actual}" onchange="window._setMoveVal(${curIdx},${mi},this.value)" />
+                <input type="number" class="rep-input" min="0" max="600" value="${m.actual}" oninput="window._setMoveVal(${curIdx},${mi},this.value)" onchange="window._setMoveVal(${curIdx},${mi},this.value)" />
                 <button type="button" class="rep-chip" onclick="window._stepMove(${curIdx},${mi},${timed ? 5 : 1})">+</button>
                 ${timed ? `<span class="unit-tag">sec</span>` : ""}
               </div>
@@ -1489,12 +1489,37 @@
   window._setRpe = (rpe) => { if (!ACTIVE_WORKOUT) return; ACTIVE_WORKOUT.rpe = rpe; renderActiveWorkout(); };
   window._stepMove = (ri, mi, delta) => {
     if (!ACTIVE_WORKOUT) return;
-    ACTIVE_WORKOUT.rounds[ri].moves[mi].actual = Math.max(0, Number(ACTIVE_WORKOUT.rounds[ri].moves[mi].actual || 0) + delta);
+    const mv = ACTIVE_WORKOUT.rounds[ri]?.moves[mi];
+    if (!mv) return;
+    const minVal = (mv.timed || isTimedExercise(mv.exercise)) ? 5 : 0;
+    mv.actual = Math.max(minVal, Number(mv.actual || 0) + delta);
+    if (HOLD_KEY === `${ri}:${mi}`) {
+      stopHoldTimer();
+      HOLD_KEY = null;
+      HOLD_LEFT = 0;
+    }
     renderActiveWorkout();
   };
   window._setMoveVal = (ri, mi, val) => {
     if (!ACTIVE_WORKOUT) return;
-    ACTIVE_WORKOUT.rounds[ri].moves[mi].actual = Math.max(0, Number(val || 0));
+    const mv = ACTIVE_WORKOUT.rounds[ri]?.moves[mi];
+    if (!mv) return;
+    const nextVal = Math.max(0, Number(val || 0));
+    mv.actual = nextVal;
+    const key = `${ri}:${mi}`;
+    if (HOLD_KEY === key) {
+      stopHoldTimer();
+      HOLD_KEY = null;
+      HOLD_LEFT = 0;
+      const btn = document.getElementById(`holdBtn-${ri}-${mi}`);
+      if (btn) {
+        btn.classList.remove("running");
+        const iconSpan = btn.querySelector("span:first-child");
+        if (iconSpan) iconSpan.textContent = "▶";
+      }
+    }
+    const disp = document.getElementById(`holdDisp-${ri}-${mi}`);
+    if (disp) disp.textContent = fmtClock(nextVal);
   };
   window._setMoveWeight = (ri, mi, val) => {
     if (!ACTIVE_WORKOUT) return;
@@ -2402,8 +2427,8 @@
     });
     document.addEventListener("keydown", (e) => {
       if (!ACTIVE_WORKOUT || document.querySelector(".modal-backdrop.open")) return;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-      if (e.code === "Space" || e.code === "Enter") {
+      if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(document.activeElement?.tagName)) return;
+      if (e.code === "Space") {
         e.preventDefault();
         const cur = ACTIVE_WORKOUT.rounds[ACTIVE_WORKOUT.viewIdx];
         if (ACTIVE_WORKOUT.rounds.every((r) => r.done)) finishActiveSession();
