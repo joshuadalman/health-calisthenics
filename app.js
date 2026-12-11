@@ -1406,7 +1406,7 @@
       sessionDate: targetSessionDate || todayISO(),
       restSec: Number(t.rest_sec || defaultRest), restMode: savedRestMode,
       vestLbs: 0, rpe: "solid",
-      viewIdx: 0, primerOpen: false, primerDone: {}, startedAt: Date.now(), clockTimer: null,
+      viewIdx: 0, primerOpen: false, bonusOpen: false, primerDone: {}, startedAt: Date.now(), clockTimer: null,
       week,
       rounds: (t.rounds || []).map((r, idx) => ({
         round_num: r.round_num || (idx + 1),
@@ -1473,25 +1473,29 @@
 
     if ($("activeRoundStrip")) $("activeRoundStrip").style.display = "none";
 
-    const rpeOpts = [
-      { id: "easy", label: "Too Easy", sub: "Ready to bump reps" },
-      { id: "solid", label: "Solid Work", sub: "Right in the pocket" },
-      { id: "hard", label: "All-Out Grind", sub: "Keep volume here" }
-    ];
+    const focusKey = detectWorkoutFocus(ACTIVE_WORKOUT);
+    const bonusRounds = rounds.filter((r) => r.isBonus);
+    const activeBonusType = bonusRounds.length ? bonusRounds[0].bonusType : null;
+    const jokerCount = bonusRounds.filter((r) => r.bonusType === "joker").length;
 
     const roundsHtml = rounds.map((rd, ri) => {
       const rdTotal = (rd.moves || []).length;
       const rdDoneCnt = (rd.moves || []).filter((m) => m.done || rd.done).length;
       const rdComplete = rd.done || (rdTotal > 0 && rdDoneCnt === rdTotal);
       return `
-        <section class="workout-round-section ${rdComplete ? "is-complete" : ""}" id="roundSec-${ri}">
+        <section class="workout-round-section ${rd.isBonus ? "is-bonus" : ""} ${rdComplete ? "is-complete" : ""}" id="roundSec-${ri}">
           <div class="workout-round-head">
-            <div class="row" style="gap:8px;align-items:center;">
+            <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
               <h3 class="workout-round-title">${esc(rd.label)}</h3>
-              ${rd.isAmrap ? `<span class="badge">AMRAP ★</span>` : ""}
+              ${rd.isBonus ? `<span class="badge">5/3/1 BONUS</span>` : ""}
+              ${rd.isAmrap ? `<span class="badge">PR + SET ★</span>` : ""}
             </div>
-            <span class="badge num ${rdComplete ? "green" : ""}">${rdComplete ? "COMPLETE ✓" : `${rdDoneCnt} / ${rdTotal}`}</span>
+            <div class="row" style="gap:6px;align-items:center;">
+              ${rd.isBonus ? `<button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:0.72rem;" onclick="window._removeBonusRound(${ri})">Remove</button>` : ""}
+              <span class="badge num ${rdComplete ? "green" : ""}">${rdComplete ? "COMPLETE ✓" : `${rdDoneCnt} / ${rdTotal}`}</span>
+            </div>
           </div>
+          ${rd.bonusNote ? `<div class="bonus-round-note">${esc(rd.bonusNote)}</div>` : ""}
           <div class="stack" style="gap:8px;">
             ${(rd.moves || []).map((m, mi) => {
               const gk = inferMoveGearKey(m.exercise, ACTIVE_WORKOUT.env);
@@ -1560,21 +1564,343 @@
           </div>
         </div>
         <div class="stack" style="gap:14px;">${roundsHtml}</div>
-        <div class="focus-actions" style="margin-top:18px;">
-          <div class="stack" style="width:100%;gap:10px;">
-            <div class="eyebrow">${allDone ? "All rounds complete — how did that session feel?" : "Session Effort (when ready to finish)"}</div>
-            <div class="rpe-bar">
-              ${rpeOpts.map((o) => `
-                <button type="button" class="rpe-btn ${ACTIVE_WORKOUT.rpe === o.id ? "active" : ""}" onclick="window._setRpe('${o.id}')">
-                  <strong>${o.label}</strong>
-                  <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${o.sub}</div>
-                </button>`).join("")}
-            </div>
-            <button type="button" class="btn btn-green btn-lg" style="width:100%;" onclick="window._finishActiveSession()">Finish &amp; Log Workout →</button>
-          </div>
+        <div class="bonus-drawer-wrap">
+          <button type="button" class="btn btn-sm bonus-toggle-btn" onclick="window._toggleBonusDrawer()">
+            <span>${ACTIVE_WORKOUT.bonusOpen ? "▾ Hide 5/3/1 Bonus Sets" : "+ Add 5/3/1 Bonus Set (Optional)"}</span>
+            ${activeBonusType ? `<span class="badge">${activeBonusType === "joker" ? `${jokerCount} Joker` : activeBonusType.toUpperCase()}</span>` : ""}
+          </button>
+          ${ACTIVE_WORKOUT.bonusOpen ? renderBonusPickerHtml(focusKey, activeBonusType, jokerCount, ACTIVE_WORKOUT.week) : ""}
+        </div>
+        <div class="focus-actions" style="margin-top:16px;">
+          <button type="button" class="btn btn-green btn-lg" style="width:100%;" onclick="window._finishActiveSession()">Finish &amp; Log Workout →</button>
         </div>
       </div>`;
   }
+
+  function detectWorkoutFocus(wk) {
+    const name = String(wk?.name || "").toLowerCase();
+    if (name.includes("pull") || name.includes("back")) return "pull";
+    if (name.includes("push") || name.includes("chest")) return "push";
+    if (name.includes("leg") || name.includes("lower")) return "legs";
+    if (name.includes("core") || name.includes("plank") || name.includes("ab")) return "core";
+    const cats = { push: 0, pull: 0, legs: 0, core: 0 };
+    (wk?.rounds || []).filter((r) => !r.isBonus).forEach((r) => {
+      (r.moves || []).forEach((m) => {
+        const c = String(m.category || "").toLowerCase();
+        if (cats[c] !== undefined) cats[c] += 1;
+      });
+    });
+    const top = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
+    return (top && top[1] > 0) ? top[0] : "push";
+  }
+
+  function renderBonusPickerHtml(focus, activeType, jokerCount, week) {
+    const hasNonJoker = Boolean(activeType && activeType !== "joker");
+    const lockedByJoker = activeType === "joker";
+    const jokerMaxed = jokerCount >= 2;
+    const focusLabel = { pull: "Pull / Back", push: "Push / Chest", legs: "Legs / Lower", core: "Core / Bracing" }[focus] || "Full Body";
+    const weekWarn = Number(week || 1) === 4
+      ? `<div class="guardrail-banner warn" style="margin:0 0 10px;"><span><strong>Week 4 · Light:</strong> Recovery weeks work best without bonus finishers — only add if feeling 100% fresh.</span></div>`
+      : "";
+    const lockNote = hasNonJoker
+      ? `<div class="bonus-lock-note">5/3/1 rule: stick to one finisher per workout. Tap <strong>Remove</strong> on the bonus section above if you want to switch.</div>`
+      : (lockedByJoker ? `<div class="bonus-lock-note">Joker active — you can add up to 2 Joker Sets when feeling strong, but don't mix with Boring/Burnout on the same day.</div>` : "");
+
+    return `
+      <div class="bonus-picker-panel">
+        ${weekWarn}
+        <div class="row-between" style="margin-bottom:8px;">
+          <span class="eyebrow">Matched to ${esc(focusLabel)}</span>
+          <span style="font-size:0.74rem;color:var(--muted);">Pick 1 · Science-scaled</span>
+        </div>
+        ${lockNote}
+        <div class="bonus-option-grid">
+          <button type="button" class="bonus-opt-card" ${hasNonJoker || jokerMaxed ? "disabled" : ""} onclick="window._add531Bonus('joker')">
+            <div class="row-between">
+              <strong>Joker Set${jokerCount === 1 ? " #2" : ""}</strong>
+              <span class="badge">Strength</span>
+            </div>
+            <p>1 harder variation × 3–5 strict reps. Use only when you crushed your main rounds and feel fresh.</p>
+          </button>
+          <button type="button" class="bonus-opt-card" ${hasNonJoker || lockedByJoker ? "disabled" : ""} onclick="window._add531Bonus('fsl')">
+            <div class="row-between">
+              <strong>Boring · FSL (3×10)</strong>
+              <span class="badge">Quality Vol</span>
+            </div>
+            <p>3 crisp back-off sets at ~60% effort (60s rest). Builds muscle &amp; tendon resilience without burnout.</p>
+          </button>
+          <button type="button" class="bonus-opt-card" ${hasNonJoker || lockedByJoker ? "disabled" : ""} onclick="window._add531Bonus('bbb')">
+            <div class="row-between">
+              <strong>Boring · BBB (5×10)</strong>
+              <span class="badge">Hypertrophy</span>
+            </div>
+            <p>Classic 5×10 controlled volume finisher on an easier joint-friendly variation.</p>
+          </button>
+          <button type="button" class="bonus-opt-card" ${hasNonJoker || lockedByJoker ? "disabled" : ""} onclick="window._add531Bonus('pyramid')">
+            <div class="row-between">
+              <strong>Pyramid Ladder</strong>
+              <span class="badge">Skill &amp; Reps</span>
+            </div>
+            <p>Up-and-down rungs (short 20–30s breaths). Great for building unbroken pull-ups &amp; clean reps.</p>
+          </button>
+          <button type="button" class="bonus-opt-card" ${hasNonJoker || lockedByJoker ? "disabled" : ""} onclick="window._add531Bonus('restpause')">
+            <div class="row-between">
+              <strong>Widowmaker / Rest-Pause</strong>
+              <span class="badge">2-Min Burnout</span>
+            </div>
+            <p>1 all-out 20-rep breather set or 3 quick rest-pause clusters (15s breaths) to empty the tank.</p>
+          </button>
+        </div>
+      </div>`;
+  }
+
+  function build531BonusRound(type, wk) {
+    const focus = detectWorkoutFocus(wk);
+    const hasBar = hasGear("pullup_bar");
+    const hasBands = hasGear("bands");
+    const prPull = Number(STATE.settings?.pr_pullups || 8);
+    const prPush = Number(STATE.settings?.pr_pushups || 35);
+    const jokerNum = wk.rounds.filter((r) => r.bonusType === "joker").length + 1;
+    const mk = (exercise, target, category, timed = false) => ({
+      exercise, target, actual: target, weight_lbs: 0, category, isDrop: false, done: false, timed
+    });
+
+    if (type === "joker") {
+      let move;
+      if (focus === "pull") {
+        move = hasBar
+          ? mk(jokerNum === 1 ? "Chest-to-Bar / Explosive Pull-Ups" : "Slow 3s Negative Pull-Ups", jokerNum === 1 ? 4 : 3, "pull")
+          : mk("Heavy Band Rows (2s Pause)", 6, "pull");
+      } else if (focus === "legs") {
+        move = mk(jokerNum === 1 ? "Assisted Pistol Squats (Each Side)" : "Tempo 3-1-1 Split Squats (Each)", jokerNum === 1 ? 4 : 5, "legs");
+      } else if (focus === "core") {
+        move = mk(jokerNum === 1 ? "RKC Hardstyle Plank" : "Hollow Body Hold", 30, "core", true);
+      } else {
+        move = mk(jokerNum === 1 ? "Decline / Archer Push-Ups" : "Pseudo-Planche Push-Ups", jokerNum === 1 ? 5 : 4, "push");
+      }
+      return {
+        round_num: wk.rounds.length + 1,
+        label: `Joker Set #${jokerNum}`,
+        isBonus: true, bonusType: "joker",
+        bonusNote: "Harder leverage · stop immediately if form slows down.",
+        done: false, isAmrap: false, moves: [move]
+      };
+    }
+
+    if (type === "fsl" || type === "bbb") {
+      const sets = type === "bbb" ? 5 : 3;
+      let exName = "Incline / Tempo Push-Ups";
+      let reps = Math.max(8, Math.min(12, Math.round(prPush * 0.32)));
+      let cat = "push";
+      if (focus === "pull") {
+        exName = hasBands ? "Controlled Band Rows" : "Inverted / Doorway Rows";
+        reps = 10;
+        cat = "pull";
+      } else if (focus === "legs") {
+        exName = "Bodyweight Tempo Squats";
+        reps = 12;
+        cat = "legs";
+      } else if (focus === "core") {
+        exName = "Dead Bugs (Slow & Braced)";
+        reps = 10;
+        cat = "core";
+      }
+      const moves = Array.from({ length: sets }, (_, i) => mk(`${exName} · Set ${i + 1}`, reps, cat));
+      return {
+        round_num: wk.rounds.length + 1,
+        label: type === "bbb" ? "Boring Set · BBB (5×10)" : "Boring Set · FSL (3×10)",
+        isBonus: true, bonusType: type,
+        bonusNote: "~60% controlled back-off volume · 60s rest between sets.",
+        done: false, isAmrap: false, moves
+      };
+    }
+
+    if (type === "pyramid") {
+      let label = "Pyramid Ladder";
+      let rungs;
+      let exBase = "Push-Ups";
+      let cat = "push";
+      let timed = false;
+      if (focus === "pull") {
+        exBase = hasBar ? "Strict Pull-Ups" : "Band Rows";
+        rungs = hasBar ? (prPull >= 10 ? [2, 3, 4, 3, 2] : [1, 2, 3, 2, 1]) : [5, 7, 9, 7, 5];
+        cat = "pull";
+      } else if (focus === "legs") {
+        exBase = "Bodyweight Squats";
+        rungs = [6, 8, 10, 8, 6];
+        cat = "legs";
+      } else if (focus === "core") {
+        exBase = "Forearm Plank";
+        rungs = [20, 30, 40, 30, 20];
+        cat = "core";
+        timed = true;
+      } else {
+        exBase = "Strict Push-Ups";
+        rungs = prPush >= 30 ? [4, 6, 8, 6, 4] : [3, 4, 6, 4, 3];
+      }
+      return {
+        round_num: wk.rounds.length + 1,
+        label,
+        isBonus: true, bonusType: "pyramid",
+        bonusNote: "20–30s rest between rungs · keep every rep crisp & unbroken.",
+        done: false, isAmrap: false,
+        moves: rungs.map((n, i) => mk(`${exBase} · Rung ${i + 1}`, n, cat, timed))
+      };
+    }
+
+    // Rest-Pause / Widowmaker
+    if (focus === "pull") {
+      const ex = hasBands ? "Band Rows" : "Inverted Rows";
+      return {
+        round_num: wk.rounds.length + 1,
+        label: "Rest-Pause Finisher",
+        isBonus: true, bonusType: "restpause",
+        bonusNote: "1 hard set → 15s breath → max → 15s breath → max.",
+        done: false, isAmrap: false,
+        moves: [
+          mk(`${ex} · Cluster 1`, 12, "pull"),
+          mk(`${ex} · Cluster 2 (15s rest)`, 6, "pull"),
+          mk(`${ex} · Cluster 3 (15s rest)`, 4, "pull")
+        ]
+      };
+    }
+    const wmMove = focus === "legs"
+      ? mk("Widowmaker Bodyweight Squats", 20, "legs")
+      : (focus === "core" ? mk("Rest-Pause Dead Bugs", 20, "core") : mk("Widowmaker Incline Push-Ups", 20, "push"));
+    return {
+      round_num: wk.rounds.length + 1,
+      label: "Widowmaker (1×20)",
+      isBonus: true, bonusType: "restpause",
+      bonusNote: "One 20-rep breather set · pause 3–5 sec at the top as needed, don't quit early.",
+      done: false, isAmrap: false,
+      moves: [wmMove]
+    };
+  }
+
+  window._toggleBonusDrawer = () => {
+    if (!ACTIVE_WORKOUT) return;
+    ACTIVE_WORKOUT.bonusOpen = !ACTIVE_WORKOUT.bonusOpen;
+    renderActiveWorkout();
+  };
+
+  window._add531Bonus = (type) => {
+    if (!ACTIVE_WORKOUT) return;
+    const bonusRounds = ACTIVE_WORKOUT.rounds.filter((r) => r.isBonus);
+    const activeType = bonusRounds.length ? bonusRounds[0].bonusType : null;
+    if (activeType && activeType !== "joker") {
+      showToast("Remove your current bonus set first before switching.");
+      return;
+    }
+    if (activeType === "joker" && type !== "joker") {
+      showToast("5/3/1 rule: don't mix Joker Sets with Boring/Burnout on the same day.");
+      return;
+    }
+    if (type === "joker" && bonusRounds.length >= 2) {
+      showToast("Cap at 2 Joker Sets to protect recovery.");
+      return;
+    }
+    const rd = build531BonusRound(type, ACTIVE_WORKOUT);
+    ACTIVE_WORKOUT.rounds.push(rd);
+    ACTIVE_WORKOUT.bonusOpen = false;
+    playTone(784, 110, 1);
+    renderActiveWorkout();
+    showToast(`Added ${rd.label}!`);
+    setTimeout(() => {
+      const el = document.getElementById(`roundSec-${ACTIVE_WORKOUT.rounds.length - 1}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 60);
+  };
+
+  window._removeBonusRound = (ri) => {
+    if (!ACTIVE_WORKOUT) return;
+    const rd = ACTIVE_WORKOUT.rounds[ri];
+    if (!rd || !rd.isBonus) return;
+    ACTIVE_WORKOUT.rounds.splice(ri, 1);
+    renderActiveWorkout();
+    showToast(`Removed ${rd.label}`);
+  };
+
+  function analyzeSessionPerformance(rounds) {
+    const mainDoneMoves = [];
+    (rounds || []).filter((r) => !r.isBonus).forEach((r) => {
+      (r.moves || []).forEach((m) => {
+        if ((r.done || m.done) && Number(m.target || 0) > 0) mainDoneMoves.push(m);
+      });
+    });
+
+    let totalActual = 0;
+    let totalTarget = 0;
+    const buckets = {
+      push: { actual: 0, target: 0, count: 0 },
+      pull: { actual: 0, target: 0, count: 0 },
+      legs: { actual: 0, target: 0, count: 0 },
+      plank: { actual: 0, target: 0, count: 0 }
+    };
+
+    mainDoneMoves.forEach((m) => {
+      const a = Number(m.actual || 0);
+      const t = Number(m.target || 0);
+      totalActual += a;
+      totalTarget += t;
+      const nm = String(m.exercise || "").toLowerCase();
+      if (nm.includes("push-up") || nm.includes("push up")) {
+        buckets.push.actual += a; buckets.push.target += t; buckets.push.count += 1;
+      } else if (nm.includes("pull-up") || nm.includes("chin-up") || nm.includes("pull up")) {
+        buckets.pull.actual += a; buckets.pull.target += t; buckets.pull.count += 1;
+      } else if (nm.includes("squat") || nm.includes("lunge")) {
+        buckets.legs.actual += a; buckets.legs.target += t; buckets.legs.count += 1;
+      } else if (m.timed || nm.includes("plank") || nm.includes("hollow") || nm.includes("hold")) {
+        buckets.plank.actual += a; buckets.plank.target += t; buckets.plank.count += 1;
+      }
+    });
+
+    const ratio = totalTarget > 0 ? (totalActual / totalTarget) : 1;
+    let rpe = "solid";
+    let statusLabel = "On Target";
+    if (ratio >= 1.12) { rpe = "easy"; statusLabel = "Beat Targets"; }
+    else if (ratio < 0.92) { rpe = "hard"; statusLabel = "Adjusted Load"; }
+
+    const s = STATE.settings || {};
+    const bumps = [];
+    const lowered = [];
+
+    const checkBucket = (key, settingKey, label, minDelta, bumpStep, unit) => {
+      const b = buckets[key];
+      if (!b.count) return;
+      const avgDelta = (b.actual - b.target) / b.count;
+      const bRatio = b.target > 0 ? b.actual / b.target : 1;
+      const curVal = Number(s[settingKey] || 0);
+      if (avgDelta >= minDelta && bRatio >= 1.12) {
+        const nextVal = curVal + bumpStep;
+        bumps.push({ settingKey, label, curVal, nextVal, bumpStep, avgDelta: Math.round(avgDelta), unit });
+      } else if (avgDelta <= -minDelta) {
+        lowered.push({ label, avgDelta: Math.round(avgDelta), unit });
+      }
+    };
+
+    checkBucket("push", "pr_pushups", "Push-Ups", 2, 2, "reps");
+    checkBucket("pull", "pr_pullups", "Pull-Ups", 1, 1, "reps");
+    checkBucket("legs", "pr_squats", "Squats / Legs", 2, 2, "reps");
+    checkBucket("plank", "pr_plank", "Plank / Holds", 5, 10, "sec");
+
+    return { rpe, statusLabel, ratio, bumps, lowered };
+  }
+
+  let LAST_SESSION_PERF = null;
+  window._applyPerformanceBumps = async () => {
+    if (!LAST_SESSION_PERF || !LAST_SESSION_PERF.bumps.length) return;
+    const patch = {};
+    LAST_SESSION_PERF.bumps.forEach((b) => { patch[b.settingKey] = b.nextVal; });
+    const res = await api("/api/settings", "POST", patch);
+    STATE = res.state;
+    LAST_SESSION_PERF = { ...LAST_SESSION_PERF, bumps: [], applied: true };
+    const box = document.getElementById("debriefProgressBox");
+    if (box) {
+      box.innerHTML = `<strong style="color:var(--green);">Baseline Leveled Up ✓</strong><div style="font-size:0.84rem;color:var(--ink-secondary);margin-top:3px;">Next week's prescribed targets will automatically scale up from your new numbers.</div>`;
+    }
+    renderAll();
+    showToast("Baselines bumped — future targets upgraded!");
+  };
 
   window._togglePrimerStep = (pid, checked) => { if (ACTIVE_WORKOUT) ACTIVE_WORKOUT.primerDone[pid] = checked; };
   window._jumpRound = (idx) => { if (!ACTIVE_WORKOUT) return; ACTIVE_WORKOUT.viewIdx = idx; renderActiveWorkout(); };
@@ -1864,23 +2190,40 @@
     showToast(`Swapped to ${newName}`);
   };
 
-  function showVerdict(summary) {
+  function showVerdict(summary, perf = null) {
     if (!summary) return;
     const imp = describeSessionImpact(summary);
     const s = STATE.stats || {};
     const warnHtml = s.push_pull_status === "push_heavy"
       ? `<div class="guardrail-banner alert"><span><strong>Overwork Heads-Up:</strong> Push sets are ${s.push_pull_ratio}× Pull over the last 7 days — make your next upper session Pull / Back focused.</span></div>`
       : "";
+    let perfHtml = "";
+    if (perf && perf.bumps && perf.bumps.length) {
+      const list = perf.bumps.map((b) => `<li><strong>${esc(b.label)}</strong> (+${b.avgDelta} ${b.unit}/set over target) → bump baseline <strong>${b.curVal} → ${b.nextVal} ${b.unit}</strong></li>`).join("");
+      perfHtml = `
+        <div class="card-soft stack" id="debriefProgressBox" style="gap:8px;border-color:var(--crimson-border);background:var(--crimson-soft);">
+          <strong style="font-size:0.84rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--crimson-bright);">5/3/1 Progress Detected</strong>
+          <ul style="margin:0;padding-left:18px;font-size:0.86rem;color:var(--ink);line-height:1.5;">${list}</ul>
+          <button class="btn btn-green btn-sm" type="button" onclick="window._applyPerformanceBumps()">Level Up Baselines →</button>
+        </div>`;
+    } else if (perf && perf.lowered && perf.lowered.length) {
+      const notes = perf.lowered.map((l) => `${esc(l.label)} (${l.avgDelta} ${l.unit}/set)`).join(", ");
+      perfHtml = `
+        <div class="card-soft" style="font-size:0.84rem;color:var(--ink-secondary);line-height:1.5;">
+          <strong style="color:var(--ink);">Auto-Effort Logged (${esc(perf.statusLabel)}):</strong> Adjusted targets detected on ${notes} — keeping your baseline steady so you build cleanly without overreaching.
+        </div>`;
+    }
     $("debriefTitle").textContent = summary.template_name || "Workout Complete";
     $("debriefBody").innerHTML = `
       <div class="debrief-hero">
-        <span class="eyebrow" style="color:var(--green);">SESSION LOGGED</span>
+        <span class="eyebrow" style="color:var(--green);">SESSION LOGGED${perf ? ` · ${esc(perf.statusLabel.toUpperCase())}` : ""}</span>
         <div class="debrief-stat-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
           <div class="debrief-stat"><div class="debrief-stat-lbl">Total Volume</div><div class="debrief-stat-val">${summary.total_reps}</div></div>
           <div class="debrief-stat"><div class="debrief-stat-lbl">Push / Pull</div><div class="debrief-stat-val">${summary.pushups || 0} / ${summary.pullups || 0}</div></div>
           <div class="debrief-stat"><div class="debrief-stat-lbl">Week Goal</div><div class="debrief-stat-val">${s.weekly_sessions_count || 0}/${s.weekly_goal || 4}</div></div>
         </div>
       </div>
+      ${perfHtml}
       <div class="card-soft stack" style="gap:6px;">
         <strong style="font-size:0.84rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--crimson-bright);">What This Workout Did For You</strong>
         <div style="font-size:0.9rem;color:var(--ink);"><strong>Muscles Worked:</strong> ${esc(imp.muscles)}</div>
@@ -2528,17 +2871,19 @@
         done: Boolean(r.done || (r.moves || []).some((m) => m.done)),
         moves: r.done ? r.moves : (r.moves || []).filter((m) => m.done)
       }));
+      const perf = analyzeSessionPerformance(ACTIVE_WORKOUT.rounds);
+      LAST_SESSION_PERF = perf;
       const res = await api("/api/sessions", "POST", {
         template_id: ACTIVE_WORKOUT.id, template_name: ACTIVE_WORKOUT.name,
         env: ACTIVE_WORKOUT.env, session_date: ACTIVE_WORKOUT.sessionDate || todayISO(),
         duration_sec: estSec, vest_lbs: 0,
-        rpe: ACTIVE_WORKOUT.rpe || "solid", rounds: payloadRounds
+        rpe: perf.rpe, rounds: payloadRounds
       });
       STATE = res.state;
       ACTIVE_WORKOUT = null;
       renderAll();
       playTone(1046, 170, 3);
-      showVerdict(res.summary);
+      showVerdict(res.summary, perf);
     }
     window._finishActiveSession = finishActiveSession;
     $("btnMarkAllDone")?.addEventListener("click", () => window._markAllWorkoutDone());

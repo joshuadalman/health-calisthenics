@@ -3428,6 +3428,106 @@ html[data-theme="light"] .rep-input {
   color: var(--ink);
 }
 
+/* ==================== v18.0: 5/3/1 BONUS SETS DRAWER & STYLING ==================== */
+.workout-round-section.is-bonus {
+  border-color: var(--crimson-border);
+  border-left: 3.5px solid var(--crimson-bright);
+}
+.workout-round-section.is-bonus.is-complete {
+  border-color: rgba(34, 197, 94, 0.6);
+  border-left-color: #22c55e;
+}
+.bonus-round-note {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: -4px 0 10px;
+  line-height: 1.4;
+}
+.bonus-drawer-wrap {
+  margin-top: 14px;
+}
+.bonus-toggle-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-style: dashed;
+  background: transparent;
+  color: var(--ink-secondary);
+}
+.bonus-toggle-btn:hover {
+  border-color: var(--crimson-bright);
+  color: var(--ink);
+}
+.bonus-picker-panel {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-2);
+}
+.bonus-lock-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-bottom: 10px;
+  line-height: 1.45;
+}
+.bonus-option-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.bonus-opt-card {
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+.bonus-opt-card:hover:not(:disabled) {
+  border-color: var(--crimson-bright);
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+.bonus-opt-card:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.bonus-opt-card strong {
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+.bonus-opt-card p {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.38;
+}
+html[data-theme="light"] .bonus-picker-panel {
+  background: #dcd4c3;
+  border-color: rgba(44, 54, 34, 0.24);
+}
+html[data-theme="light"] .bonus-opt-card {
+  background: #e5dfd1;
+  border-color: rgba(44, 54, 34, 0.22);
+}
+html[data-theme="light"] .bonus-opt-card:hover:not(:disabled) {
+  background: #ebe6d9;
+  border-color: #3a4c2c;
+}
+@media (max-width: 760px) {
+  .bonus-option-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 760px) {
   .focus-move-row {
     flex-direction: column;
