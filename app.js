@@ -1359,17 +1359,14 @@
   function renderActiveWorkout() {
     const card = $("activeWorkoutCard");
     const missionCard = $("missionCard");
-    const recoveryCard = $("recoveryCard");
     const impactCard = $("lastWorkoutImpactCard");
     if (!ACTIVE_WORKOUT) {
       if (card) card.style.display = "none";
       if (missionCard) missionCard.style.display = "block";
-      if (recoveryCard) recoveryCard.style.display = "block";
       return;
     }
     card.style.display = "block";
     if (missionCard) missionCard.style.display = "none";
-    if (recoveryCard) recoveryCard.style.display = "none";
     if (impactCard) impactCard.style.display = "none";
 
     const rounds = ACTIVE_WORKOUT.rounds;

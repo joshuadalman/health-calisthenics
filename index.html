@@ -99,21 +99,6 @@
         <div class="guardrail-banner warn" id="collisionSwapBanner" style="display:none;margin-top:12px;"></div>
       </section>
 
-      <!-- Recovery, Overwork Warning & What Your Training Is Building -->
-      <section class="card recovery-pulse-card" id="recoveryCard">
-        <div class="row-between">
-          <div class="row" style="gap:10px;align-items:center;">
-            <span class="pulse-dot" id="recoveryPulseDot"></span>
-            <span class="recovery-pulse-text" id="recoverySummaryLine">All muscle groups fresh — ready to train</span>
-          </div>
-          <button class="btn btn-ghost btn-sm" id="btnToggleRecovery" type="button">Body Map ▾</button>
-        </div>
-        <div id="recoveryDetailWrap" style="display:none;margin-top:16px;">
-          <div class="recovery-grid" id="muscleRecoveryGrid"></div>
-          <div class="guardrail-banner" id="injuryGuardrailBanner"></div>
-        </div>
-      </section>
-
       <!-- Separate Daily 100 Push-Up Challenge (Auto-credits workout push-ups · zero plan interference) -->
       <section class="card daily-100-card" id="dailyChallengeCard"></section>
 
@@ -388,6 +373,21 @@
             <div style="font-size:0.8rem;color:var(--muted);" id="statBodyTrend">Log weight &amp; max sets below</div>
           </div>
         </div>
+
+        <!-- Muscle Recovery & Body Map (Moved from Today for a cleaner Today view) -->
+        <section class="card recovery-pulse-card" id="recoveryCard">
+          <div class="row-between">
+            <div class="row" style="gap:10px;align-items:center;">
+              <span class="pulse-dot" id="recoveryPulseDot"></span>
+              <span class="recovery-pulse-text" id="recoverySummaryLine">All muscle groups fresh — ready to train</span>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="btnToggleRecovery" type="button">Hide Body Map ▴</button>
+          </div>
+          <div id="recoveryDetailWrap" style="display:block;margin-top:16px;">
+            <div class="recovery-grid" id="muscleRecoveryGrid"></div>
+            <div class="guardrail-banner" id="injuryGuardrailBanner"></div>
+          </div>
+        </section>
 
         <!-- Weekly Hard Sets (Science Sweet Spot: 10–16 Sets / Week) -->
         <div class="card" id="weeklySetsCard">
@@ -781,6 +781,6 @@
 
   <script src="./offline_seed.js?v=16.3"></script>
   <script src="./offline_api.js?v=16.3"></script>
-  <script src="./app.js?v=16.4"></script>
+  <script src="./app.js?v=16.5"></script>
 </body>
 </html>
