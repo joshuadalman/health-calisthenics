@@ -2989,60 +2989,102 @@ html[data-theme="light"] .today-calm-hero .week-day.is-done.is-selected .week-da
 html[data-theme="light"] .today-calm-hero .week-day.is-done.is-selected .week-done-check {
   color: #ffffff !important;
 }
-/* ==================== v17.0: ALL-ROUNDS SINGLE PAGE, 13F EMBLEM & SUBTLE 13F MGRS TOPO THEME ==================== */
+/* ==================== v17.3: ARMY OCP (SCORPION W2) THEME + 13F TOPO MAP + ALL-ROUNDS ==================== */
 :root {
-  --bg: #090c0a;
-  --surface: #111613;
-  --surface-2: #161d19;
-  --surface-hover: #1c2520;
-  --hairline: rgba(214, 224, 210, 0.09);
-  --hairline-strong: rgba(214, 224, 210, 0.18);
-  --border: rgba(214, 224, 210, 0.09);
-  --border-strong: rgba(214, 224, 210, 0.18);
+  --bg: #0e120d;
+  --surface: #161b14;
+  --surface-2: #20271d;
+  --surface-hover: #293225;
+  --hairline: rgba(196, 170, 120, 0.15);
+  --hairline-strong: rgba(196, 170, 120, 0.30);
+  --border: rgba(196, 170, 120, 0.15);
+  --border-strong: rgba(196, 170, 120, 0.30);
 
-  --ink: #f3f5f1;
-  --ink-secondary: #cfd6cb;
-  --muted: #8c978b;
+  --ink: #f3efe4;
+  --ink-secondary: #d5cebd;
+  --muted: #9a9685;
 
-  /* Artillery Crimson — matched to the 13F Skeleton Fist & Lightning Bolt emblem */
-  --crimson: #b91c1c;
-  --crimson-bright: #dc2626;
-  --crimson-hover: #ef4444;
-  --crimson-soft: rgba(220, 38, 38, 0.13);
-  --crimson-border: rgba(220, 38, 38, 0.45);
+  /* Army OCP Coyote Tan 499 Primary Accent */
+  --ocp-tan: #c4aa78;
+  --ocp-olive: #556847;
+  --ocp-brown: #6e593a;
+  --crimson: #a88f5e;
+  --crimson-bright: #c4aa78;
+  --crimson-hover: #d7bf8f;
+  --crimson-soft: rgba(196, 170, 120, 0.16);
+  --crimson-border: rgba(196, 170, 120, 0.48);
+
+  /* High-Contrast Tactical Alert Crimson (for Sore / Delete / Alerts) */
+  --red: #dc2626;
+  --red-soft: rgba(220, 38, 38, 0.14);
 }
 
 html, body {
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(74, 96, 72, 0.22), transparent 64%),
-    linear-gradient(180deg, #0c100d 0%, #090c0a 48%, #070907 100%);
+    radial-gradient(ellipse 85% 48% at 18% -8%, rgba(85, 104, 71, 0.34), transparent 62%),
+    radial-gradient(ellipse 70% 44% at 86% 105%, rgba(110, 89, 58, 0.24), transparent 60%),
+    linear-gradient(180deg, #131811 0%, #0e120d 52%, #0b0e0a 100%);
 }
 
-/* Single Continuous Full-Viewport Army 13F MGRS Topographic Map Sheet (Zero Tiling Seams) */
+/* Single Continuous Full-Viewport Army 13F OCP Topographic Map Sheet (Coyote Tan 499 + Olive Drab) */
 body::before {
-  opacity: 0.46;
+  opacity: 0.48;
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg stroke='%2385a682' stroke-width='0.6' opacity='0.22'%3E%3Cpath d='M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000M0 200H1600M0 400H1600M0 600H1600M0 800H1600'/%3E%3C/g%3E%3Cg stroke='%239dc09a' stroke-width='1.1' opacity='0.48'%3E%3Cpath d='M393 200h14M400 193v14M793 200h14M800 193v14M1193 200h14M1200 193v14M393 600h14M400 593v14M793 600h14M800 593v14M1193 600h14M1200 593v14M393 800h14M400 793v14M1193 800h14M1200 793v14'/%3E%3C/g%3E%3Cg fill='none' stroke='%2372946f' stroke-linecap='round'%3E%3Cpath d='M-80 120 C 120 40, 320 20, 490 120 C 660 220, 820 90, 1040 70 C 1260 50, 1460 150, 1680 90' stroke-width='1.6' opacity='0.85'/%3E%3Cpath d='M-80 175 C 140 95, 340 75, 510 175 C 680 275, 845 145, 1070 125 C 1295 105, 1470 215, 1680 155' stroke-width='1' opacity='0.62'/%3E%3Cpath d='M-80 235 C 155 155, 350 135, 525 235 C 700 335, 875 210, 1110 190 C 1345 170, 1485 280, 1680 220' stroke-width='1' opacity='0.52'/%3E%3Cpath d='M75 310 C 135 230, 295 215, 385 285 C 475 355, 455 495, 340 535 C 225 575, 80 510, 45 425 C 25 375, 40 355, 75 310 Z' stroke-width='1.6' opacity='0.88'/%3E%3Cpath d='M120 332 C 168 272, 285 262, 348 314 C 412 366, 396 468, 312 496 C 228 524, 124 476, 98 412 C 84 378, 94 364, 120 332 Z' stroke-width='1.05' opacity='0.72'/%3E%3Cpath d='M165 356 C 198 314, 272 308, 312 344 C 352 380, 342 442, 286 460 C 230 478, 168 446, 152 406 C 142 384, 148 376, 165 356 Z' stroke-width='1' opacity='0.62'/%3E%3Cpath d='M210 382 C 228 362, 266 360, 284 378 C 302 396, 294 422, 266 430 C 238 438, 208 422, 202 402 C 198 392, 202 390, 210 382 Z' stroke-width='0.95' opacity='0.55'/%3E%3Cpath d='M-80 610 C 110 660, 290 640, 460 560 C 630 480, 740 360, 930 355 C 1120 350, 1260 270, 1430 305 C 1550 330, 1610 365, 1680 350' stroke-width='1.55' opacity='0.82'/%3E%3Cpath d='M-80 675 C 135 720, 330 690, 505 610 C 680 530, 780 415, 965 415 C 1150 415, 1295 340, 1465 385 C 1575 415, 1625 445, 1680 430' stroke-width='1' opacity='0.6'/%3E%3Cpath d='M1085 520 C 1175 440, 1365 435, 1465 520 C 1565 605, 1545 775, 1410 830 C 1275 885, 1085 835, 1030 725 C 990 645, 1020 578, 1085 520 Z' stroke-width='1.6' opacity='0.88'/%3E%3Cpath d='M1135 552 C 1205 492, 1345 488, 1420 552 C 1495 616, 1478 740, 1378 782 C 1278 824, 1138 785, 1098 702 C 1070 644, 1090 590, 1135 552 Z' stroke-width='1.05' opacity='0.72'/%3E%3Cpath d='M1185 588 C 1235 546, 1328 544, 1376 588 C 1424 632, 1412 708, 1346 734 C 1280 760, 1188 734, 1162 678 C 1146 642, 1158 612, 1185 588 Z' stroke-width='1' opacity='0.62'/%3E%3Cpath d='M1236 626 C 1262 604, 1310 604, 1332 628 C 1354 652, 1346 684, 1312 696 C 1278 708, 1236 694, 1224 666 C 1218 650, 1222 638, 1236 626 Z' stroke-width='0.95' opacity='0.54'/%3E%3Cpath d='M140 770 C 230 715, 395 720, 480 795 C 565 870, 525 975, 390 1010 C 255 1045, 115 985, 95 890 C 82 830, 100 795, 140 770 Z' stroke-width='1.5' opacity='0.78'/%3E%3Cpath d='M195 806 C 258 768, 372 772, 428 824 C 484 876, 456 948, 366 972 C 276 996, 178 952, 165 886 C 156 846, 168 822, 195 806 Z' stroke-width='1' opacity='0.6'/%3E%3Cpath d='M250 842 C 288 822, 348 826, 378 854 C 408 882, 390 920, 342 932 C 294 944, 242 920, 235 884 C 230 864, 236 850, 250 842 Z' stroke-width='0.95' opacity='0.52'/%3E%3Cpath d='M575 1030 C 645 870, 770 760, 910 815 C 1020 858, 1055 955, 1185 960 C 1340 966, 1510 910, 1680 940' stroke-width='1.45' opacity='0.74'/%3E%3Cpath d='M645 1040 C 710 910, 810 830, 925 875 C 1015 910, 1060 995, 1195 1005' stroke-width='1' opacity='0.55'/%3E%3Cpath d='M1210 -40 C 1275 45, 1420 65, 1540 15 C 1600 -10, 1645 -10, 1680 10' stroke-width='1.4' opacity='0.7'/%3E%3C/g%3E%3Cg fill='%2388ab85' font-family='monospace' font-size='11' letter-spacing='1.5' opacity='0.55'%3E%3Ctext x='236' y='406'%3E520%3C/text%3E%3Ctext x='1270' y='662'%3E640%3C/text%3E%3Ctext x='304' y='888'%3E410%3C/text%3E%3Ctext x='806' y='194'%3E13F%3C/text%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg stroke='%238d9878' stroke-width='0.6' opacity='0.22'%3E%3Cpath d='M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000M0 200H1600M0 400H1600M0 600H1600M0 800H1600'/%3E%3C/g%3E%3Cg stroke='%23c4aa78' stroke-width='1.15' opacity='0.48'%3E%3Cpath d='M393 200h14M400 193v14M793 200h14M800 193v14M1193 200h14M1200 193v14M393 600h14M400 593v14M793 600h14M800 593v14M1193 600h14M1200 593v14M393 800h14M400 793v14M1193 800h14M1200 793v14'/%3E%3C/g%3E%3Cg fill='none' stroke='%236c8059' stroke-linecap='round'%3E%3Cpath d='M-80 175 C 140 95, 340 75, 510 175 C 680 275, 845 145, 1070 125 C 1295 105, 1470 215, 1680 155' stroke-width='1.05' opacity='0.72'/%3E%3Cpath d='M-80 235 C 155 155, 350 135, 525 235 C 700 335, 875 210, 1110 190 C 1345 170, 1485 280, 1680 220' stroke-width='1' opacity='0.6'/%3E%3Cpath d='M120 332 C 168 272, 285 262, 348 314 C 412 366, 396 468, 312 496 C 228 524, 124 476, 98 412 C 84 378, 94 364, 120 332 Z' stroke-width='1.1' opacity='0.78'/%3E%3Cpath d='M165 356 C 198 314, 272 308, 312 344 C 352 380, 342 442, 286 460 C 230 478, 168 446, 152 406 C 142 384, 148 376, 165 356 Z' stroke-width='1' opacity='0.66'/%3E%3Cpath d='M210 382 C 228 362, 266 360, 284 378 C 302 396, 294 422, 266 430 C 238 438, 208 422, 202 402 C 198 392, 202 390, 210 382 Z' stroke-width='0.95' opacity='0.58'/%3E%3Cpath d='M-80 675 C 135 720, 330 690, 505 610 C 680 530, 780 415, 965 415 C 1150 415, 1295 340, 1465 385 C 1575 415, 1625 445, 1680 430' stroke-width='1.05' opacity='0.68'/%3E%3Cpath d='M1135 552 C 1205 492, 1345 488, 1420 552 C 1495 616, 1478 740, 1378 782 C 1278 824, 1138 785, 1098 702 C 1070 644, 1090 590, 1135 552 Z' stroke-width='1.1' opacity='0.78'/%3E%3Cpath d='M1185 588 C 1235 546, 1328 544, 1376 588 C 1424 632, 1412 708, 1346 734 C 1280 760, 1188 734, 1162 678 C 1146 642, 1158 612, 1185 588 Z' stroke-width='1' opacity='0.66'/%3E%3Cpath d='M1236 626 C 1262 604, 1310 604, 1332 628 C 1354 652, 1346 684, 1312 696 C 1278 708, 1236 694, 1224 666 C 1218 650, 1222 638, 1236 626 Z' stroke-width='0.95' opacity='0.58'/%3E%3Cpath d='M195 806 C 258 768, 372 772, 428 824 C 484 876, 456 948, 366 972 C 276 996, 178 952, 165 886 C 156 846, 168 822, 195 806 Z' stroke-width='1.05' opacity='0.66'/%3E%3Cpath d='M250 842 C 288 822, 348 826, 378 854 C 408 882, 390 920, 342 932 C 294 944, 242 920, 235 884 C 230 864, 236 850, 250 842 Z' stroke-width='0.95' opacity='0.56'/%3E%3Cpath d='M645 1040 C 710 910, 810 830, 925 875 C 1015 910, 1060 995, 1195 1005' stroke-width='1' opacity='0.6'/%3E%3C/g%3E%3Cg fill='none' stroke='%23b59b6a' stroke-linecap='round'%3E%3Cpath d='M-80 120 C 120 40, 320 20, 490 120 C 660 220, 820 90, 1040 70 C 1260 50, 1460 150, 1680 90' stroke-width='1.65' opacity='0.82'/%3E%3Cpath d='M75 310 C 135 230, 295 215, 385 285 C 475 355, 455 495, 340 535 C 225 575, 80 510, 45 425 C 25 375, 40 355, 75 310 Z' stroke-width='1.65' opacity='0.85'/%3E%3Cpath d='M-80 610 C 110 660, 290 640, 460 560 C 630 480, 740 360, 930 355 C 1120 350, 1260 270, 1430 305 C 1550 330, 1610 365, 1680 350' stroke-width='1.6' opacity='0.8'/%3E%3Cpath d='M1085 520 C 1175 440, 1365 435, 1465 520 C 1565 605, 1545 775, 1410 830 C 1275 885, 1085 835, 1030 725 C 990 645, 1020 578, 1085 520 Z' stroke-width='1.65' opacity='0.85'/%3E%3Cpath d='M140 770 C 230 715, 395 720, 480 795 C 565 870, 525 975, 390 1010 C 255 1045, 115 985, 95 890 C 82 830, 100 795, 140 770 Z' stroke-width='1.55' opacity='0.76'/%3E%3Cpath d='M575 1030 C 645 870, 770 760, 910 815 C 1020 858, 1055 955, 1185 960 C 1340 966, 1510 910, 1680 940' stroke-width='1.5' opacity='0.74'/%3E%3Cpath d='M1210 -40 C 1275 45, 1420 65, 1540 15 C 1600 -10, 1645 -10, 1680 10' stroke-width='1.45' opacity='0.7'/%3E%3C/g%3E%3Cg fill='%23c4aa78' font-family='monospace' font-size='11' letter-spacing='1.5' opacity='0.62'%3E%3Ctext x='236' y='406'%3E520%3C/text%3E%3Ctext x='1270' y='662'%3E640%3C/text%3E%3Ctext x='304' y='888'%3E410%3C/text%3E%3Ctext x='806' y='194'%3E13F%3C/text%3E%3C/g%3E%3C/svg%3E");
 }
 
 .card,
 .mission-hero {
-  background: rgba(17, 22, 19, 0.86);
+  background: rgba(22, 27, 20, 0.87);
+  border-color: rgba(196, 170, 120, 0.16);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
 }
 
 .today-spotlight {
-  background: rgba(11, 15, 12, 0.82);
+  background: rgba(14, 18, 13, 0.84);
+  border-left-color: var(--ocp-tan);
 }
 
 .topbar {
-  background: rgba(9, 12, 10, 0.88);
-  border-bottom: 1px solid rgba(214, 224, 210, 0.12);
+  background: rgba(14, 18, 13, 0.90);
+  border-bottom: 1px solid rgba(196, 170, 120, 0.18);
 }
+
+.mobile-dock {
+  background: rgba(14, 18, 13, 0.94);
+  border-top: 1px solid rgba(196, 170, 120, 0.22);
+}
+
+/* Crisp Dark Ink on Coyote Tan 499 Solid Buttons / Active Pills (AAA Contrast) */
+.btn-green,
+.btn-green:hover,
+.sub-nav-btn.active,
+.wave-pill.active,
+.rest-mode-pill.active,
+.toast,
+.workout-card:hover .btn-start-quiet {
+  color: #10140e;
+  font-weight: 800;
+}
+
+/* Keep Sore / Delete / Alert Accents in Artillery Crimson */
+.btn-red {
+  background: rgba(220, 38, 38, 0.15);
+  border-color: rgba(220, 38, 38, 0.5);
+  color: #fca5a5;
+}
+.btn-red:hover {
+  background: rgba(220, 38, 38, 0.28);
+  border-color: #ef4444;
+  color: #ffffff;
+}
+.rec-tile.fatigued { border-top-color: #dc2626; background: rgba(220, 38, 38, 0.08); }
+.rec-tile.fatigued .rec-bar-fill,
+.pulse-dot.alert { background: #dc2626; }
 
 .brand-emblem-img {
   width: 44px;
@@ -3050,64 +3092,97 @@ body::before {
   border-radius: 999px;
   object-fit: cover;
   display: block;
-  border: 1.5px solid rgba(220, 38, 38, 0.58);
+  border: 1.5px solid rgba(196, 170, 120, 0.72);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
   background: #050505;
 }
 
-/* Daytime 13F Topo Map Light Mode */
+/* Daytime OCP Desert Tan 499 / Olive Drab Light Mode */
 html[data-theme="light"] {
-  --bg: #f2f1eb;
-  --surface: #ffffff;
-  --surface-2: #e9e9e0;
-  --surface-hover: #dfe0d5;
-  --hairline: rgba(24, 34, 26, 0.11);
-  --hairline-strong: rgba(24, 34, 26, 0.22);
-  --border: rgba(24, 34, 26, 0.11);
-  --border-strong: rgba(24, 34, 26, 0.22);
-  --ink: #141a15;
-  --ink-secondary: #344036;
-  --muted: #616d62;
-  --crimson: #b91c1c;
-  --crimson-bright: #c81e2b;
-  --crimson-hover: #991b1b;
+  --bg: #eee9dc;
+  --surface: #fcfaf4;
+  --surface-2: #e4decb;
+  --surface-hover: #d8d1bc;
+  --hairline: rgba(59, 69, 48, 0.14);
+  --hairline-strong: rgba(59, 69, 48, 0.26);
+  --border: rgba(59, 69, 48, 0.14);
+  --border-strong: rgba(59, 69, 48, 0.26);
+  --ink: #1b2016;
+  --ink-secondary: #3f4636;
+  --muted: #686d5c;
+
+  /* Army OCP Olive Drab Primary Accent in Light Mode */
+  --crimson: #3e4e30;
+  --crimson-bright: #4b5e3a;
+  --crimson-hover: #3b4b2d;
+  --crimson-soft: rgba(75, 94, 58, 0.12);
+  --crimson-border: rgba(75, 94, 58, 0.42);
 }
 
 html[data-theme="light"],
 html[data-theme="light"] body {
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 85% 42% at 50% -10%, rgba(74, 96, 72, 0.08), transparent 62%),
-    linear-gradient(180deg, #f7f6f0 0%, #f2f1eb 55%, #eae9e0 100%);
+    radial-gradient(ellipse 85% 42% at 20% -10%, rgba(164, 140, 96, 0.16), transparent 62%),
+    radial-gradient(ellipse 70% 42% at 85% 105%, rgba(75, 94, 58, 0.12), transparent 60%),
+    linear-gradient(180deg, #f5f1e6 0%, #eee9dc 55%, #e5dfcf 100%);
 }
 
 html[data-theme="light"] body::before {
-  opacity: 0.34;
+  opacity: 0.36;
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg stroke='%2350614e' stroke-width='0.6' opacity='0.22'%3E%3Cpath d='M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000M0 200H1600M0 400H1600M0 600H1600M0 800H1600'/%3E%3C/g%3E%3Cg stroke='%23465745' stroke-width='1.1' opacity='0.48'%3E%3Cpath d='M393 200h14M400 193v14M793 200h14M800 193v14M1193 200h14M1200 193v14M393 600h14M400 593v14M793 600h14M800 593v14M1193 600h14M1200 593v14M393 800h14M400 793v14M1193 800h14M1200 793v14'/%3E%3C/g%3E%3Cg fill='none' stroke='%236c5b43' stroke-linecap='round'%3E%3Cpath d='M-80 120 C 120 40, 320 20, 490 120 C 660 220, 820 90, 1040 70 C 1260 50, 1460 150, 1680 90' stroke-width='1.6' opacity='0.85'/%3E%3Cpath d='M-80 175 C 140 95, 340 75, 510 175 C 680 275, 845 145, 1070 125 C 1295 105, 1470 215, 1680 155' stroke-width='1' opacity='0.62'/%3E%3Cpath d='M-80 235 C 155 155, 350 135, 525 235 C 700 335, 875 210, 1110 190 C 1345 170, 1485 280, 1680 220' stroke-width='1' opacity='0.52'/%3E%3Cpath d='M75 310 C 135 230, 295 215, 385 285 C 475 355, 455 495, 340 535 C 225 575, 80 510, 45 425 C 25 375, 40 355, 75 310 Z' stroke-width='1.6' opacity='0.88'/%3E%3Cpath d='M120 332 C 168 272, 285 262, 348 314 C 412 366, 396 468, 312 496 C 228 524, 124 476, 98 412 C 84 378, 94 364, 120 332 Z' stroke-width='1.05' opacity='0.72'/%3E%3Cpath d='M165 356 C 198 314, 272 308, 312 344 C 352 380, 342 442, 286 460 C 230 478, 168 446, 152 406 C 142 384, 148 376, 165 356 Z' stroke-width='1' opacity='0.62'/%3E%3Cpath d='M210 382 C 228 362, 266 360, 284 378 C 302 396, 294 422, 266 430 C 238 438, 208 422, 202 402 C 198 392, 202 390, 210 382 Z' stroke-width='0.95' opacity='0.55'/%3E%3Cpath d='M-80 610 C 110 660, 290 640, 460 560 C 630 480, 740 360, 930 355 C 1120 350, 1260 270, 1430 305 C 1550 330, 1610 365, 1680 350' stroke-width='1.55' opacity='0.82'/%3E%3Cpath d='M-80 675 C 135 720, 330 690, 505 610 C 680 530, 780 415, 965 415 C 1150 415, 1295 340, 1465 385 C 1575 415, 1625 445, 1680 430' stroke-width='1' opacity='0.6'/%3E%3Cpath d='M1085 520 C 1175 440, 1365 435, 1465 520 C 1565 605, 1545 775, 1410 830 C 1275 885, 1085 835, 1030 725 C 990 645, 1020 578, 1085 520 Z' stroke-width='1.6' opacity='0.88'/%3E%3Cpath d='M1135 552 C 1205 492, 1345 488, 1420 552 C 1495 616, 1478 740, 1378 782 C 1278 824, 1138 785, 1098 702 C 1070 644, 1090 590, 1135 552 Z' stroke-width='1.05' opacity='0.72'/%3E%3Cpath d='M1185 588 C 1235 546, 1328 544, 1376 588 C 1424 632, 1412 708, 1346 734 C 1280 760, 1188 734, 1162 678 C 1146 642, 1158 612, 1185 588 Z' stroke-width='1' opacity='0.62'/%3E%3Cpath d='M1236 626 C 1262 604, 1310 604, 1332 628 C 1354 652, 1346 684, 1312 696 C 1278 708, 1236 694, 1224 666 C 1218 650, 1222 638, 1236 626 Z' stroke-width='0.95' opacity='0.54'/%3E%3Cpath d='M140 770 C 230 715, 395 720, 480 795 C 565 870, 525 975, 390 1010 C 255 1045, 115 985, 95 890 C 82 830, 100 795, 140 770 Z' stroke-width='1.5' opacity='0.78'/%3E%3Cpath d='M195 806 C 258 768, 372 772, 428 824 C 484 876, 456 948, 366 972 C 276 996, 178 952, 165 886 C 156 846, 168 822, 195 806 Z' stroke-width='1' opacity='0.6'/%3E%3Cpath d='M250 842 C 288 822, 348 826, 378 854 C 408 882, 390 920, 342 932 C 294 944, 242 920, 235 884 C 230 864, 236 850, 250 842 Z' stroke-width='0.95' opacity='0.52'/%3E%3Cpath d='M575 1030 C 645 870, 770 760, 910 815 C 1020 858, 1055 955, 1185 960 C 1340 966, 1510 910, 1680 940' stroke-width='1.45' opacity='0.74'/%3E%3Cpath d='M645 1040 C 710 910, 810 830, 925 875 C 1015 910, 1060 995, 1195 1005' stroke-width='1' opacity='0.55'/%3E%3Cpath d='M1210 -40 C 1275 45, 1420 65, 1540 15 C 1600 -10, 1645 -10, 1680 10' stroke-width='1.4' opacity='0.7'/%3E%3C/g%3E%3Cg fill='%23594b36' font-family='monospace' font-size='11' letter-spacing='1.5' opacity='0.55'%3E%3Ctext x='236' y='406'%3E520%3C/text%3E%3Ctext x='1270' y='662'%3E640%3C/text%3E%3Ctext x='304' y='888'%3E410%3C/text%3E%3Ctext x='806' y='194'%3E13F%3C/text%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg stroke='%234b5e3a' stroke-width='0.6' opacity='0.22'%3E%3Cpath d='M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000M0 200H1600M0 400H1600M0 600H1600M0 800H1600'/%3E%3C/g%3E%3Cg stroke='%234b5e3a' stroke-width='1.15' opacity='0.48'%3E%3Cpath d='M393 200h14M400 193v14M793 200h14M800 193v14M1193 200h14M1200 193v14M393 600h14M400 593v14M793 600h14M800 593v14M1193 600h14M1200 593v14M393 800h14M400 793v14M1193 800h14M1200 793v14'/%3E%3C/g%3E%3Cg fill='none' stroke='%23546648' stroke-linecap='round'%3E%3Cpath d='M-80 175 C 140 95, 340 75, 510 175 C 680 275, 845 145, 1070 125 C 1295 105, 1470 215, 1680 155' stroke-width='1.05' opacity='0.68'/%3E%3Cpath d='M-80 235 C 155 155, 350 135, 525 235 C 700 335, 875 210, 1110 190 C 1345 170, 1485 280, 1680 220' stroke-width='1' opacity='0.58'/%3E%3Cpath d='M120 332 C 168 272, 285 262, 348 314 C 412 366, 396 468, 312 496 C 228 524, 124 476, 98 412 C 84 378, 94 364, 120 332 Z' stroke-width='1.1' opacity='0.74'/%3E%3Cpath d='M165 356 C 198 314, 272 308, 312 344 C 352 380, 342 442, 286 460 C 230 478, 168 446, 152 406 C 142 384, 148 376, 165 356 Z' stroke-width='1' opacity='0.64'/%3E%3Cpath d='M210 382 C 228 362, 266 360, 284 378 C 302 396, 294 422, 266 430 C 238 438, 208 422, 202 402 C 198 392, 202 390, 210 382 Z' stroke-width='0.95' opacity='0.55'/%3E%3Cpath d='M-80 675 C 135 720, 330 690, 505 610 C 680 530, 780 415, 965 415 C 1150 415, 1295 340, 1465 385 C 1575 415, 1625 445, 1680 430' stroke-width='1.05' opacity='0.64'/%3E%3Cpath d='M1135 552 C 1205 492, 1345 488, 1420 552 C 1495 616, 1478 740, 1378 782 C 1278 824, 1138 785, 1098 702 C 1070 644, 1090 590, 1135 552 Z' stroke-width='1.1' opacity='0.74'/%3E%3Cpath d='M1185 588 C 1235 546, 1328 544, 1376 588 C 1424 632, 1412 708, 1346 734 C 1280 760, 1188 734, 1162 678 C 1146 642, 1158 612, 1185 588 Z' stroke-width='1' opacity='0.64'/%3E%3Cpath d='M1236 626 C 1262 604, 1310 604, 1332 628 C 1354 652, 1346 684, 1312 696 C 1278 708, 1236 694, 1224 666 C 1218 650, 1222 638, 1236 626 Z' stroke-width='0.95' opacity='0.55'/%3E%3Cpath d='M195 806 C 258 768, 372 772, 428 824 C 484 876, 456 948, 366 972 C 276 996, 178 952, 165 886 C 156 846, 168 822, 195 806 Z' stroke-width='1.05' opacity='0.64'/%3E%3Cpath d='M250 842 C 288 822, 348 826, 378 854 C 408 882, 390 920, 342 932 C 294 944, 242 920, 235 884 C 230 864, 236 850, 250 842 Z' stroke-width='0.95' opacity='0.54'/%3E%3Cpath d='M645 1040 C 710 910, 810 830, 925 875 C 1015 910, 1060 995, 1195 1005' stroke-width='1' opacity='0.56'/%3E%3C/g%3E%3Cg fill='none' stroke='%237d653e' stroke-linecap='round'%3E%3Cpath d='M-80 120 C 120 40, 320 20, 490 120 C 660 220, 820 90, 1040 70 C 1260 50, 1460 150, 1680 90' stroke-width='1.65' opacity='0.82'/%3E%3Cpath d='M75 310 C 135 230, 295 215, 385 285 C 475 355, 455 495, 340 535 C 225 575, 80 510, 45 425 C 25 375, 40 355, 75 310 Z' stroke-width='1.65' opacity='0.85'/%3E%3Cpath d='M-80 610 C 110 660, 290 640, 460 560 C 630 480, 740 360, 930 355 C 1120 350, 1260 270, 1430 305 C 1550 330, 1610 365, 1680 350' stroke-width='1.6' opacity='0.8'/%3E%3Cpath d='M1085 520 C 1175 440, 1365 435, 1465 520 C 1565 605, 1545 775, 1410 830 C 1275 885, 1085 835, 1030 725 C 990 645, 1020 578, 1085 520 Z' stroke-width='1.65' opacity='0.85'/%3E%3Cpath d='M140 770 C 230 715, 395 720, 480 795 C 565 870, 525 975, 390 1010 C 255 1045, 115 985, 95 890 C 82 830, 100 795, 140 770 Z' stroke-width='1.55' opacity='0.76'/%3E%3Cpath d='M575 1030 C 645 870, 770 760, 910 815 C 1020 858, 1055 955, 1185 960 C 1340 966, 1510 910, 1680 940' stroke-width='1.5' opacity='0.74'/%3E%3Cpath d='M1210 -40 C 1275 45, 1420 65, 1540 15 C 1600 -10, 1645 -10, 1680 10' stroke-width='1.45' opacity='0.7'/%3E%3C/g%3E%3Cg fill='%23635032' font-family='monospace' font-size='11' letter-spacing='1.5' opacity='0.6'%3E%3Ctext x='236' y='406'%3E520%3C/text%3E%3Ctext x='1270' y='662'%3E640%3C/text%3E%3Ctext x='304' y='888'%3E410%3C/text%3E%3Ctext x='806' y='194'%3E13F%3C/text%3E%3C/g%3E%3C/svg%3E");
 }
 
 html[data-theme="light"] .card,
 html[data-theme="light"] .mission-hero {
-  background: rgba(255, 255, 255, 0.87);
+  background: rgba(252, 250, 244, 0.88);
+  border-color: rgba(59, 69, 48, 0.16);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
 }
 
 html[data-theme="light"] .today-spotlight {
-  background: rgba(247, 246, 240, 0.86);
+  background: rgba(244, 240, 228, 0.86);
+  border-left-color: #4b5e3a;
 }
 
 html[data-theme="light"] .topbar {
-  background: rgba(247, 246, 240, 0.92);
+  background: rgba(245, 241, 230, 0.92);
   border-bottom: 1px solid var(--hairline);
 }
 
+html[data-theme="light"] .mobile-dock {
+  background: rgba(245, 241, 230, 0.95);
+  border-top: 1px solid var(--hairline);
+}
+
+html[data-theme="light"] .btn-green,
+html[data-theme="light"] .btn-green:hover,
+html[data-theme="light"] .sub-nav-btn.active,
+html[data-theme="light"] .wave-pill.active,
+html[data-theme="light"] .rest-mode-pill.active,
+html[data-theme="light"] .toast,
+html[data-theme="light"] .workout-card:hover .btn-start-quiet {
+  color: #ffffff;
+}
+
+html[data-theme="light"] .btn-red {
+  background: rgba(220, 38, 38, 0.1);
+  border-color: rgba(220, 38, 38, 0.36);
+  color: #b91c1c;
+}
+html[data-theme="light"] .btn-red:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
 html[data-theme="light"] .brand-emblem-img {
-  border-color: rgba(185, 28, 28, 0.6);
-  box-shadow: 0 2px 8px rgba(20, 26, 21, 0.22);
+  border-color: rgba(75, 94, 58, 0.7);
+  box-shadow: 0 2px 8px rgba(27, 32, 22, 0.24);
 }
 
 /* Single-Page All-Rounds Sections Inside Active Workout */

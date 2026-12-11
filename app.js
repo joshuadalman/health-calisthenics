@@ -2427,7 +2427,7 @@
       document.documentElement.dataset.theme = t;
       try { localStorage.setItem("mr_theme", t); } catch {}
       if ($("btnThemeToggle")) $("btnThemeToggle").textContent = t === "light" ? "☾ Dark" : "☀ Light";
-      if ($("metaThemeColor")) $("metaThemeColor").setAttribute("content", t === "light" ? "#f2f1eb" : "#090c0a");
+      if ($("metaThemeColor")) $("metaThemeColor").setAttribute("content", t === "light" ? "#eee9dc" : "#0e120d");
     }
     applyTheme(document.documentElement.dataset.theme || "dark");
     $("btnThemeToggle")?.addEventListener("click", () => {

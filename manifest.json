@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#090c0a",
-  "theme_color": "#090c0a",
+  "background_color": "#0e120d",
+  "theme_color": "#0e120d",
   "icons": [
     {
       "src": "./dp-fist-bolt.png",
