@@ -2894,3 +2894,99 @@ html[data-theme="light"] .week-col.is-done .week-col-head {
     font-size: 0.62rem;
   }
 }
+
+/* ==================== CALM WEEK STRIP: HIGHLIGHT COMPLETED ONLY (v16.9) ==================== */
+.today-calm-hero .week-day,
+.today-calm-hero .week-day.day-train,
+.today-calm-hero .week-day.day-legs,
+.today-calm-hero .week-day.day-core,
+.today-calm-hero .week-day.day-run {
+  border-top-width: 1.5px;
+  border-color: var(--hairline-strong);
+  background: var(--surface-2);
+  box-shadow: none;
+  transform: none;
+}
+.today-calm-hero .week-day.day-rest {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.5;
+}
+.today-calm-hero .week-day.is-selected {
+  background: var(--surface-2);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+  transform: none;
+  opacity: 1;
+}
+.today-calm-hero .week-day.is-selected .week-day-tag {
+  color: var(--ink) !important;
+}
+.week-col.is-selected .week-col-head {
+  color: var(--ink);
+}
+
+/* Completed Workout = The Only Bold Green Highlight */
+.today-calm-hero .week-day.is-done {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: #22c55e;
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.20);
+  opacity: 1;
+}
+.today-calm-hero .week-day.is-done .week-day-tag {
+  color: #4ade80 !important;
+}
+.today-calm-hero .week-day.is-done.is-selected {
+  background: #16a34a;
+  border-color: #22c55e;
+  box-shadow: 0 4px 14px rgba(34, 197, 94, 0.30);
+}
+.today-calm-hero .week-day.is-done.is-selected .week-day-tag,
+.today-calm-hero .week-day.is-done.is-selected .week-done-check {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .today-calm-hero .week-day,
+html[data-theme="light"] .today-calm-hero .week-day.day-train,
+html[data-theme="light"] .today-calm-hero .week-day.day-legs,
+html[data-theme="light"] .today-calm-hero .week-day.day-core,
+html[data-theme="light"] .today-calm-hero .week-day.day-run {
+  background: #ffffff;
+  border-color: #d7dfe9;
+  border-top-width: 1.5px;
+  box-shadow: none;
+}
+html[data-theme="light"] .today-calm-hero .week-day.is-selected {
+  background: #ffffff;
+  border-color: #0f172a;
+  box-shadow: 0 0 0 1px #0f172a;
+}
+html[data-theme="light"] .today-calm-hero .week-day.is-selected .week-day-tag {
+  color: #0f172a !important;
+}
+html[data-theme="light"] .week-col.is-selected .week-col-head {
+  color: #0f172a;
+}
+html[data-theme="light"] .today-calm-hero .week-day.is-done {
+  background: #dcfce7;
+  border-color: #16a34a;
+  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.16);
+}
+html[data-theme="light"] .today-calm-hero .week-day.is-done .week-day-tag,
+html[data-theme="light"] .today-calm-hero .week-day.is-done .week-done-check {
+  color: #15803d !important;
+}
+html[data-theme="light"] .today-calm-hero .week-day.is-done.is-selected {
+  background: #15803d;
+  border-color: #15803d;
+}
+html[data-theme="light"] .today-calm-hero .week-day.is-done.is-selected .week-day-tag,
+html[data-theme="light"] .today-calm-hero .week-day.is-done.is-selected .week-done-check {
+  color: #ffffff !important;
+}
+@media (max-width: 760px) {
+  .week-col-head {
+    min-height: 16px;
+    flex-direction: row;
+  }
+}

@@ -671,12 +671,11 @@
                 ? "day-core"
                 : "day-train";
         return `
-          <div class="week-col ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}">
+          <div class="week-col ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}">
             <div class="week-col-head">
               <span>${esc(d.short)}</span>
-              ${isToday ? `<span class="week-today-dot">TODAY</span>` : ""}
             </div>
-            <button type="button" class="week-day ${kindCls} ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}" onclick="window._selectMissionDay(${d.day})" title="Click to preview ${esc(d.short)}: ${esc(focusTag)}">
+            <button type="button" class="week-day ${kindCls} ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}" onclick="window._selectMissionDay(${d.day})" title="Click to preview ${esc(d.short)}: ${esc(focusTag)}">
               <div class="week-day-tag">${esc(focusTag)}</div>
               ${isDone ? `<span class="week-done-check">✓</span>` : ""}
             </button>
