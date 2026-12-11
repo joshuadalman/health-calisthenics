@@ -1701,15 +1701,35 @@
     }
     if (type === "backoff3" || type === "backoff5") {
       const sets = type === "backoff5" ? 5 : 3;
-      return Array.from({ length: sets }, (_, i) => mk(`${opt.name} · Set ${i + 1}`, opt.reps, opt.cat, opt.timed));
+      return Array.from({ length: sets }, (_, i) => mk(`${opt.name} — Set ${i + 1}`, opt.reps, opt.cat, opt.timed));
     }
     if (type === "pyramid") {
-      return (opt.rungs || [3, 4, 6, 4, 3]).map((n, i) => mk(`${opt.name} · Rung ${i + 1}`, n, opt.cat, opt.timed));
+      return (opt.rungs || [3, 4, 6, 4, 3]).map((n, i) => mk(`${opt.name} — Step ${i + 1}`, n, opt.cat, opt.timed));
     }
     if ((opt.clusters || []).length > 1) {
-      return opt.clusters.map((n, i) => mk(`${opt.name} · Cluster ${i + 1}${i > 0 ? " (15s rest)" : ""}`, n, opt.cat, opt.timed));
+      return opt.clusters.map((n, i) => mk(i === 0 ? `${opt.name} — Mini-Set 1` : `${opt.name} — Rest 15s, then Mini-Set ${i + 1}`, n, opt.cat, opt.timed));
     }
     return [mk(opt.name, (opt.clusters || [20])[0], opt.cat, opt.timed)];
+  }
+
+  function getBonusHowToNote(type, opt) {
+    if (type === "peak") {
+      return "How to do it: Do 1 extra set of this harder movement for strict, clean reps. Stop right away if your form breaks down.";
+    }
+    if (type === "backoff3" || type === "backoff5") {
+      const sets = type === "backoff5" ? 5 : 3;
+      return `How to do it: Do ${sets} extra smooth, controlled sets with ~60 sec rest between sets — steady pace, no straining.`;
+    }
+    if (type === "pyramid") {
+      const unit = opt.timed ? "s" : "";
+      const seq = (opt.rungs || [1, 2, 3, 2, 1]).map((n) => `${n}${unit}`).join(" → ");
+      return `How to do it: Go up and back down (${seq}). Do Step 1, rest 20–30 sec, do Step 2, rest 20–30 sec, and keep going until all 5 boxes are checked.`;
+    }
+    if ((opt.clusters || []).length > 1) {
+      const seq = opt.clusters.join(" → ");
+      return `How to do it: Do ${seq} reps as 3 quick mini-sets, resting ONLY 15 seconds between each mini-set.`;
+    }
+    return "How to do it: Hit 20 total reps. Pause 3–5 seconds to catch your breath whenever you need, then keep going until you reach 20.";
   }
 
   function renderBonusPickerHtml(focus, bonusCount, peakCount, week) {
@@ -1735,35 +1755,35 @@
               <strong>Peak Set${peakCount >= 1 ? ` #${peakCount + 1}` : ""}</strong>
               <span class="badge">Strength</span>
             </div>
-            <p>1 harder variation × 3–5 strict reps. Great when you feel strong and want extra top-end work.</p>
+            <p>1 extra set of a harder variation for 3–5 strict reps when you still feel strong.</p>
           </button>
           <button type="button" class="bonus-opt-card" onclick="window._addBonusFinisher('backoff3')">
             <div class="row-between">
               <strong>Back-Off Volume (3×10)</strong>
               <span class="badge">Quality Vol</span>
             </div>
-            <p>3 crisp back-off sets at ~60% effort (60s rest). Builds muscle &amp; tendon resilience cleanly.</p>
+            <p>3 extra smooth sets of an easier move (~60s rest) to build muscle without joint wear.</p>
           </button>
           <button type="button" class="bonus-opt-card" onclick="window._addBonusFinisher('backoff5')">
             <div class="row-between">
               <strong>High-Volume Builder (5×10)</strong>
               <span class="badge">Hypertrophy</span>
             </div>
-            <p>5×10 controlled volume finisher on an easier, joint-friendly variation.</p>
+            <p>5 extra smooth sets of an easier move (~60s rest) for maximum pump &amp; endurance.</p>
           </button>
           <button type="button" class="bonus-opt-card" onclick="window._addBonusFinisher('pyramid')">
             <div class="row-between">
               <strong>Pyramid Ladder</strong>
               <span class="badge">Skill &amp; Reps</span>
             </div>
-            <p>Up-and-down rungs (short 20–30s breaths). Great for building unbroken pull-ups &amp; clean reps.</p>
+            <p>Step up then back down (e.g. 1 → 2 → 3 → 2 → 1 reps, 20–30s rest). Great for building pull-ups.</p>
           </button>
           <button type="button" class="bonus-opt-card" onclick="window._addBonusFinisher('burnout')">
             <div class="row-between">
               <strong>20-Rep Burnout / Rest-Pause</strong>
               <span class="badge">2-Min Finisher</span>
             </div>
-            <p>1 all-out 20-rep breather set or 3 quick rest-pause clusters (15s breaths) to empty the tank.</p>
+            <p>Hit 20 total reps (short 3–5s breaths allowed) or 3 quick mini-sets with 15s rests.</p>
           </button>
         </div>
       </div>`;
@@ -1806,23 +1826,14 @@
       backoff3: "Back-Off Volume (3×10)",
       backoff5: "High-Volume Builder (5×10)",
       pyramid: "Pyramid Ladder",
-      burnout: (opt.clusters || []).length > 1 ? "Rest-Pause Finisher" : "20-Rep Burnout (1×20)"
-    };
-    const notes = {
-      peak: "Harder leverage · stop immediately if form slows down.",
-      backoff3: "~60% controlled back-off volume · 60s rest between sets.",
-      backoff5: "~60% controlled back-off volume · 60s rest between sets.",
-      pyramid: "20–30s rest between rungs · keep every rep crisp & unbroken.",
-      burnout: (opt.clusters || []).length > 1
-        ? "1 hard set → 15s breath → max → 15s breath → max."
-        : "One 20-rep breather set · pause 3–5 sec at the top as needed."
+      burnout: (opt.clusters || []).length > 1 ? "Quick Burnout (3 Mini-Sets)" : "20-Rep Burnout"
     };
 
     return {
       round_num: wk.rounds.length + 1,
       label: labels[type] || "Bonus Finisher",
       isBonus: true, bonusType: type, bonusExKey: opt.key, collapsed: false,
-      bonusNote: notes[type] || "",
+      bonusNote: getBonusHowToNote(type, opt),
       done: false, isAmrap: false,
       moves: makeMovesForBonusOption(type, opt)
     };
@@ -1853,11 +1864,9 @@
     rd.bonusExKey = opt.key;
     rd.done = false;
     rd.moves = makeMovesForBonusOption(rd.bonusType, opt);
+    rd.bonusNote = getBonusHowToNote(rd.bonusType, opt);
     if (rd.bonusType === "burnout") {
-      rd.label = (opt.clusters || []).length > 1 ? "Rest-Pause Finisher" : "20-Rep Burnout (1×20)";
-      rd.bonusNote = (opt.clusters || []).length > 1
-        ? "1 hard set → 15s breath → max → 15s breath → max."
-        : "One 20-rep breather set · pause 3–5 sec at the top as needed.";
+      rd.label = (opt.clusters || []).length > 1 ? "Quick Burnout (3 Mini-Sets)" : "20-Rep Burnout";
     }
     renderActiveWorkout();
   };
@@ -2707,13 +2716,17 @@
         const cols = data.weeks.map((w) => `<td class="num">${m.weekTargets[w]}${m.timed ? "s" : ""}</td>`).join("");
         return `<tr><td><strong>${esc(m.exercise)}</strong></td>${cols}<td class="notes-col"></td></tr>`;
       }).join("");
+      const fmtUnit = (m) => m.timed ? `${m.target} sec` : `${m.target} ${m.target === 1 ? "rep" : "reps"}`;
       const finHtml = d.finishers.length ? `
         <div class="fin-box">
-          <div class="fin-title">Optional Bonus Finishers (Pick 1 or more when fresh)</div>
+          <div class="fin-title">Optional Bonus Finishers (Do after main rounds if you still have gas in the tank)</div>
           ${d.finishers.map((f) => `
             <div class="fin-item">
-              <strong>${esc(f.label)}:</strong> ${f.moves.map((m) => `☐ ${esc(m.exercise)} (${m.target}${m.timed ? "s" : " reps"})`).join(" · ")}
+              <div><strong>${esc(f.label)}</strong></div>
               ${f.note ? `<div class="fin-note">${esc(f.note)}</div>` : ""}
+              <div class="fin-steps">
+                ${f.moves.map((m) => `<span class="fin-step">☐ ${esc(m.exercise)}: <strong>${fmtUnit(m)}</strong></span>`).join("")}
+              </div>
             </div>`).join("")}
         </div>` : "";
       return `
@@ -2764,9 +2777,13 @@
   .chk { background: #f6f3eb; border: 1px solid #c9bfa9; padding: 2px 7px; border-radius: 4px; }
   .fin-box { margin-top: 10px; padding: 9px 11px; background: #f6f3eb; border-left: 3px solid #3a4c2c; border-radius: 4px; font-size: 0.82rem; }
   .fin-title { font-weight: 800; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.06em; color: #3a4c2c; margin-bottom: 4px; }
-  .fin-item { margin-top: 4px; }
-  .fin-note { font-size: 0.75rem; color: #555; margin-top: 1px; }
-  .wave-legend { font-size: 0.78rem; color: #4b5240; margin: 8px 0 14px; }
+  .fin-item { margin-top: 8px; padding-top: 6px; border-top: 1px dashed #d3ccb8; }
+  .fin-item:first-of-type { margin-top: 4px; padding-top: 0; border-top: 0; }
+  .fin-note { font-size: 0.78rem; color: #3f4636; margin: 2px 0 6px; }
+  .fin-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fin-step { background: #ffffff; border: 1px solid #c9bfa9; border-radius: 4px; padding: 3px 8px; font-size: 0.78rem; }
+  .howto-box { background: #f6f3eb; border: 1px solid #cfc9b9; border-radius: 6px; padding: 9px 12px; margin: 10px 0 14px; font-size: 0.8rem; color: #2c3424; }
+  .howto-box ul { margin: 4px 0 0; padding-left: 18px; }
   @media print { .no-print { display: none !important; } body { padding: 8px; } }
 </style>
 </head>
@@ -2784,7 +2801,14 @@
     <span><strong>Split Squat:</strong> ${data.benchmarks.squat}/leg</span>
     <span><strong>Plank:</strong> ${data.benchmarks.plank}s</span>
   </div>
-  <div class="wave-legend"><strong>4-Week Wave:</strong> W1 Base (65%) · W2 Build (75%) · W3 Peak (85% · Max Effort Final Round) · W4 Light Recovery (55%). Beat targets on main sets → bump baselines next cycle!</div>
+  <div class="howto-box">
+    <strong>How To Use This Sheet At The Gym:</strong>
+    <ul>
+      <li><strong>1 Round = all exercises in the day's table in order.</strong> Finish every exercise once, check off <code>☐ R1</code>, rest as needed, and repeat for the listed rounds.</li>
+      <li><strong>Follow your Week column:</strong> W1 = Base (65%) · W2 = Build (75%) · W3 = Peak (85% — push extra clean reps on the final round) · W4 = Light Recovery (55%).</li>
+      <li><strong>Optional Finishers</strong> are extra credit after your main rounds — follow the plain-English "How to do it" line on each one.</li>
+    </ul>
+  </div>
   <h3 style="margin:0 0 6px;font-size:0.9rem;text-transform:uppercase;letter-spacing:0.06em;">Weekly Schedule</h3>
   <table>
     <thead><tr><th>Day</th><th>Session</th><th>Format</th></tr></thead>
@@ -2815,7 +2839,11 @@
       if (d.finishers.length) {
         lines.push("  Optional Finishers:");
         d.finishers.forEach((f) => {
-          lines.push(`    + ${f.label}: ${f.moves.map((m) => `${m.exercise} (${m.target}${m.timed ? "s" : ""})`).join(", ")}`);
+          lines.push(`    + ${f.label}`);
+          if (f.note) lines.push(`      ${f.note}`);
+          f.moves.forEach((m) => {
+            lines.push(`      [ ] ${m.exercise}: ${m.target}${m.timed ? " sec" : (m.target === 1 ? " rep" : " reps")}`);
+          });
         });
       }
       lines.push("");
