@@ -4,6 +4,10 @@
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
 
   let STATE = {
     settings: {
@@ -719,13 +723,27 @@
           ? `<div class="today-stat-chips"><span class="today-stat-chip">GPS Run / Walk</span><span class="today-stat-chip">Guided Audio Cues</span></div>`
           : "";
 
+      const chosenIso = (() => {
+        if (!mondayStr) return todayISO();
+        const dt = new Date(`${mondayStr}T12:00:00`);
+        dt.setDate(dt.getDate() + (chosenDay?.day ?? 0));
+        return dt.toISOString().slice(0, 10);
+      })();
+      const isDayDone = Boolean(chosenIso && weekDone[chosenIso]);
+
       const primaryBtn = chosenDay?.type === "workout" && tpl
-        ? `<button class="btn btn-green btn-lg" style="flex:1;min-width:170px;" type="button" onclick="window._startCircuit('${esc(tpl.id)}')">Start Workout</button>`
+        ? `<button class="btn btn-green btn-lg" style="flex:1;min-width:160px;" type="button" onclick="window._startCircuit('${esc(tpl.id)}','${esc(chosenIso)}')">${isDayDone ? "Do Again" : "Start Workout"}</button>`
         : chosenDay?.type === "run"
-          ? `<button class="btn btn-green btn-lg" style="flex:1;min-width:170px;" type="button" onclick="window._launchMission('run','${esc(chosenDay.ref)}')">Open Run / Walk</button>`
+          ? `<button class="btn btn-green btn-lg" style="flex:1;min-width:160px;" type="button" onclick="window._launchMission('run','${esc(chosenDay.ref)}')">Open Run / Walk</button>`
           : chosenDay?._modified
-            ? `<button class="btn btn-lg" style="flex:1;min-width:170px;" type="button" onclick="window._clearDayOverride()">Restore Workout</button>`
-            : `<button class="btn btn-lg" style="flex:1;min-width:170px;" type="button" onclick="window._startCircuit('tpl_joint_flush')">Optional 20m Mobility</button>`;
+            ? `<button class="btn btn-lg" style="flex:1;min-width:160px;" type="button" onclick="window._clearDayOverride()">Restore Workout</button>`
+            : `<button class="btn btn-lg" style="flex:1;min-width:160px;" type="button" onclick="window._startCircuit('tpl_joint_flush','${esc(chosenIso)}')">Optional 20m Mobility</button>`;
+
+      const completeBtn = (chosenDay?.type === "workout" && tpl) || (chosenDay?.type === "run" && runP)
+        ? (isDayDone
+            ? `<button class="btn btn-lg" type="button" onclick="window._unmarkDayComplete('${esc(chosenIso)}')" title="Undo completion for this day">Completed ✓ · Undo</button>`
+            : `<button class="btn btn-lg" type="button" onclick="window._quickMarkDayComplete(${chosenDay.day})" title="Mark ${esc(fullDayNames[chosenDay.day])} complete without running timer">Mark Complete ✓</button>`)
+        : "";
 
       const modifyBtn = `<button class="btn btn-lg" type="button" onclick="window._openModifyModal('sore')">Modify</button>`;
       const resetLink = chosenDay?._modified && chosenDay?.type !== "skipped"
@@ -734,10 +752,10 @@
 
       $("missionTodayBar").innerHTML = `
         <div class="today-spotlight-body">
-          <div class="meta-kicker">${esc(fullDayNames[chosenDay?.day ?? 0])}${isToday ? " · TODAY" : ""} · ${esc(focusLabel.toUpperCase())}${chosenDay?._modified ? " · MODIFIED" : ""}</div>
+          <div class="meta-kicker">${esc(fullDayNames[chosenDay?.day ?? 0])}${isToday ? " · TODAY" : ""} · ${esc(focusLabel.toUpperCase())}${isDayDone ? " · COMPLETED ✓" : ""}${chosenDay?._modified ? " · MODIFIED" : ""}</div>
           <h2 class="mission-hero-title">${esc(title)}</h2>
           ${statChips}
-          <div class="today-cta-row">${primaryBtn}${modifyBtn}${resetLink}</div>
+          <div class="today-cta-row">${primaryBtn}${completeBtn}${modifyBtn}${resetLink}</div>
           <details class="today-preview-details">
             <summary>Workout Details &amp; Exercises</summary>
             <div class="today-preview-inner">
@@ -1305,8 +1323,93 @@
     }).join("") : `<div class="card"><p class="card-sub" style="margin:0;">No workouts match this filter. Try switching to All or check more gear under Progress &amp; Gear.</p></div>`;
   }
 
+  window._quickMarkDayComplete = async (dayIdx) => {
+    const track = getActiveTrack();
+    if (!track) return;
+    const s = STATE.stats || {};
+    const mondayStr = s.week_monday || "";
+    let isoDate = todayISO();
+    if (mondayStr) {
+      const dt = new Date(`${mondayStr}T12:00:00`);
+      dt.setDate(dt.getDate() + Number(dayIdx || 0));
+      isoDate = dt.toISOString().slice(0, 10);
+    }
+    const overrides = getDayOverrides();
+    const baseDay = (track.days || []).find((d) => d.day === Number(dayIdx));
+    if (!baseDay) return;
+    const ov = overrides[String(baseDay.day)];
+    const dayObj = ov ? { ...baseDay, type: ov.type, ref: ov.ref || "" } : baseDay;
+
+    if (dayObj.type === "workout") {
+      const tpl = (STATE.templates || []).find((t) => t.id === dayObj.ref);
+      if (!tpl) return;
+      const totalRds = (tpl.rounds || []).length;
+      const rounds = (tpl.rounds || []).map((r, idx) => ({
+        round_num: r.round_num || (idx + 1),
+        label: r.label || `Round ${idx + 1}`,
+        done: true,
+        moves: (r.moves || []).map((m) => {
+          const val = scaleMoveTarget531(m.exercise, m.target, totalRds);
+          return {
+            exercise: m.exercise,
+            target: val,
+            actual: val,
+            weight_lbs: Number(m.weight_lbs || inferMoveGearWeight(m.exercise, tpl.gear)),
+            category: m.category || "push",
+            done: true
+          };
+        })
+      }));
+      const res = await api("/api/sessions", "POST", {
+        template_id: tpl.id,
+        template_name: tpl.name,
+        env: tpl.gear || "zero",
+        session_date: isoDate,
+        duration_sec: Math.max(60, Number(tpl.est_min || 35) * 60),
+        vest_lbs: 0,
+        rpe: "solid",
+        rounds
+      });
+      STATE = res.state;
+      renderAll();
+      playTone(1046, 140, 2);
+      showToast(`${dayObj.short} marked complete ✓`);
+    } else if (dayObj.type === "run") {
+      const runP = (STATE.run_presets || []).find((r) => r.id === dayObj.ref);
+      const res = await api("/api/run_logs", "POST", {
+        run_date: isoDate,
+        preset_name: runP ? runP.name : "Run / Walk",
+        miles: 0,
+        duration_sec: 1800,
+        intervals_done: 1,
+        notes: "Marked complete manually"
+      });
+      STATE = res.state;
+      renderAll();
+      playTone(1046, 140, 2);
+      showToast(`${dayObj.short} run marked complete ✓`);
+    }
+  };
+
+  window._unmarkDayComplete = async (isoDate) => {
+    const sessMatches = (STATE.sessions || []).filter((x) => x.session_date === isoDate);
+    const runMatches = (STATE.run_logs || []).filter((x) => x.run_date === isoDate);
+    if (!sessMatches.length && !runMatches.length) return;
+    if (!confirm(`Undo completed workout logged for ${isoDate}?`)) return;
+    for (const s of sessMatches) {
+      const res = await api(`/api/sessions/${encodeURIComponent(s.id)}`, "DELETE");
+      if (res?.state) STATE = res.state;
+    }
+    for (const r of runMatches) {
+      const res = await api(`/api/run_logs/${encodeURIComponent(r.id)}`, "DELETE");
+      if (res?.state) STATE = res.state;
+    }
+    renderAll();
+    showToast("Marked incomplete.");
+  };
+
   // ==================== ACTIVE WORKOUT HUD (FOLD-CLOTHES FRIENDLY!) ====================
-  window._startCircuit = (tplId) => {
+  window._startCircuit = (tplId, targetSessionDate = null) => {
     const t = (STATE.templates || []).find((x) => x.id === tplId);
     if (!t) return;
     if (ACTIVE_WORKOUT?.clockTimer) clearInterval(ACTIVE_WORKOUT.clockTimer);
@@ -1326,6 +1429,7 @@
 
     ACTIVE_WORKOUT = {
       id: t.id, name: t.name, env: t.gear || "zero", mode: t.mode || "density",
+      sessionDate: targetSessionDate || todayISO(),
       restSec: Number(t.rest_sec || defaultRest), restMode: savedRestMode,
       vestLbs: 0, rpe: "solid",
       viewIdx: 0, primerOpen: false, primerDone: {}, startedAt: Date.now(), clockTimer: null,
@@ -2427,7 +2531,8 @@
       }));
       const res = await api("/api/sessions", "POST", {
         template_id: ACTIVE_WORKOUT.id, template_name: ACTIVE_WORKOUT.name,
-        env: ACTIVE_WORKOUT.env, duration_sec: durSec, vest_lbs: 0,
+        env: ACTIVE_WORKOUT.env, session_date: ACTIVE_WORKOUT.sessionDate || todayISO(),
+        duration_sec: durSec, vest_lbs: 0,
         rpe: ACTIVE_WORKOUT.rpe || "solid", rounds: payloadRounds
       });
       STATE = res.state;
