@@ -3099,6 +3099,23 @@ body::before {
   background: #050505;
 }
 
+.brand-title {
+  font-size: 1.55rem;
+  letter-spacing: 0.09em;
+  color: var(--ink);
+}
+
+.brand-sub {
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  color: var(--ocp-tan);
+  margin-top: 2px;
+}
+
+html[data-theme="light"] .brand-sub {
+  color: #3a4c2c;
+}
+
 /* Daytime OCP Inverse: Toned-Down Field Stone-Tan / Muted Khaki + Deep Olive Drab Accents */
 html[data-theme="light"] {
   --bg: #d3cab7;
@@ -3326,6 +3343,17 @@ html[data-theme="light"] .workout-round-section.is-complete .workout-round-title
   .brand-emblem-img {
     width: 38px;
     height: 38px;
+  }
+  .brand-lockup {
+    gap: 9px;
+  }
+  .brand-title {
+    font-size: 1.24rem;
+    letter-spacing: 0.08em;
+  }
+  .brand-sub {
+    font-size: 0.5rem;
+    letter-spacing: 0.11em;
   }
   .workout-round-section {
     padding: 11px 10px;

@@ -1,7 +1,7 @@
 {
-  "name": "13F Calisthenics",
-  "short_name": "13F PT",
-  "description": "Personal 13F Calisthenics — 4-week plans, Daily 100 challenge, sore swaps & GPS Run/Walk.",
+  "name": "Death Proof Calisthenics",
+  "short_name": "Death Proof",
+  "description": "Death Proof Calisthenics — 4-week plans, Daily 100 challenge, sore swaps & GPS Run/Walk.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
