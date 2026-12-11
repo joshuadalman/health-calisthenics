@@ -3461,6 +3461,24 @@ html[data-theme="light"] .rep-input {
   border-color: rgba(34, 197, 94, 0.6);
   border-left-color: #22c55e;
 }
+.move-history-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 3px;
+  letter-spacing: 0.02em;
+}
+.export-finisher-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .export-finisher-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .workout-round-head.is-clickable {
   cursor: pointer;
   user-select: none;

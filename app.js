@@ -223,15 +223,24 @@
     if (subTarget) switchSubTab(main, subTarget);
   }
 
-  // ==================== RIR WAVE CALISTHENICS AUTO-SCALER ====================
+  // ==================== 4-WEEK WAVE CALISTHENICS AUTO-SCALER ====================
   function getCycleWeek() {
     const w = Number(STATE.settings?.cycle_week || 1);
     return WAVE_META[w] ? w : 1;
   }
 
-  function scaleMoveTarget531(exName, baseTarget, roundCount) {
+  function getCycleNumber() {
+    const fromState = Number(STATE.settings?.cycle_number || 0);
+    if (fromState >= 1) return fromState;
+    try {
+      const saved = Number(localStorage.getItem("dp_cycle_number") || 1);
+      return saved >= 1 ? saved : 1;
+    } catch { return 1; }
+  }
+
+  function scaleMoveTarget531(exName, baseTarget, roundCount, overrideWeek = null) {
     const s = STATE.settings || {};
-    const week = getCycleWeek();
+    const week = (overrideWeek && WAVE_META[overrideWeek]) ? overrideWeek : getCycleWeek();
     const wave = WAVE_META[week];
     const base = Math.max(1, Number(baseTarget || 10));
     if (!s.use_531_scaling) return base;
@@ -253,11 +262,15 @@
       return Math.max(15, Math.round((base * (wave.pct / 0.75)) / 5) * 5);
     }
 
-    // Divide working volume cleanly by round count so 10-round circuits stay crisp and 3-4 round strength days push harder
+    // Divide working volume cleanly by round count so 10-round circuits stay crisp and 3-5 round strength days push harder
     const setDivisor = roundCount >= 8 ? 3.2 : roundCount >= 5 ? 2.2 : 1.55;
 
     if ((ex.includes("pull-up") || ex.includes("pullup") || ex.includes("chin-up")) && !ex.includes("scapular")) {
-      return Math.max(1, Math.round((prPull * wave.pct) / (roundCount >= 8 ? 2.8 : 1.45)));
+      // Science leverage adjustment: wide-grip / explosive / archer / L-sit pull-ups are ~65% of standard pull-up max; chin-ups ~110%
+      const isHardPull = ex.includes("wide") || ex.includes("archer") || ex.includes("chest-to-bar") || ex.includes("explosive") || ex.includes("l-sit") || ex.includes("commando") || ex.includes("towel");
+      const isChin = ex.includes("chin-up") || ex.includes("underhand") || ex.includes("neutral");
+      const effPull = isHardPull ? prPull * 0.65 : (isChin ? prPull * 1.1 : prPull);
+      return Math.max(1, Math.round((effPull * wave.pct) / (roundCount >= 8 ? 2.8 : 1.45)));
     }
     if (ex.includes("push-up") || ex.includes("pushup")) {
       // Scale harder leverage variations down appropriately so targets stay realistic and joint-safe
@@ -615,9 +628,10 @@
     const week = getCycleWeek();
     const wave = WAVE_META[week];
 
-    // Wave pills
+    // Wave pills & Cycle badge
     document.querySelectorAll("[data-week]").forEach((b) => b.classList.toggle("active", Number(b.dataset.week) === week));
     if ($("cycleWeekSelect")) $("cycleWeekSelect").value = String(week);
+    if ($("cycleNumBadge")) $("cycleNumBadge").textContent = `C${getCycleNumber()}`;
 
     // Track selector
     const sel = $("programTrackSelect");
@@ -1475,6 +1489,7 @@
     const bonusRounds = rounds.filter((r) => r.isBonus);
     const bonusCount = bonusRounds.length;
     const peakCount = bonusRounds.filter((r) => r.bonusType === "peak").length;
+    const exHistory = buildExerciseHistoryMap();
 
     const roundsHtml = rounds.map((rd, ri) => {
       const rdTotal = (rd.moves || []).length;
@@ -1515,6 +1530,8 @@
               const hKey = `${ri}:${mi}`;
               const isHolding = HOLD_KEY === hKey && Boolean(HOLD_TIMER);
               const holdSecs = (HOLD_KEY === hKey && HOLD_LEFT > 0) ? HOLD_LEFT : Math.max(5, Number(m.actual || 30));
+              const hist = exHistory[normalizeExKey(m.exercise)];
+              const histUnit = timed ? "s" : "";
               return `
               <div class="focus-move-row ${m.isDrop ? "is-drop-set" : ""} ${isDone ? "is-done" : ""}">
                 <div class="focus-move-main">
@@ -1524,6 +1541,7 @@
                       <div class="focus-move-name">${esc(m.exercise)}</div>
                       ${showWt && !m.isDrop ? `<button type="button" class="btn-demo-mini" onclick="window._addDropSet(${ri},${mi})">+ Drop</button>` : ""}
                     </div>
+                    ${hist ? `<div class="move-history-tag num">Last: ${hist.last}${histUnit} · Best: ${hist.best}${histUnit}</div>` : ""}
                     ${showWt ? `
                       <div class="row" style="gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
                         <label class="hud-load-box" style="padding:3px 7px;">
@@ -1572,6 +1590,43 @@
           <button type="button" class="btn btn-green btn-lg" style="width:100%;" onclick="window._finishActiveSession()">Finish &amp; Log Workout →</button>
         </div>
       </div>`;
+  }
+
+  function normalizeExKey(name) {
+    return String(name || "")
+      .toLowerCase()
+      .replace(/\s*·\s*(set|rung|cluster)\s*\d+.*$/i, "")
+      .replace(/\s*\(drop set\)\s*/gi, "")
+      .trim();
+  }
+
+  function buildExerciseHistoryMap() {
+    const map = {};
+    const sessions = STATE.sessions || [];
+    for (let si = 0; si < sessions.length; si++) {
+      const sess = sessions[si];
+      const byEx = {};
+      (sess.rounds || []).forEach((r) => {
+        (r.moves || []).forEach((m) => {
+          const val = Number(m.actual ?? m.reps ?? 0);
+          if (val <= 0) return;
+          const k = normalizeExKey(m.exercise);
+          if (!k) return;
+          if (!byEx[k]) byEx[k] = [];
+          byEx[k].push(val);
+        });
+      });
+      Object.entries(byEx).forEach(([k, vals]) => {
+        const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+        const mx = Math.max(...vals);
+        if (!map[k]) {
+          map[k] = { last: avg, best: mx };
+        } else if (mx > map[k].best) {
+          map[k].best = mx;
+        }
+      });
+    }
+    return map;
   }
 
   function detectWorkoutFocus(wk) {
@@ -2182,10 +2237,59 @@
     showToast(`Swapped to ${newName}`);
   };
 
+  window._advanceTrainingWeek = async (bumpCycle = false) => {
+    const curWeek = getCycleWeek();
+    const curCycle = getCycleNumber();
+    const s = STATE.settings || {};
+    let patch;
+    let msg;
+    if (bumpCycle || curWeek >= 4) {
+      const nextCycle = curCycle + 1;
+      patch = {
+        cycle_week: 1,
+        cycle_number: nextCycle,
+        pr_pushups: Number(s.pr_pushups || 35) + 2,
+        pr_pullups: Number(s.pr_pullups || 8) + 1,
+        pr_squats: Number(s.pr_squats || 16) + 2,
+        pr_plank: Number(s.pr_plank || 90) + 5
+      };
+      try { localStorage.setItem("dp_cycle_number", String(nextCycle)); } catch {}
+      msg = `Cycle ${nextCycle} started — baselines bumped & targets upgraded!`;
+    } else {
+      const nextWeek = curWeek + 1;
+      patch = { cycle_week: nextWeek };
+      msg = `Advanced to ${WAVE_META[nextWeek].label}!`;
+    }
+    const res = await api("/api/settings", "POST", patch);
+    STATE = res.state;
+    if (!STATE.settings.cycle_number && patch.cycle_number) STATE.settings.cycle_number = patch.cycle_number;
+    const box = document.getElementById("debriefCycleBox");
+    if (box) {
+      box.innerHTML = `<strong style="color:var(--green);">✓ ${esc(msg)}</strong>`;
+    }
+    renderAll();
+    showToast(msg);
+  };
+
   function showVerdict(summary, perf = null) {
     if (!summary) return;
     const imp = describeSessionImpact(summary);
     const s = STATE.stats || {};
+    const curWeek = getCycleWeek();
+    const curCycle = getCycleNumber();
+    const weekHit = Number(s.weekly_sessions_count || 0) >= Number(s.weekly_goal || 4);
+    const cycleHtml = weekHit ? (curWeek >= 4
+      ? `<div class="card-soft stack" id="debriefCycleBox" style="gap:8px;border-color:rgba(34,197,94,0.55);background:rgba(34,197,94,0.09);">
+          <strong style="font-size:0.84rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--green);">Cycle ${curCycle} Complete!</strong>
+          <div style="font-size:0.85rem;color:var(--ink);">You finished your 4-week block. Ready to bump your baselines (+2 Push / +1 Pull / +2 Squats / +5s Plank) and launch Cycle ${curCycle + 1}?</div>
+          <button class="btn btn-green btn-sm" type="button" onclick="window._advanceTrainingWeek(true)">Start Cycle ${curCycle + 1} · Week 1 →</button>
+        </div>`
+      : `<div class="card-soft stack" id="debriefCycleBox" style="gap:8px;border-color:rgba(34,197,94,0.55);background:rgba(34,197,94,0.09);">
+          <strong style="font-size:0.84rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--green);">Week ${curWeek} Goal Complete!</strong>
+          <div style="font-size:0.85rem;color:var(--ink);">Ready to step up to <strong>${esc(WAVE_META[curWeek + 1].label)}</strong> for next week?</div>
+          <button class="btn btn-green btn-sm" type="button" onclick="window._advanceTrainingWeek(false)">Advance to Week ${curWeek + 1} →</button>
+        </div>`)
+      : "";
     const warnHtml = s.push_pull_status === "push_heavy"
       ? `<div class="guardrail-banner alert"><span><strong>Overwork Heads-Up:</strong> Push sets are ${s.push_pull_ratio}× Pull over the last 7 days — make your next upper session Pull / Back focused.</span></div>`
       : "";
@@ -2215,6 +2319,7 @@
           <div class="debrief-stat"><div class="debrief-stat-lbl">Week Goal</div><div class="debrief-stat-val">${s.weekly_sessions_count || 0}/${s.weekly_goal || 4}</div></div>
         </div>
       </div>
+      ${cycleHtml}
       ${perfHtml}
       <div class="card-soft stack" style="gap:6px;">
         <strong style="font-size:0.84rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--crimson-bright);">What This Workout Did For You</strong>
@@ -2480,6 +2585,244 @@
   }
 
   // ==================== PROGRESS & GEAR ====================
+  function isLightPrehabExercise(name) {
+    const n = String(name || "").toLowerCase();
+    return /pull-?apart|face pull|scapular|cat-?cow|t-spine|world's greatest|arm circle|band dislocate|wrist|ankle|mobility|stretch|90\/90/.test(n);
+  }
+
+  function computeWeeklyHardSets() {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 6);
+    const cutoffIso = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, "0")}-${String(cutoff.getDate()).padStart(2, "0")}`;
+    const out = { push: 0, pull: 0, legs: 0, core: 0 };
+    (STATE.sessions || []).forEach((sess) => {
+      if (String(sess.session_date || "") < cutoffIso) return;
+      (sess.rounds || []).forEach((r) => {
+        (r.moves || []).forEach((m) => {
+          if (isLightPrehabExercise(m.exercise)) return;
+          const c = String(m.category || "").toLowerCase();
+          if (out[c] !== undefined) out[c] += 1;
+        });
+      });
+    });
+    return out;
+  }
+
+  // ==================== DOWNLOAD / PRINT / SHARE 4-WEEK PLAN ====================
+  function openExportPlanModal() {
+    const track = getActiveTrack();
+    const cycle = getCycleNumber();
+    if ($("expPlanTitle")) {
+      $("expPlanTitle").value = `${track?.name || "Death Proof · 4-Week Plan"} (Cycle ${cycle})`;
+    }
+    openModal("exportPlanModal");
+  }
+  window._openExportPlanModal = openExportPlanModal;
+
+  function getSelectedExportFinishers() {
+    return Array.from(document.querySelectorAll("#expFinishersWrap input[type='checkbox']:checked")).map((cb) => cb.value);
+  }
+
+  function buildExportPlanData() {
+    const track = getActiveTrack();
+    const s = STATE.settings || {};
+    const curWeek = getCycleWeek();
+    const cycle = getCycleNumber();
+    const title = ($("expPlanTitle")?.value || "").trim() || `${track?.name || "Death Proof Plan"} (Cycle ${cycle})`;
+    const scope = $("expPlanScope")?.value || "all";
+    const weeks = scope === "current" ? [curWeek] : [1, 2, 3, 4];
+    const finishers = getSelectedExportFinishers();
+    const dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const days = (track?.days || []).map((d, idx) => {
+      const tpl = d.type === "workout" ? (STATE.templates || []).find((t) => t.id === d.ref) : null;
+      const run = d.type === "run" ? (STATE.run_presets || []).find((r) => r.id === d.ref) : null;
+      const rds = tpl ? (tpl.rounds || []) : [];
+      const rdCount = rds.length;
+      const uniqueMoves = [];
+      const seen = new Set();
+      rds.forEach((r) => {
+        (r.moves || []).forEach((m) => {
+          if (!seen.has(m.exercise)) {
+            seen.add(m.exercise);
+            const timed = isTimedExercise(m.exercise);
+            const weekTargets = {};
+            weeks.forEach((w) => {
+              weekTargets[w] = scaleMoveTarget531(m.exercise, m.target, rdCount, w);
+            });
+            uniqueMoves.push({ exercise: m.exercise, category: m.category || "", timed, weekTargets });
+          }
+        });
+      });
+      let dayFinishers = [];
+      if (tpl && finishers.length) {
+        const fakeWk = { name: tpl.name, rounds: rds };
+        dayFinishers = finishers.map((ftype) => {
+          const rd = buildBonusFinisherRound(ftype, fakeWk);
+          return {
+            label: rd.label,
+            note: rd.bonusNote,
+            moves: (rd.moves || []).map((m) => ({
+              exercise: m.exercise,
+              target: m.target,
+              timed: Boolean(m.timed)
+            }))
+          };
+        });
+      }
+      return {
+        dayName: dayNames[idx] || `Day ${idx + 1}`,
+        type: d.type,
+        title: tpl ? tpl.name : (run ? run.name : (d.label || "Rest & Recovery")),
+        estMin: tpl ? Number(tpl.est_min || 35) : (run ? 30 : 0),
+        roundsCount: rdCount,
+        moves: uniqueMoves,
+        finishers: dayFinishers,
+        runNotes: run?.notes || ""
+      };
+    });
+    return {
+      title, scope, weeks, cycle, curWeek,
+      benchmarks: {
+        push: Number(s.pr_pushups || 35),
+        pull: Number(s.pr_pullups || 8),
+        squat: Number(s.pr_squats || 16),
+        plank: Number(s.pr_plank || 90)
+      },
+      days
+    };
+  }
+
+  function generatePrintablePlanHtml(data) {
+    const weekHeadCols = data.weeks.map((w) => `<th>W${w}<br/><small>${Math.round(WAVE_META[w].pct * 100)}%</small></th>`).join("");
+    const schedRows = data.days.map((d) => `
+      <tr>
+        <td><strong>${esc(d.dayName)}</strong></td>
+        <td>${esc(d.title)}</td>
+        <td>${d.type === "workout" ? `${d.roundsCount} rounds · ~${d.estMin}m` : (d.type === "run" ? "Cardio / Run-Walk" : "Rest & Mobility")}</td>
+      </tr>`).join("");
+
+    const workoutCards = data.days.filter((d) => d.type === "workout").map((d) => {
+      const boxes = Array.from({ length: Math.min(10, Math.max(1, d.roundsCount)) }, (_, i) => `<span class="chk">☐ R${i + 1}</span>`).join(" ");
+      const moveRows = d.moves.map((m) => {
+        const cols = data.weeks.map((w) => `<td class="num">${m.weekTargets[w]}${m.timed ? "s" : ""}</td>`).join("");
+        return `<tr><td><strong>${esc(m.exercise)}</strong></td>${cols}<td class="notes-col"></td></tr>`;
+      }).join("");
+      const finHtml = d.finishers.length ? `
+        <div class="fin-box">
+          <div class="fin-title">Optional Bonus Finishers (Pick 1 or more when fresh)</div>
+          ${d.finishers.map((f) => `
+            <div class="fin-item">
+              <strong>${esc(f.label)}:</strong> ${f.moves.map((m) => `☐ ${esc(m.exercise)} (${m.target}${m.timed ? "s" : " reps"})`).join(" · ")}
+              ${f.note ? `<div class="fin-note">${esc(f.note)}</div>` : ""}
+            </div>`).join("")}
+        </div>` : "";
+      return `
+        <section class="wk-card">
+          <div class="wk-head">
+            <div>
+              <span class="kicker">${esc(d.dayName.toUpperCase())}</span>
+              <h2>${esc(d.title)}</h2>
+            </div>
+            <div class="wk-meta">${d.roundsCount} Rounds · ~${d.estMin} min</div>
+          </div>
+          <div class="round-checks">${boxes}</div>
+          <table>
+            <thead>
+              <tr><th>Exercise</th>${weekHeadCols}<th>Actual / Notes</th></tr>
+            </thead>
+            <tbody>${moveRows}</tbody>
+          </table>
+          ${finHtml}
+        </section>`;
+    }).join("");
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${esc(data.title)}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color: #161b12; background: #ffffff; margin: 0; padding: 24px; max-width: 900px; margin-inline: auto; line-height: 1.45; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2.5px solid #2c3a21; padding-bottom: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.55rem; letter-spacing: 0.04em; text-transform: uppercase; }
+  .sub { font-size: 0.84rem; color: #4b5240; margin-top: 3px; }
+  .bench { display: flex; gap: 12px; flex-wrap: wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; background: #f3efe4; border: 1px solid #c9bfa9; padding: 7px 11px; border-radius: 6px; }
+  .print-btn { background: #3a4c2c; color: #fff; border: 0; padding: 9px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem; }
+  th, td { border: 1px solid #cfc9b9; padding: 7px 9px; text-align: left; }
+  th { background: #ece7da; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  td.num, th:not(:first-child):not(:last-child) { text-align: center; font-family: ui-monospace, Menlo, monospace; }
+  td.notes-col { width: 22%; }
+  .wk-card { border: 1.5px solid #9ea192; border-radius: 8px; padding: 14px 16px; margin-top: 16px; break-inside: avoid; page-break-inside: avoid; }
+  .wk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .kicker { font-family: ui-monospace, Menlo, monospace; font-size: 0.72rem; font-weight: 800; color: #3a4c2c; letter-spacing: 0.08em; }
+  .wk-head h2 { margin: 2px 0 0; font-size: 1.12rem; }
+  .wk-meta { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; color: #4b5240; font-weight: 700; }
+  .round-checks { display: flex; gap: 8px; flex-wrap: wrap; margin: 9px 0 4px; font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; color: #2c3a21; }
+  .chk { background: #f6f3eb; border: 1px solid #c9bfa9; padding: 2px 7px; border-radius: 4px; }
+  .fin-box { margin-top: 10px; padding: 9px 11px; background: #f6f3eb; border-left: 3px solid #3a4c2c; border-radius: 4px; font-size: 0.82rem; }
+  .fin-title { font-weight: 800; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.06em; color: #3a4c2c; margin-bottom: 4px; }
+  .fin-item { margin-top: 4px; }
+  .fin-note { font-size: 0.75rem; color: #555; margin-top: 1px; }
+  .wave-legend { font-size: 0.78rem; color: #4b5240; margin: 8px 0 14px; }
+  @media print { .no-print { display: none !important; } body { padding: 8px; } }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>${esc(data.title)}</h1>
+      <div class="sub">Death Proof Calisthenics · Cycle ${data.cycle} · Science-Scaled Bodyweight Progression</div>
+    </div>
+    <button class="print-btn no-print" onclick="window.print()">Print / Save PDF</button>
+  </div>
+  <div class="bench">
+    <span><strong>Push Max:</strong> ${data.benchmarks.push}</span>
+    <span><strong>Pull Max:</strong> ${data.benchmarks.pull}</span>
+    <span><strong>Split Squat:</strong> ${data.benchmarks.squat}/leg</span>
+    <span><strong>Plank:</strong> ${data.benchmarks.plank}s</span>
+  </div>
+  <div class="wave-legend"><strong>4-Week Wave:</strong> W1 Base (65%) · W2 Build (75%) · W3 Peak (85% · Max Effort Final Round) · W4 Light Recovery (55%). Beat targets on main sets → bump baselines next cycle!</div>
+  <h3 style="margin:0 0 6px;font-size:0.9rem;text-transform:uppercase;letter-spacing:0.06em;">Weekly Schedule</h3>
+  <table>
+    <thead><tr><th>Day</th><th>Session</th><th>Format</th></tr></thead>
+    <tbody>${schedRows}</tbody>
+  </table>
+  ${workoutCards}
+</body>
+</html>`;
+  }
+
+  function generatePlainTextPlan(data) {
+    const lines = [
+      data.title.toUpperCase(),
+      `Baselines: Push ${data.benchmarks.push} | Pull ${data.benchmarks.pull} | Split Squat ${data.benchmarks.squat}/leg | Plank ${data.benchmarks.plank}s`,
+      `Wave: W1 Base (65%) | W2 Build (75%) | W3 Peak (85%) | W4 Light (55%)`,
+      ""
+    ];
+    data.days.forEach((d) => {
+      if (d.type !== "workout") {
+        lines.push(`${d.dayName.toUpperCase()}: ${d.title}`);
+        return;
+      }
+      lines.push(`=== ${d.dayName.toUpperCase()}: ${d.title} (${d.roundsCount} rounds · ~${d.estMin}m) ===`);
+      d.moves.forEach((m) => {
+        const wStr = data.weeks.map((w) => `W${w}:${m.weekTargets[w]}${m.timed ? "s" : ""}`).join(" / ");
+        lines.push(`  • ${m.exercise} — ${wStr}`);
+      });
+      if (d.finishers.length) {
+        lines.push("  Optional Finishers:");
+        d.finishers.forEach((f) => {
+          lines.push(`    + ${f.label}: ${f.moves.map((m) => `${m.exercise} (${m.target}${m.timed ? "s" : ""})`).join(", ")}`);
+        });
+      }
+      lines.push("");
+    });
+    return lines.join("\n");
+  }
+
   function renderProgress() {
     const s = STATE.stats || {};
     if ($("statBestDensity")) $("statBestDensity").textContent = `${s.best_density || 0} /min`;
@@ -2492,19 +2835,20 @@
     if ($("statLatestBody")) $("statLatestBody").textContent = latestChk ? `${latestChk.weight_lbs || "—"} lb` : "—";
     if ($("statBodyTrend")) $("statBodyTrend").textContent = latestChk ? `Max Push: ${latestChk.max_pushups || 0} · Max Pull: ${latestChk.max_pullups || 0}` : "Log PR & weight check-in below";
 
-    // Weekly Working Sets Grid (Science Sweet Spot: 10–16 sets/wk)
+    // Weekly Hard Working Sets Grid (Science Sweet Spot: 10–20 sets/wk · excludes light prehab/mobility drills)
     const wsGrid = $("weeklySetsGrid");
     if (wsGrid) {
+      const hard = computeWeeklyHardSets();
       const buckets = [
-        { name: "Push Sets (7d)", val: Number(s.week_push_sets || 0) },
-        { name: "Pull Sets (7d)", val: Number(s.week_pull_sets || 0) },
-        { name: "Leg Sets (7d)", val: Number(s.week_leg_sets || 0) },
-        { name: "Core Sets (7d)", val: Number(s.week_core_sets || 0) }
+        { name: "Push Hard Sets (7d)", val: hard.push },
+        { name: "Pull Hard Sets (7d)", val: hard.pull },
+        { name: "Leg Hard Sets (7d)", val: hard.legs },
+        { name: "Core Hard Sets (7d)", val: hard.core }
       ];
       wsGrid.innerHTML = buckets.map((b) => {
-        const cls = b.val >= 18 ? "fatigued" : b.val >= 10 ? "fresh" : "moderate";
-        const tag = b.val >= 18 ? "HIGH / OVERWORK" : b.val >= 10 ? "OPTIMAL (10–16)" : b.val >= 4 ? "MAINTENANCE" : "LOW";
-        const pct = Math.min(100, Math.round((b.val / 16) * 100));
+        const cls = b.val >= 22 ? "fatigued" : b.val >= 10 ? "fresh" : "moderate";
+        const tag = b.val >= 22 ? "HIGH / OVERWORK" : b.val >= 10 ? "SWEET SPOT (10–20)" : b.val >= 4 ? "BUILDING" : "LOW";
+        const pct = Math.min(100, Math.round((b.val / 20) * 100));
         return `
           <div class="rec-tile ${cls}">
             <div class="rec-tile-name">${esc(b.name)}</div>
@@ -3078,6 +3422,60 @@
       } finally {
         e.target.value = "";
       }
+    });
+
+    // Download / Print / Share 4-Week Plan Modal
+    $("btnOpenExportPlan")?.addEventListener("click", openExportPlanModal);
+    $("btnPrintPlanSheet")?.addEventListener("click", () => {
+      const data = buildExportPlanData();
+      const html = generatePrintablePlanHtml(data);
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+        setTimeout(() => { try { win.print(); } catch {} }, 250);
+      } else {
+        // Fallback for iPhone standalone PWA where window.open is blocked: download clean HTML sheet
+        const blob = new Blob([html], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `death-proof-plan-c${data.cycle}.html`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Plan sheet downloaded — open it in Files/Safari to print or share!");
+      }
+      closeModal("exportPlanModal");
+    });
+    $("btnDownloadPlanHtml")?.addEventListener("click", () => {
+      const data = buildExportPlanData();
+      const html = generatePrintablePlanHtml(data);
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `death-proof-plan-c${data.cycle}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Shareable workout sheet (.html) downloaded!");
+      closeModal("exportPlanModal");
+    });
+    $("btnCopyPlanText")?.addEventListener("click", async () => {
+      const txt = generatePlainTextPlan(buildExportPlanData());
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("Plan copied — ready to paste into Messages or Notes!");
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("Plan copied to clipboard!");
+      }
+      closeModal("exportPlanModal");
     });
 
     // Modals
