@@ -41,7 +41,7 @@
   let ACTIVE_WORKOUT = null;
   let REST_LEFT = 0;
   let REST_TIMER = null;
-  let SELECTED_ANCHORS = new Set(["tpl_josh_10x", "tpl_navy_seal_burpees"]);
+  let SELECTED_ANCHORS = new Set(["tpl_barbara_scaled", "tpl_navy_seal_burpees"]);
   let ACTIVE_SORE_AREA = "back";
   let SELECTED_DAY_IDX = null;
   let ACTIVE_MODIFY_TAB = "sore";
@@ -64,8 +64,8 @@
       title: "Fat Loss & Conditioning",
       tag: "High Pace · Sweat & Stamina",
       bestFor: "Best if you want to lean out, build work capacity, and keep your cardio engine sharp for PT tests.",
-      splitPills: ["10-Rd Circuit", "Spine-Safe Core", "Legs & Glutes", "Back & Posture", "12-Rd Cindy"],
-      workouts: ["tpl_josh_10x", "tpl_mcgill_core", "tpl_strength_lower", "tpl_shoulder_armor_pull", "tpl_cindy_12"],
+      splitPills: ["Barbara 5-Rd", "Spine-Safe Core", "Legs & Glutes", "Back & Posture", "12-Rd Cindy"],
+      workouts: ["tpl_barbara_scaled", "tpl_mcgill_core", "tpl_strength_lower", "tpl_shoulder_armor_pull", "tpl_cindy_12"],
       zeroFallbacks: ["tpl_century_club", "tpl_mcgill_core", "tpl_split_squat_legs", "tpl_zero_bar_back", "tpl_juarez_valley"],
       cardioRef: "run_tactical_30"
     },
@@ -403,6 +403,49 @@
     };
   }
 
+  // ==================== PLAN START DATE (Day 1 lands on the chosen date, not always Monday) ====================
+  const DAY_SHORTS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+  const DAY_LONGS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+  function isoWeekdayIdx(iso) {
+    const d = new Date(`${iso}T12:00:00`);
+    return (d.getDay() + 6) % 7; // Mon=0..Sun=6
+  }
+
+  function addDaysIso(iso, n) {
+    const d = new Date(`${iso}T12:00:00`);
+    d.setDate(d.getDate() + n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function fmtLongDate(iso) {
+    return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  }
+
+  function getPlanStartIso() {
+    const inp = $("planStartDate")?.value;
+    if (inp && /^\d{4}-\d{2}-\d{2}$/.test(inp)) return inp;
+    const saved = STATE.settings?.plan_start_date;
+    if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) return saved;
+    return todayISO();
+  }
+
+  // Places workouts in order (Day 1, Day 2, ...) on training days, starting from the start weekday and wrapping around the week.
+  function layoutQueueFromStart(queue, offSet, startWd) {
+    const sched = new Array(7);
+    let q = 0;
+    for (let k = 0; k < 7; k++) {
+      const idx = (startWd + k) % 7;
+      if (offSet.has(idx)) {
+        sched[idx] = { day: idx, short: DAY_SHORTS[idx], label: "Rest / Off Day", type: "recovery", ref: "" };
+        continue;
+      }
+      const item = queue[q++] || { type: "recovery", ref: "", label: "Rest / Off Day" };
+      sched[idx] = { day: idx, short: DAY_SHORTS[idx], label: item.label, type: item.type, ref: item.ref || "" };
+    }
+    return sched;
+  }
+
   function _overrideStoreKey() {
     return `hc_day_overrides_${STATE.stats?.week_monday || "current"}`;
   }
@@ -418,6 +461,7 @@
 
   function getDayFocusLabel(d, tpl) {
     if (!d) return "Rest";
+    if (d.type === "prestart") return "Not Started";
     if (d.type === "skipped") return "Rest";
     if (d.type === "recovery") return "Rest";
     if (d.type === "run") return "Run / Walk";
@@ -655,7 +699,11 @@
     const mondayStr = s.week_monday || "";
     const overrides = getDayOverrides();
 
+    const planStart = STATE.settings?.plan_start_date || "";
     const effectiveDays = (track?.days || []).map((d) => {
+      if (planStart && mondayStr && addDaysIso(mondayStr, d.day) < planStart) {
+        return { ...d, type: "prestart", ref: "", _modified: false, _prestart: true };
+      }
       const ov = overrides[String(d.day)];
       if (!ov) return { ...d, _modified: false };
       return { ...d, type: ov.type, ref: ov.ref || "", _modified: true };
@@ -675,7 +723,7 @@
         const tpl = d.type === "workout" ? (STATE.templates || []).find((t) => t.id === d.ref) : null;
         const focusTag = getDayFocusLabel(d, tpl);
         const ftLow = focusTag.toLowerCase();
-        const kindCls = (d.type === "recovery" || d.type === "skipped" || ftLow === "rest")
+        const kindCls = (d.type === "recovery" || d.type === "skipped" || d.type === "prestart" || ftLow === "rest")
           ? "day-rest"
           : (d.type === "run" || ftLow.includes("run") || ftLow.includes("walk") || ftLow.includes("cardio"))
             ? "day-run"
@@ -705,7 +753,9 @@
       const runP = chosenDay?.type === "run" ? (STATE.run_presets || []).find((r) => r.id === chosenDay.ref) : null;
       const focusLabel = getDayFocusLabel(chosenDay, tpl);
 
-      const title = chosenDay?.type === "skipped"
+      const title = chosenDay?._prestart
+        ? `Plan Starts ${fmtLongDate(planStart)}`
+        : chosenDay?.type === "skipped"
         ? "Rest & Recovery Day"
         : tpl
           ? tpl.name
@@ -713,7 +763,9 @@
             ? runP.name
             : "Scheduled Rest Day";
 
-      const purposeText = chosenDay?.type === "skipped"
+      const purposeText = chosenDay?._prestart
+        ? "This day is before your plan start date, so nothing is scheduled. Change the start date under Plan → When Are You Starting This Plan?"
+        : chosenDay?.type === "skipped"
         ? "Marked as a full recovery day. Gives muscles, joints, and your lower back time to rebound so your next session feels crisp."
         : tpl
           ? describeWorkoutPurpose(tpl)
@@ -763,7 +815,7 @@
             ? `<button class="btn btn-lg" type="button" onclick="window._quickMarkDayComplete(${chosenDay.day})">Mark Complete ✓</button>`
             : "");
 
-      const modifyBtn = `<button class="btn btn-lg" type="button" onclick="window._openModifyModal('sore')">Modify</button>`;
+      const modifyBtn = chosenDay?._prestart ? "" : `<button class="btn btn-lg" type="button" onclick="window._openModifyModal('sore')">Modify</button>`;
       const resetLink = chosenDay?._modified && chosenDay?.type !== "skipped"
         ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._clearDayOverride()">Reset</button>`
         : "";
@@ -853,27 +905,73 @@
   }
 
   // ==================== SEPARATE DAILY 100 PUSH-UP CHALLENGE (AUTO-CREDIT FROM WORKOUTS) ====================
+  // DC_LOG_DATE = the day currently being logged (null = today). Lets you back-fill a missed day.
+  let DC_LOG_DATE = null;
+
+  function getDcLogDate() {
+    const today = STATE.stats?.today || todayISO();
+    const last30 = STATE.stats?.daily_challenge?.last30 || [];
+    if (!DC_LOG_DATE || DC_LOG_DATE > today || (last30.length && !last30.some((d) => d.date === DC_LOG_DATE))) {
+      DC_LOG_DATE = null;
+      return today;
+    }
+    return DC_LOG_DATE;
+  }
+
+  function getDcDayEntry(iso) {
+    const last30 = STATE.stats?.daily_challenge?.last30 || [];
+    return last30.find((d) => d.date === iso) || { date: iso, workout: 0, bonus: 0, total: 0, band_pulls: 0, hit: false };
+  }
+
+  function fmtDcDay(iso, long = false) {
+    const today = STATE.stats?.today || todayISO();
+    if (iso === today) return "Today";
+    const y = new Date(`${today}T12:00:00`);
+    y.setDate(y.getDate() - 1);
+    if (iso === y.toISOString().slice(0, 10)) return "Yesterday";
+    const d = new Date(`${iso}T12:00:00`);
+    return d.toLocaleDateString(undefined, long ? { weekday: "long", month: "short", day: "numeric" } : { weekday: "short", month: "numeric", day: "numeric" });
+  }
+
+  window._selectDcDay = (iso) => {
+    const today = STATE.stats?.today || todayISO();
+    DC_LOG_DATE = iso && iso !== today ? iso : null;
+    renderDailyChallenge();
+  };
+
+  window._jumpToDcDay = (iso) => {
+    window._selectDcDay(iso);
+    switchTab("today");
+    $("dailyChallengeCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   window._logDaily100 = async (reps, kind = "pushups") => {
-    const res = await api("/api/daily_challenge", "POST", { action: "add", reps, kind });
+    const logDate = getDcLogDate();
+    const before = getDcDayEntry(logDate).total;
+    const res = await api("/api/daily_challenge", "POST", { action: "add", reps, kind, log_date: logDate });
     STATE = res.state;
     renderDailyChallenge();
     renderProgress();
     const dc = STATE.stats?.daily_challenge || {};
+    const goal = dc.goal || 100;
+    const day = getDcDayEntry(logDate);
+    const dayLbl = fmtDcDay(logDate);
     if (kind === "band_pulls") {
-      showToast(`+${reps} Band Pull-Aparts (${dc.today_band_pulls || 0} today)`);
-    } else if ((dc.today_total || 0) >= (dc.goal || 100) && (dc.today_total || 0) - reps < (dc.goal || 100)) {
-      showToast(`Daily ${dc.goal || 100} Push-Ups complete!`);
+      showToast(`+${reps} Band Pull-Aparts (${day.band_pulls || 0} ${dayLbl.toLowerCase()})`);
+    } else if (day.total >= goal && before < goal) {
+      showToast(`Daily ${goal} Push-Ups complete for ${dayLbl}!`);
     } else {
-      showToast(`+${reps} Push-Ups (${dc.today_total || 0} / ${dc.goal || 100})`);
+      showToast(`+${reps} Push-Ups logged to ${dayLbl} (${day.total} / ${goal})`);
     }
   };
 
   window._undoDaily100 = async (kind = "pushups") => {
-    const res = await api("/api/daily_challenge", "POST", { action: "undo", kind });
+    const logDate = getDcLogDate();
+    const res = await api("/api/daily_challenge", "POST", { action: "undo", kind, log_date: logDate });
     STATE = res.state;
     renderDailyChallenge();
     renderProgress();
-    showToast("Undid last entry.");
+    showToast(`Undid last entry for ${fmtDcDay(logDate)}.`);
   };
 
   window._logDaily100Custom = () => {
@@ -895,14 +993,27 @@
       return;
     }
     card.style.display = "flex";
-    const dc = STATE.stats?.daily_challenge || { goal: 100, today_workout: 0, today_bonus: 0, today_total: 0, today_band_pulls: 0, best_single_set: 0, streak: 0, can_undo: false, can_undo_band: false };
+    const dc = STATE.stats?.daily_challenge || { goal: 100, today_workout: 0, today_bonus: 0, today_total: 0, today_band_pulls: 0, best_single_set: 0, streak: 0, can_undo: false, can_undo_band: false, last30: [] };
     const goal = Number(dc.goal || 100);
-    const total = Number(dc.today_total || 0);
+    const logDate = getDcLogDate();
+    const today = STATE.stats?.today || todayISO();
+    const isPast = logDate !== today;
+    const day = getDcDayEntry(logDate);
+    const total = Number(day.total || 0);
     const pct = Math.min(100, Math.round((total / Math.max(1, goal)) * 100));
     const hit = total >= goal;
-    const creditNote = dc.today_workout > 0
-      ? `${dc.today_workout} from today's workout + ${dc.today_bonus} daily sets`
-      : "Separate from your 4-week plan — workout push-ups auto-credit here";
+    const canUndo = isPast ? Number(day.bonus || 0) > 0 : Boolean(dc.can_undo);
+
+    // Last 7 days picker so a missed day can be logged the next day (or later in the week)
+    const last7 = (dc.last30 || []).slice(-7);
+    const dayChips = last7.map((d) => {
+      const sel = d.date === logDate;
+      const lbl = d.date === today ? "Today" : new Date(`${d.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
+      return `<button type="button" class="dc-day-chip ${sel ? "selected" : ""} ${d.hit ? "hit" : d.total > 0 ? "partial" : ""}" onclick="window._selectDcDay('${esc(d.date)}')" title="${esc(d.date)}: ${d.total} push-ups">
+          <span class="dc-day-chip-lbl">${esc(lbl)}</span>
+          <span class="dc-day-chip-val num">${d.hit ? "✓" : d.total}</span>
+        </button>`;
+    }).join("");
 
     card.innerHTML = `
       <div class="row-between" style="align-items:baseline;gap:10px;">
@@ -913,6 +1024,8 @@
         </div>
         <div class="num" style="font-size:1.3rem;font-weight:800;color:${hit ? "var(--green)" : "var(--ink)"};">${total}<span style="font-size:0.84rem;color:var(--muted);font-weight:600;"> / ${goal}</span></div>
       </div>
+      <div class="dc-day-picker" role="group" aria-label="Pick the day to log push-ups">${dayChips}</div>
+      ${isPast ? `<div class="dc-past-note"><span>Logging to <strong>${esc(fmtDcDay(logDate, true))}</strong></span><button class="btn btn-ghost btn-sm" type="button" onclick="window._selectDcDay(null)">Back to Today</button></div>` : ""}
       <div class="daily-100-bar-track"><div class="daily-100-bar-fill ${hit ? "done" : ""}" style="width:${pct}%;"></div></div>
       <div class="row-between" style="gap:8px;flex-wrap:wrap;">
         <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
@@ -927,7 +1040,7 @@
         </div>
         <div class="row" style="gap:6px;align-items:center;">
           ${dc.best_single_set > 0 ? `<span style="font-size:0.74rem;color:var(--muted);font-weight:700;">Best: ${dc.best_single_set}</span>` : ""}
-          ${dc.can_undo ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDaily100('pushups')">Undo</button>` : ""}
+          ${canUndo ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDaily100('pushups')">Undo</button>` : ""}
         </div>
       </div>`;
   }
@@ -1032,6 +1145,13 @@
       b.classList.toggle("active", offSet.has(Number(b.dataset.offday)));
     });
 
+    // Plan start date
+    const startInp = $("planStartDate");
+    if (startInp && document.activeElement !== startInp) {
+      startInp.value = s.plan_start_date || todayISO();
+    }
+    renderPlanStartSummary();
+
     // Render 4 clearly distinct Goal-Based 4-Week Program cards
     const goalGrid = $("goalPlansGrid");
     if (goalGrid) {
@@ -1074,6 +1194,56 @@
     renderCustomScheduleGrid();
   }
 
+  function renderPlanStartSummary() {
+    const box = $("planStartSummary");
+    if (!box) return;
+    const saved = STATE.settings?.plan_start_date || "";
+    const picked = getPlanStartIso();
+    const track = getActiveTrack();
+    const firstDay = (track?.days || []).slice().sort((a, b) => ((a.day - isoWeekdayIdx(picked) + 7) % 7) - ((b.day - isoWeekdayIdx(picked) + 7) % 7)).find((d) => d.type !== "recovery");
+    const parts = [];
+    if (saved) parts.push(`Current plan started <strong>${esc(fmtLongDate(saved))}</strong>.`);
+    else parts.push("No start date saved yet — your current plan runs Monday to Sunday.");
+    if (picked !== saved) {
+      parts.push(`Picked <strong>${esc(fmtLongDate(picked))}</strong>: tap a goal plan or <strong>Build 4-Week Plan</strong> to build a new plan that starts that day, or <strong>Shift Current Plan</strong> to move the plan you have now.`);
+    } else if (firstDay) {
+      parts.push(`Your first workout of each week falls on <strong>${esc(DAY_LONGS[isoWeekdayIdx(picked)])}</strong> or the next training day after it.`);
+    }
+    box.innerHTML = `<span>${parts.join(" ")}</span>`;
+  }
+
+  // Re-lays the CURRENT plan so its Day 1 lands on the start date (keeps the same rest-day pattern and workout order).
+  window._applyPlanStartToCurrent = async () => {
+    const track = getActiveTrack();
+    if (!track) return;
+    const startIso = getPlanStartIso();
+    const base = (Array.isArray(STATE.settings?.custom_schedule) && STATE.settings.custom_schedule.length === 7 && track.id === "custom_plan")
+      ? STATE.settings.custom_schedule
+      : (track.days || []);
+    const sorted = base.slice().sort((a, b) => a.day - b.day);
+    // Workout order as originally written (Day 1 = first training day counting from the old start weekday)
+    const oldStart = STATE.settings?.plan_start_date ? isoWeekdayIdx(STATE.settings.plan_start_date) : 0;
+    const ordered = [];
+    for (let k = 0; k < 7; k++) {
+      const d = sorted.find((x) => x.day === (oldStart + k) % 7);
+      if (d && d.type !== "recovery") ordered.push({ type: d.type, ref: d.ref || "", label: d.label });
+    }
+    const offSet = new Set(sorted.filter((d) => d.type === "recovery").map((d) => d.day));
+    const sched = layoutQueueFromStart(ordered, offSet, isoWeekdayIdx(startIso));
+    const res = await api("/api/settings", "POST", {
+      active_program: "custom_plan",
+      custom_schedule: sched,
+      cycle_name: STATE.settings?.cycle_name || track.name,
+      plan_start_date: startIso,
+      cycle_week: 1
+    });
+    STATE = res.state;
+    saveDayOverrides({});
+    SELECTED_DAY_IDX = null;
+    renderAll();
+    showToast(`Plan shifted — Day 1 is now ${fmtLongDate(startIso)}.`);
+  };
+
   window._applyGoalPlan = async (goalId) => {
     const goal = GOAL_PLANS.find((g) => g.id === goalId);
     if (!goal) return;
@@ -1113,18 +1283,16 @@
       queue.push({ type: "workout", ref: extra.id, label: extra.name });
     }
 
-    let qIdx = 0;
-    const schedule = daysMeta.map((short, idx) => {
-      if (offSet.has(idx)) return { day: idx, short, label: "Rest Day", type: "recovery", ref: "" };
-      const item = queue[qIdx++];
-      return { day: idx, short, label: item.label, type: item.type, ref: item.ref };
-    });
+    const startIso = getPlanStartIso();
+    const schedule = layoutQueueFromStart(queue, offSet, isoWeekdayIdx(startIso));
 
     const res = await api("/api/settings", "POST", {
       active_program: "custom_plan",
       custom_schedule: schedule,
       winter_no_run: winter,
-      cycle_name: goal.title
+      cycle_name: goal.title,
+      plan_start_date: startIso,
+      cycle_week: 1
     });
     STATE = res.state;
     // Clear any stale per-day overrides when applying a fresh goal plan
@@ -1133,7 +1301,7 @@
     const sum = $("planBalanceSummary");
     if (sum) {
       sum.style.display = "flex";
-      sum.innerHTML = `<span><strong>${esc(goal.title)} Applied:</strong> Built across your ${activeDayIdxs.length} active training days${winter ? " (No Running / Walking)" : ""}. Check Today to preview each day.</span>`;
+      sum.innerHTML = `<span><strong>${esc(goal.title)} Applied:</strong> Built across your ${activeDayIdxs.length} active training days${winter ? " (No Running / Walking)" : ""}, starting ${esc(fmtLongDate(startIso))}. Check Workout to preview each day.</span>`;
     }
     showToast(`${goal.title} applied to your 4-week schedule!`);
   };
@@ -1212,27 +1380,25 @@
       gapNotes.push(`Added ${flush.name} for core & joint durability`);
     }
 
-    const sched = daysMeta.map((short, idx) => {
-      if (offSet.has(idx)) {
-        return { day: idx, short, label: "Rest / Off Day", type: "recovery", ref: "" };
-      }
-      const pick = scheduleQueue.shift() || { type: "recovery", ref: "", label: "Rest / Off Day" };
-      return { day: idx, short, label: pick.label, type: pick.type, ref: pick.ref };
-    });
+    const startIso = getPlanStartIso();
+    const sched = layoutQueueFromStart(scheduleQueue, offSet, isoWeekdayIdx(startIso));
 
     api("/api/settings", "POST", {
       custom_schedule: sched,
       active_program: "custom_plan",
       winter_no_run: winter,
       off_days: Array.from(offSet),
-      weekly_goal: activeDayIdxs.length
+      weekly_goal: activeDayIdxs.length,
+      plan_start_date: startIso,
+      cycle_week: 1
     }).then((res) => {
       STATE = res.state;
+      saveDayOverrides({});
       renderAll();
       const b = $("planBalanceSummary");
       if (b) {
         b.style.display = "flex";
-        b.innerHTML = `<span><strong>Science Gap-Filler Active:</strong> ${activeDayIdxs.length} training days/wk (${winter ? "Winter No-Run ON" : "Run/Walk enabled"}). ${esc(gapNotes.join(" · ") || "Your anchor picks already cover balanced movement patterns.")}</span>`;
+        b.innerHTML = `<span><strong>Science Gap-Filler Active:</strong> ${activeDayIdxs.length} training days/wk starting ${esc(fmtLongDate(startIso))} (${winter ? "Winter No-Run ON" : "Run/Walk enabled"}). ${esc(gapNotes.join(" · ") || "Your anchor picks already cover balanced movement patterns.")}</span>`;
       }
       showToast("4-Week Custom Plan built & activated!");
     });
@@ -2937,7 +3103,7 @@
         $("dc30SummaryBadge").textContent = `${dc.days_hit_30 || 0} / 30 DAYS · ${(dc.total_30 || 0).toLocaleString()} REPS`;
       }
       $("dc30Grid").innerHTML = last30.map((d) => `
-        <div class="dc-day-cell ${d.hit ? "hit" : d.total > 0 ? "partial" : ""}" title="${d.date}: ${d.total} push-ups (${d.workout} workout + ${d.bonus} daily)${d.band_pulls ? ` · ${d.band_pulls} band pulls` : ""}">
+        <div class="dc-day-cell ${d.hit ? "hit" : d.total > 0 ? "partial" : ""}" role="button" tabindex="0" style="cursor:pointer;" onclick="window._jumpToDcDay('${esc(d.date)}')" title="${d.date}: ${d.total} push-ups (${d.workout} workout + ${d.bonus} daily)${d.band_pulls ? ` · ${d.band_pulls} band pulls` : ""} — tap to log push-ups for this day">
           <div style="font-size:0.62rem;color:var(--muted);">${d.date.slice(5)}</div>
           <div class="num" style="font-size:0.78rem;font-weight:800;margin-top:2px;color:${d.hit ? "var(--green)" : "var(--ink)"};">${d.hit ? "✓" : d.total}</div>
         </div>`).join("");
@@ -3152,6 +3318,19 @@
     });
     document.querySelectorAll("[data-sore]").forEach((b) => b.addEventListener("click", () => renderSoreSuggestions(b.dataset.sore)));
     document.querySelectorAll("[data-mod-tab]").forEach((b) => b.addEventListener("click", () => window._switchModifyTab(b.dataset.modTab)));
+
+    // Plan Start Date controls
+    $("planStartDate")?.addEventListener("change", renderPlanStartSummary);
+    $("planStartDate")?.addEventListener("input", renderPlanStartSummary);
+    $("btnStartToday")?.addEventListener("click", () => {
+      if ($("planStartDate")) $("planStartDate").value = todayISO();
+      renderPlanStartSummary();
+    });
+    $("btnStartTomorrow")?.addEventListener("click", () => {
+      if ($("planStartDate")) $("planStartDate").value = addDaysIso(todayISO(), 1);
+      renderPlanStartSummary();
+    });
+    $("btnApplyPlanStart")?.addEventListener("click", () => window._applyPlanStartToCurrent());
 
     // Baseline Benchmark Save & Off-Day Rules
     $("btnSavePRs")?.addEventListener("click", async () => {

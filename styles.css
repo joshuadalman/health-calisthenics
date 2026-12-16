@@ -3681,3 +3681,42 @@ html[data-theme="light"] .bonus-opt-card:hover:not(:disabled) {
     justify-content: center !important;
   }
 }
+
+/* ==================== v20: Daily 100 back-fill day picker ==================== */
+.dc-day-picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.dc-day-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+.dc-day-chip-lbl { font-size: 0.66rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.dc-day-chip-val { font-size: 0.82rem; font-weight: 800; }
+.dc-day-chip.partial { border-color: rgba(217, 154, 43, 0.45); background: rgba(217, 154, 43, 0.10); }
+.dc-day-chip.hit { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.14); }
+.dc-day-chip.hit .dc-day-chip-val { color: var(--green); }
+.dc-day-chip.selected { outline: 2px solid var(--crimson-bright); outline-offset: 1px; }
+.dc-past-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px dashed rgba(217, 154, 43, 0.55);
+  background: rgba(217, 154, 43, 0.08);
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+html[data-theme="light"] .dc-day-chip { background: #f8fafc; }

@@ -83,8 +83,21 @@
     db.run_logs = Array.isArray(db.run_logs) ? db.run_logs : [];
 
     let dirty = false;
-    const TARGET_TPL_VER = 163;
+    const TARGET_TPL_VER = 200;
     const shouldRefreshDefaults = Number(db.template_version || 0) < TARGET_TPL_VER;
+    // Remove retired legacy 10-round custom circuit and migrate any saved schedule references
+    const beforeLen = db.templates.length;
+    db.templates = db.templates.filter((t) => t.id !== "tpl_josh_10x");
+    if (db.templates.length !== beforeLen) dirty = true;
+    if (Array.isArray(db.settings?.custom_schedule)) {
+      for (const d of db.settings.custom_schedule) {
+        if (d && d.ref === "tpl_josh_10x") {
+          d.ref = "tpl_barbara_scaled";
+          d.label = "'Barbara' 5-Round Full-Body Benchmark";
+          dirty = true;
+        }
+      }
+    }
     const tplById = new Map(db.templates.map((t, i) => [t.id, i]));
     for (const dt of (seed.default_templates || [])) {
       if (!tplById.has(dt.id)) {
