@@ -610,8 +610,10 @@
             <span class="bw-ex-name">${esc(ex.name)}</span>
           </div>
           <div class="bw-ex-right">
-            <input type="number" class="bw-amt-input" min="${min}" max="600" step="${step}" value="${Number(ex.amount || 10)}" onchange="window._bwSetAmount('${esc(chosenIso)}',${sIdx},${eIdx},this.value)" />
-            <button type="button" class="bw-unit-pill" onclick="window._bwCycleUnit('${esc(chosenIso)}',${sIdx},${eIdx})" title="Tap to switch reps / sec / mi">${unitLbl}</button>
+            <div class="bw-amt-pill-group">
+              <input type="number" class="bw-amt-input" min="${min}" max="600" step="${step}" value="${Number(ex.amount || 10)}" onchange="window._bwSetAmount('${esc(chosenIso)}',${sIdx},${eIdx},this.value)" />
+              <button type="button" class="bw-unit-pill" onclick="window._bwCycleUnit('${esc(chosenIso)}',${sIdx},${eIdx})" title="Tap to switch reps / sec / mi">${unitLbl}</button>
+            </div>
             ${u === "sec" ? `<button type="button" class="btn btn-sm" onclick="window._startHoldTimer(${Number(ex.amount || 30)},'${esc(chosenIso)}',${sIdx},${eIdx},'${esc(ex.name)}')" title="Start countdown">⏱</button>` : ""}
             ${u === "mi" ? `<button type="button" class="btn btn-green btn-sm" onclick="window._bwLaunchGps('${esc(chosenIso)}',${sIdx},${eIdx})" title="Track with GPS">▶ GPS</button>` : ""}
             <button type="button" class="bw-del-btn" onclick="window._bwRemoveEx('${esc(chosenIso)}',${sIdx},${eIdx})" title="Remove">✕</button>
@@ -621,7 +623,7 @@
 
     const renderInlineAddForm = (sIdx) => `
       <div class="bw-inline-add">
-        <input type="text" id="bwExName" class="bw-input-full" placeholder="Any exercise (e.g. Air Squats, Bench 135lb, Plank, Walk)" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwAddExerciseToSet('${esc(chosenIso)}',${sIdx});}" />
+        <input type="text" id="bwExName" class="bw-input-full" placeholder="Exercise name (e.g. Air Squats, Bench 135lb, Plank, Walk)" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwAddExerciseToSet('${esc(chosenIso)}',${sIdx});}" />
         <div class="bw-simple-add-row">
           <input type="number" id="bwExAmt" class="num" min="${BW_UNIT === "mi" ? "0.1" : "1"}" max="600" step="${BW_UNIT === "mi" ? "0.25" : "1"}" value="${BW_UNIT === "sec" ? 30 : BW_UNIT === "mi" ? 2 : 10}" aria-label="Amount" />
           <div class="bw-unit-seg" id="bwUnitSeg">
@@ -646,39 +648,39 @@
                 <div class="bw-set-head">
                   <div class="bw-set-title-group">
                     <span class="bw-set-title">Set ${sIdx + 1}</span>
-                    ${items.length ? `<span class="bw-set-count num">${doneCnt} / ${items.length}</span>` : ""}
+                    ${isComplete ? `<span class="badge green num" style="font-size:0.68rem;padding:2px 6px;">✓</span>` : (items.length ? `<span class="bw-set-count num">${doneCnt}/${items.length}</span>` : "")}
                   </div>
                   <div class="bw-set-actions">
-                    <button class="btn btn-sm ${isAddOpen ? "btn-green" : ""}" type="button" onclick="window._bwToggleInlineAdd(${sIdx})">${isAddOpen ? "Done" : "+ Exercise"}</button>
-                    ${items.length ? `<button class="btn btn-sm" type="button" onclick="window._bwDuplicateSet('${esc(chosenIso)}',${sIdx})" title="Insert copy right below Set ${sIdx + 1}">Duplicate</button>` : ""}
-                    <button class="btn btn-ghost btn-sm" type="button" onclick="window._bwDeleteSet('${esc(chosenIso)}',${sIdx})" title="Delete Set ${sIdx + 1}">✕</button>
+                    <button class="btn btn-sm ${isAddOpen ? "btn-green" : ""}" type="button" onclick="window._bwToggleInlineAdd(${sIdx})">${isAddOpen ? "Done" : "+ Add"}</button>
+                    ${items.length ? `<button class="btn btn-sm" type="button" onclick="window._bwDuplicateSet('${esc(chosenIso)}',${sIdx})" title="Duplicate right below Set ${sIdx + 1}">Copy</button>` : ""}
+                    <button class="bw-del-btn" type="button" onclick="window._bwDeleteSet('${esc(chosenIso)}',${sIdx})" title="Delete Set ${sIdx + 1}">✕</button>
                   </div>
                 </div>
                 ${items.length ? `<div class="bw-ex-rows">${items.map((ex, eIdx) => renderExRow(ex, sIdx, eIdx)).join("")}</div>` : ""}
                 ${isAddOpen ? renderInlineAddForm(sIdx) : ""}
               </div>`;
           }).join("")}
-        </div>` : `<p style="margin:0;font-size:0.86rem;color:var(--muted);">Tap <strong>+ Add Set 1</strong> to build a workout (home, gym, or walk/run) — or load one from My Saved Workouts.</p>`}
-      <button class="btn" style="width:100%;" type="button" onclick="window._bwAddSet('${esc(chosenIso)}')">+ Add Set ${draft.sets.length + 1}</button>`;
+        </div>` : `<p style="margin:0;font-size:0.86rem;color:var(--muted);">Tap <strong>+ Add Set 1</strong> below to start logging — or load a saved workout.</p>`}
+      <button class="btn bw-add-set-btn" type="button" onclick="window._bwAddSet('${esc(chosenIso)}')">+ Add Set ${draft.sets.length + 1}</button>`;
 
     const footerHtml = hasBuiltExercises ? `
-      <div class="fs-summary-footer">
-        <div class="num" style="font-size:0.88rem;font-weight:800;"><span style="color:var(--green);">${esc(summaryParts.join(" · "))}</span></div>
-        <div class="row" style="gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm" type="button" onclick="window._fsSaveWorkoutTemplate('${esc(chosenIso)}')">Save Workout</button>
-          <button class="btn btn-ghost btn-sm" type="button" onclick="window._fsClearDay('${esc(chosenIso)}')">Clear</button>
-          <button class="btn btn-green" type="button" ${checkedCount <= 0 ? "disabled" : ""} onclick="window._fsSaveDay('${esc(chosenIso)}')">Finish &amp; Save to ${esc(dayShort)} ✓</button>
+      <div class="bw-footer-clean">
+        <button class="btn btn-green bw-footer-primary" type="button" ${checkedCount <= 0 ? "disabled" : ""} onclick="window._fsSaveDay('${esc(chosenIso)}')">
+          Finish &amp; Save to ${esc(dayShort)} ✓ ${checkedCount > 0 ? `(${summaryParts.join(" · ")})` : ""}
+        </button>
+        <div class="bw-footer-secondary">
+          <button class="btn btn-sm" type="button" onclick="window._fsSaveWorkoutTemplate('${esc(chosenIso)}')">Save for Reuse</button>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="window._fsClearDay('${esc(chosenIso)}')">Clear Build</button>
         </div>
       </div>` : "";
 
     $("missionTodayBar").innerHTML = `
       <div class="bw-wrap">
-        <div class="fs-head-row">
+        <div class="bw-clean-head">
           <div>
-            <div class="meta-kicker">${esc(dayLabel)}${isToday ? " · TODAY" : ""} · BUILD WORKOUT</div>
-            <h2 class="mission-hero-title" style="margin-top:2px;">${draft.title ? esc(draft.title) : "Build Workout"}</h2>
+            <h2 class="bw-clean-title">${draft.title ? esc(draft.title) : `${esc(dayLabel)}${isToday ? " · Today" : ""}`}</h2>
+            <div class="bw-clean-date">${esc(fmtLongDate(chosenIso))}</div>
           </div>
-          <span style="font-size:0.78rem;color:var(--muted);">${esc(fmtLongDate(chosenIso))}</span>
         </div>
         ${draft.description ? `<p class="bw-active-desc">${esc(draft.description)}</p>` : ""}
         ${loggedHtml}
@@ -1011,7 +1013,25 @@
     showToast("Removed.");
   };
 
-  // ==================== CLEAN MINIMAL DAILY MOVEMENT TRACKER ====================
+  // ==================== CLEAN MULTI-EXERCISE DAILY TRACKER ====================
+  function getDailyExercisesConfig() {
+    const items = STATE?.stats?.daily_challenge?.items;
+    if (Array.isArray(items) && items.length) {
+      return items.map((x) => ({ id: x.id, name: x.name, goal: Math.max(5, Number(x.goal || 50)) }));
+    }
+    const s = STATE?.settings || {};
+    if (Array.isArray(s.daily_exercises) && s.daily_exercises.length) {
+      return s.daily_exercises.map((x, i) => ({
+        id: String(x.id || `daily_${i}`),
+        name: String(x.name || "Push-Ups").trim(),
+        goal: Math.max(5, Number(x.goal || 50))
+      }));
+    }
+    const mapNames = { pushups: "Push-Ups", knee_pushups: "Knee Push-Ups", squats: "Air Squats", pullups: "Pull-Ups / Chin-Ups", situps: "Sit-Ups" };
+    const key = mapNames[s.daily_move] ? s.daily_move : "pushups";
+    return [{ id: key, name: mapNames[key] || "Push-Ups", goal: Math.max(5, Number(s.daily_100_goal || s.daily_pushup_goal || 100)) }];
+  }
+
   function renderDailyChallenge() {
     const card = $("dailyChallengeCard");
     if (!card) return;
@@ -1022,61 +1042,76 @@
     card.style.display = "block";
 
     const dc = STATE.stats?.daily_challenge || {};
-    const goal = Math.max(5, Number(dc.goal || STATE.settings?.daily_100_goal || 100));
-    const moveLabel = dc.move_label || "Push-Ups";
-    const fromWorkout = Number(dc.today_workout || 0);
-    const bonus = Number(dc.today_bonus || 0);
-    const total = fromWorkout + bonus;
-    const pct = Math.min(100, Math.round((total / goal) * 100));
-    const hit = total >= goal;
-    const quickSteps = goal >= 80 ? [5, 10, 20, 25] : goal >= 40 ? [5, 10, 15, 20] : [5, 10, 15];
+    const items = Array.isArray(dc.items) && dc.items.length
+      ? dc.items
+      : [{
+          id: dc.move || "pushups",
+          name: dc.move_label || "Push-Ups",
+          goal: Math.max(5, Number(dc.goal || STATE.settings?.daily_100_goal || 100)),
+          today_workout: Number(dc.today_workout || 0),
+          today_bonus: Number(dc.today_bonus || 0),
+          today_total: Number(dc.today_total || 0),
+          hit: Number(dc.today_total || 0) >= Number(dc.goal || 100)
+        }];
 
-    card.innerHTML = `
-      <div class="daily-100-head">
-        <div>
-          <span class="eyebrow">Daily ${goal} ${esc(moveLabel)}</span>
-          <div class="daily-100-sub">
-            ${fromWorkout > 0 ? `<span class="num">${fromWorkout}</span> from workout + <span class="num">${bonus}</span> today` : `Counts for today`}
+    card.innerHTML = `<div class="daily-ex-stack">${items.map((item) => {
+      const goal = Math.max(5, Number(item.goal || 100));
+      const fromWorkout = Number(item.today_workout || 0);
+      const bonus = Number(item.today_bonus || 0);
+      const total = fromWorkout + bonus;
+      const pct = Math.min(100, Math.round((total / goal) * 100));
+      const hit = total >= goal;
+      const quickSteps = goal >= 80 ? [5, 10, 20, 25] : goal >= 40 ? [5, 10, 15, 20] : [5, 10, 15];
+      const safeId = String(item.id || "pushups").replace(/[^a-zA-Z0-9_-]/g, "_");
+      return `
+        <div class="daily-ex-block">
+          <div class="daily-100-head">
+            <div>
+              <span class="eyebrow">Daily ${goal} ${esc(item.name)}</span>
+              <div class="daily-100-sub">
+                ${fromWorkout > 0 ? `<span class="num">${fromWorkout}</span> from workout + <span class="num">${bonus}</span> today` : `Counts for today`}
+              </div>
+            </div>
+            <div class="daily-100-counter num ${hit ? "is-hit" : ""}">${total}<span> / ${goal}${hit ? " ✓" : ""}</span></div>
           </div>
-        </div>
-        <div class="daily-100-counter num ${hit ? "is-hit" : ""}">${total}<span> / ${goal}${hit ? " ✓" : ""}</span></div>
-      </div>
-
-      <div class="daily-100-bar-track">
-        <div class="daily-100-bar-fill ${hit ? "is-hit" : ""}" style="width:${pct}%;"></div>
-      </div>
-
-      <div class="daily-100-actions">
-        <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
-          ${quickSteps.map((n) => `<button class="btn btn-sm btn-green num" type="button" onclick="window._addDailyChallenge('pushups',${n})">+${n}</button>`).join("")}
-          <input type="number" id="dcCustomReps" class="dc-custom-input num" min="1" max="500" placeholder="Qty" />
-          <button class="btn btn-sm" type="button" onclick="window._addDailyChallengeCustom()">Add</button>
-          ${bonus > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDailyChallenge('pushups')">Undo</button>` : ""}
-        </div>
-      </div>`;
+          <div class="daily-100-bar-track">
+            <div class="daily-100-bar-fill ${hit ? "is-hit" : ""}" style="width:${pct}%;"></div>
+          </div>
+          <div class="daily-100-actions">
+            <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
+              ${quickSteps.map((n) => `<button class="btn btn-sm btn-green num" type="button" onclick="window._addDailyChallenge('${esc(item.id)}',${n})">+${n}</button>`).join("")}
+              <input type="number" id="dcCustom_${safeId}" class="dc-custom-input num" min="1" max="1000" placeholder="Qty" />
+              <button class="btn btn-sm" type="button" onclick="window._addDailyChallengeCustom(null,'dcCustom_${safeId}','${esc(item.id)}')">Add</button>
+              ${bonus > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDailyChallenge('${esc(item.id)}')">Undo</button>` : ""}
+            </div>
+          </div>
+        </div>`;
+    }).join("")}</div>`;
   }
 
   window._addDailyChallenge = async (kind, reps, overrideDate = null) => {
-    const n = Math.max(1, Math.min(500, Number(reps || 0)));
+    const n = Math.max(1, Math.min(1000, Number(reps || 0)));
     const logDate = overrideDate || STATE.stats?.today || todayISO();
-    const res = await api("/api/daily_challenge", "POST", { kind, reps: n, log_date: logDate });
+    const targetKind = String(kind || getDailyExercisesConfig()[0]?.id || "pushups");
+    const res = await api("/api/daily_challenge", "POST", { kind: targetKind, reps: n, log_date: logDate });
     STATE = res.state;
     playTone(880, 90, 1);
     renderAll();
-    const goal = Number(STATE.stats?.daily_challenge?.goal || 100);
-    const moveLbl = STATE.stats?.daily_challenge?.move_short || "reps";
-    showToast(`+${n} ${moveLbl} logged ✓`);
+    const matched = getDailyExercisesConfig().find((x) => x.id === targetKind);
+    showToast(`+${n} ${matched?.name || "reps"} logged ✓`);
   };
-  window._addDailyChallengeCustom = (overrideDate = null, inputId = "dcCustomReps") => {
+  window._addDailyChallengeCustom = (overrideDate = null, inputId = "dcCustomReps", kind = null) => {
     const el = $(inputId);
     const n = Number(el?.value || 0);
     if (!Number.isFinite(n) || n < 1) { showToast("Enter a number first."); return; }
     el.value = "";
-    window._addDailyChallenge("pushups", Math.round(n), overrideDate);
+    const resolvedKind = kind || ($("calDailyMoveSelect")?.value) || getDailyExercisesConfig()[0]?.id || "pushups";
+    window._addDailyChallenge(resolvedKind, Math.round(n), overrideDate);
   };
   window._undoDailyChallenge = async (kind, overrideDate = null) => {
     const logDate = overrideDate || STATE.stats?.today || todayISO();
-    const res = await api("/api/daily_challenge", "POST", { action: "undo", kind, log_date: logDate });
+    const targetKind = String(kind || ($("calDailyMoveSelect")?.value) || getDailyExercisesConfig()[0]?.id || "pushups");
+    const res = await api("/api/daily_challenge", "POST", { action: "undo", kind: targetKind, log_date: logDate });
     STATE = res.state;
     renderAll();
     showToast("Undid last daily log.");
@@ -1466,36 +1501,84 @@
   }
 
   // ==================== TAB 3: US (BUCK & DOE LIVING PIXEL FOREST + INTERACTIVE MONTH CALENDAR) ====================
+  function getUsDisplayFlags(s) {
+    if (s && typeof s.us_show_days === "boolean") {
+      return {
+        showDays: s.us_show_days,
+        showDetails: Boolean(s.us_show_details),
+        showDaily: Boolean(s.us_show_daily)
+      };
+    }
+    const legacy = s?.us_display_mode || "all";
+    if (legacy === "none") return { showDays: false, showDetails: false, showDaily: false };
+    if (legacy === "workouts_days") return { showDays: true, showDetails: false, showDaily: false };
+    if (legacy === "workouts_detail") return { showDays: true, showDetails: true, showDaily: false };
+    if (legacy === "daily_only") return { showDays: false, showDetails: false, showDaily: true };
+    return { showDays: true, showDetails: true, showDaily: true };
+  }
+
+  function describeForestRule(mode, goal) {
+    const g = Math.max(1, Number(goal || 4));
+    const per = Math.round(100 / g);
+    const dayWord = g === 1 ? "day" : "days";
+    if (mode === "daily_only") {
+      return `Complete your Daily Exercise Goal ${g} ${dayWord}/week = 100% ★ (+${per}% per day).`;
+    }
+    if (mode === "workout_only") {
+      return `Log a Workout or Walk/Run ${g} ${dayWord}/week = 100% ★ (+${per}% per day).`;
+    }
+    if (mode === "both") {
+      return `Do BOTH a Workout/Walk AND Daily Exercise Goal ${g} ${dayWord}/week = 100% ★ (+${per}% per day).`;
+    }
+    return `Any active day (Workout, Walk/Run, or Daily Exercise Goal) ${g} ${dayWord}/week = 100% ★ (+${per}% per day).`;
+  }
+
   function computeSevenDayVitality() {
     const today = STATE.stats?.today || todayISO();
-    const activeSet = new Set();
     const cut = addDaysIso(today, -6);
+    const ruleMode = STATE.settings?.forest_rule_mode || "any";
+
+    const workoutDays = new Set();
     for (const s of (STATE.sessions || [])) {
-      if (s.session_date >= cut && s.session_date <= today) activeSet.add(s.session_date);
+      if (s.session_date >= cut && s.session_date <= today) workoutDays.add(s.session_date);
     }
     for (const r of (STATE.run_logs || [])) {
-      if (r.run_date >= cut && r.run_date <= today) activeSet.add(r.run_date);
+      if (r.run_date >= cut && r.run_date <= today) workoutDays.add(r.run_date);
     }
+    const dailyHitDays = new Set();
     for (const d of (STATE.stats?.daily_challenge?.last30 || [])) {
-      if (d.date >= cut && d.date <= today && d.hit) activeSet.add(d.date);
+      if (d.date >= cut && d.date <= today && d.hit) dailyHitDays.add(d.date);
     }
+
+    const activeSet = new Set();
+    if (ruleMode === "daily_only") {
+      dailyHitDays.forEach((d) => activeSet.add(d));
+    } else if (ruleMode === "workout_only") {
+      workoutDays.forEach((d) => activeSet.add(d));
+    } else if (ruleMode === "both") {
+      workoutDays.forEach((d) => { if (dailyHitDays.has(d)) activeSet.add(d); });
+    } else {
+      workoutDays.forEach((d) => activeSet.add(d));
+      dailyHitDays.forEach((d) => activeSet.add(d));
+    }
+
     const days = activeSet.size;
     const goal = Math.max(1, Number(STATE.settings?.weekly_goal || 4));
     const pct = Math.min(100, Math.round((days / goal) * 100));
     const perDay = Math.round(100 / goal);
     const remaining = Math.max(0, goal - days);
     const stage = pct === 0 ? 0 : pct < 40 ? 1 : pct < 70 ? 2 : pct < 100 ? 3 : 4;
-    return { days, goal, pct, perDay, remaining, stage };
+    return { days, goal, pct, perDay, remaining, stage, ruleMode };
   }
 
   const FOREST_SPRITES = { buck: null, doe: null };
   (function preloadForestSprites() {
     const bImg = new Image();
     bImg.onload = () => { FOREST_SPRITES.buck = bImg; if (ACTIVE_TAB === "us") drawUsForest(); };
-    bImg.src = "./btl-buck-sprite.png?v=23.2";
+    bImg.src = "./btl-buck-sprite.png?v=23.3";
     const dImg = new Image();
     dImg.onload = () => { FOREST_SPRITES.doe = dImg; if (ACTIVE_TAB === "us") drawUsForest(); };
-    dImg.src = "./btl-doe-sprite.png?v=23.2";
+    dImg.src = "./btl-doe-sprite.png?v=23.3";
   })();
 
   function getPartnerRole(s) {
@@ -1737,36 +1820,87 @@
     if (FOREST_TIMER) { clearInterval(FOREST_TIMER); FOREST_TIMER = null; }
   }
 
+  function calcDailyCreditForItem(exName, reps, item) {
+    const l = String(exName || "").toLowerCase();
+    const target = String(item?.name || item?.id || "").toLowerCase();
+    const id = String(item?.id || "").toLowerCase();
+    if (id === "pushups" || id === "knee_pushups" || target.includes("push-up") || target.includes("pushup")) {
+      return calcDailyCreditForMove(exName, reps, "pushups");
+    }
+    if (id === "squats" || target.includes("squat")) return l.includes("squat") ? reps : 0;
+    if (id === "pullups" || target.includes("pull-up") || target.includes("pullup") || target.includes("chin-up")) {
+      return (l.includes("pull-up") || l.includes("pullup") || l.includes("chin-up") || l.includes("chinup")) ? reps : 0;
+    }
+    if (id === "situps" || target.includes("sit-up") || target.includes("situp")) {
+      return (l.includes("sit-up") || l.includes("situp") || l.includes("crunch")) ? reps : 0;
+    }
+    if (target && l.includes(target.replace(/s$/, ""))) return reps;
+    return 0;
+  }
+
   function getAllDailyByDate() {
     const map = {};
-    const dailyMove = STATE.settings?.daily_move || "pushups";
+    const cfg = getDailyExercisesConfig();
+    const validIds = new Set(cfg.map((x) => x.id));
+    const firstId = cfg[0]?.id || "pushups";
+
+    const ensureDay = (iso) => {
+      if (!map[iso]) {
+        const byItem = {};
+        cfg.forEach((it) => { byItem[it.id] = { id: it.id, name: it.name, goal: it.goal, workout: 0, bonus: 0, total: 0 }; });
+        map[iso] = { workout: 0, bonus: 0, total: 0, allHit: false, byItem };
+      }
+      return map[iso];
+    };
+
     for (const s of (STATE.sessions || [])) {
       const iso = s.session_date;
       if (!iso) continue;
-      let credit = 0;
-      let sawMoves = false;
-      for (const rd of (s.rounds || [])) {
-        if (rd.done === false) continue;
-        for (const mv of (rd.moves || [])) {
-          sawMoves = true;
-          const r = Math.max(0, Number(mv.actual ?? mv.target ?? 0));
-          if (r > 0) credit += calcDailyCreditForMove(mv.exercise, r, dailyMove);
+      const dayObj = ensureDay(iso);
+      for (const it of cfg) {
+        let credit = 0;
+        let sawMoves = false;
+        for (const rd of (s.rounds || [])) {
+          if (rd.done === false) continue;
+          for (const mv of (rd.moves || [])) {
+            sawMoves = true;
+            const r = Math.max(0, Number(mv.actual ?? mv.target ?? 0));
+            if (r > 0) credit += calcDailyCreditForItem(mv.exercise, r, it);
+          }
+        }
+        if (!sawMoves && (it.id === "pushups" || it.id === "knee_pushups")) credit = Number(s.pushups || 0);
+        if (credit > 0) {
+          dayObj.byItem[it.id].workout += credit;
+          dayObj.byItem[it.id].total += credit;
         }
       }
-      if (!sawMoves && (dailyMove === "pushups" || dailyMove === "knee_pushups")) {
-        credit = Number(s.pushups || 0);
-      }
-      if (!map[iso]) map[iso] = { workout: 0, bonus: 0, total: 0 };
-      map[iso].workout += credit;
-      map[iso].total = map[iso].workout + map[iso].bonus;
     }
+
     for (const c of (STATE.daily_challenge_logs || [])) {
       if (c.kind === "band_pulls") continue;
       const iso = c.log_date;
       if (!iso) continue;
-      if (!map[iso]) map[iso] = { workout: 0, bonus: 0, total: 0 };
-      map[iso].bonus += Number(c.reps || 0);
-      map[iso].total = map[iso].workout + map[iso].bonus;
+      const targetId = validIds.has(c.kind) ? c.kind : ((c.kind === "pushups" || !c.kind) ? firstId : null);
+      if (!targetId) continue;
+      const dayObj = ensureDay(iso);
+      const reps = Number(c.reps || 0);
+      dayObj.byItem[targetId].bonus += reps;
+      dayObj.byItem[targetId].total += reps;
+    }
+
+    for (const dayObj of Object.values(map)) {
+      let w = 0, b = 0, tot = 0, allHit = cfg.length > 0;
+      for (const it of cfg) {
+        const row = dayObj.byItem[it.id];
+        w += row.workout;
+        b += row.bonus;
+        tot += row.total;
+        if (row.total < it.goal) allHit = false;
+      }
+      dayObj.workout = w;
+      dayObj.bonus = b;
+      dayObj.total = tot;
+      dayObj.allHit = allHit;
     }
     return map;
   }
@@ -1779,7 +1913,7 @@
     if ($("usForestWrap")) $("usForestWrap").style.display = showForest ? "" : "none";
 
     if (showForest) {
-      const { days, goal, pct, perDay, remaining } = computeSevenDayVitality();
+      const { days, goal, pct, perDay, remaining, ruleMode } = computeSevenDayVitality();
       if ($("usForestBadge")) {
         $("usForestBadge").textContent = pct >= 100 ? "100% ★" : `${pct}%`;
         $("usForestBadge").className = `badge num ${pct >= 75 ? "green" : ""}`;
@@ -1794,62 +1928,59 @@
         $("usScaleFill").classList.toggle("is-full", pct >= 100);
       }
       if ($("usForestRule")) {
+        const ruleDesc = describeForestRule(ruleMode, goal);
         $("usForestRule").innerHTML = pct >= 100
-          ? `<strong>${days} of ${goal} active days</strong> in the last 7 days (+${perDay}% per active day). Any workout, walk/run, or finished daily goal keeps your star glowing.`
-          : `<strong>${days} of ${goal} active days</strong> in the last 7 days (+${perDay}% per active day). Log a workout, walk/run, or finish your daily goal — <strong>${remaining} more ${remaining === 1 ? "day" : "days"} for 100% ★</strong>.`;
+          ? `<strong>${days} of ${goal} days</strong> in the last 7 days — ${esc(ruleDesc)}`
+          : `<strong>${days} of ${goal} days</strong> in the last 7 days (<strong>${remaining} more ${remaining === 1 ? "day" : "days"} for 100% ★</strong>). ${esc(ruleDesc)}`;
       }
       drawUsForest();
     } else {
       stopForestAnim();
     }
 
-    // Partner Cards (Your live card + Partner card — strictly follows your Settings display choice, no weekly badge!)
+    // Partner Cards (strictly driven by your 3 checkboxes in Settings — zero weekly badge!)
     const grid = $("usPartnerGrid");
     if (grid) {
       const myRole = s.profile_role === "hers" ? "hers" : "his";
       const partnerRole = getPartnerRole(s);
       const myName = s.athlete_name || (myRole === "hers" ? "Doe" : "Buck");
-      const displayMode = s.us_display_mode || "all";
+      const flags = getUsDisplayFlags(s);
       const today = STATE.stats?.today || todayISO();
       const todaySessions = (STATE.sessions || []).filter((x) => x.session_date === today);
       const todayRuns = (STATE.run_logs || []).filter((x) => x.run_date === today);
       const dc = STATE.stats?.daily_challenge || {};
-      const dailyTotal = Number(dc.today_total || 0);
-      const dailyGoal = Number(dc.goal || s.daily_100_goal || 100);
-      const dailyHit = dailyTotal >= dailyGoal;
+      const dailyItems = Array.isArray(dc.items) && dc.items.length ? dc.items : [];
+      const dailyAllHit = Boolean(dc.all_hit_today);
       const didWorkoutToday = todaySessions.length > 0 || todayRuns.length > 0;
 
       let myStatus = "";
       let cardActive = false;
 
-      if (displayMode === "none") {
-        myStatus = "Hidden (turned off in Settings)";
-      } else if (displayMode === "workouts_days") {
-        cardActive = didWorkoutToday;
-        myStatus = didWorkoutToday ? "Worked out today ✓" : "No workout logged today";
-      } else if (displayMode === "workouts_detail") {
-        cardActive = didWorkoutToday;
-        const parts = [];
-        if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
-        if (todaySessions.length) parts.push(todaySessions[0].template_name);
-        myStatus = parts.length ? parts.join(" · ") : "No workout logged today";
-      } else if (displayMode === "daily_only") {
-        cardActive = dailyHit;
-        myStatus = dailyHit
-          ? `Completed ${dailyTotal}/${dailyGoal} ${dc.move_short || "Daily"} ✓`
-          : `${dailyTotal}/${dailyGoal} ${dc.move_short || "Daily"} today`;
+      if (!flags.showDays && !flags.showDetails && !flags.showDaily) {
+        myStatus = "Hidden (all display boxes unchecked in Settings)";
       } else {
-        cardActive = didWorkoutToday || dailyHit;
         const parts = [];
-        if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
-        if (todaySessions.length) parts.push(todaySessions[0].template_name);
-        if (dailyTotal > 0) parts.push(`${dailyTotal}/${dailyGoal} ${dc.move_short || "Daily"}`);
+        if (flags.showDetails) {
+          if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
+          if (todaySessions.length) parts.push(todaySessions[0].template_name);
+          if (didWorkoutToday) cardActive = true;
+        } else if (flags.showDays) {
+          parts.push(didWorkoutToday ? "Worked out today ✓" : "No workout today");
+          if (didWorkoutToday) cardActive = true;
+        }
+        if (flags.showDaily) {
+          if (dailyItems.length) {
+            const dStr = dailyItems.map((it) => `${it.today_total}/${it.goal} ${it.name}${it.hit ? "✓" : ""}`).join(" · ");
+            parts.push(dStr);
+          }
+          if (dailyAllHit) cardActive = true;
+        }
         myStatus = parts.length ? parts.join(" · ") : "Nothing logged yet today";
       }
 
       const myCard = `
         <div class="us-partner-card ${cardActive ? "is-active-today" : ""}">
-          <img src="./btl-${myRole}.png?v=23.2" alt="${esc(myName)}" />
+          <img src="./btl-${myRole}.png?v=23.3" alt="${esc(myName)}" />
           <div style="min-width:0;flex:1;">
             <strong style="font-size:0.94rem;">${esc(myName)} (You)</strong>
             <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(myStatus)}</div>
@@ -1859,7 +1990,7 @@
       const partnerTitle = partnerRole === "hers" ? "Doe" : "Buck";
       const partnerCard = `
         <div class="us-partner-card">
-          <img src="./btl-${partnerRole}.png?v=23.2" alt="${esc(partnerTitle)}" />
+          <img src="./btl-${partnerRole}.png?v=23.3" alt="${esc(partnerTitle)}" />
           <div style="min-width:0;flex:1;">
             <div class="row-between" style="gap:6px;">
               <strong style="font-size:0.94rem;">${esc(partnerTitle)}</strong>
@@ -1882,9 +2013,9 @@
     if ($("calMonthTitle")) $("calMonthTitle").textContent = `${MONTH_NAMES[CAL_MONTH]} ${CAL_YEAR}`;
 
     const monthPrefix = `${CAL_YEAR}-${String(CAL_MONTH + 1).padStart(2, "0")}`;
+    const dailyCfg = getDailyExercisesConfig();
     const dailyMap = getAllDailyByDate();
-    const goal = Math.max(5, Number(STATE.stats?.daily_challenge?.goal || STATE.settings?.daily_100_goal || 100));
-    const moveLabel = STATE.stats?.daily_challenge?.move_short || "Daily";
+    const moveLabel = dailyCfg.length === 1 ? dailyCfg[0].name : "Daily Moves";
 
     const sessByDate = {};
     let monthWorkouts = 0;
@@ -1909,7 +2040,7 @@
     for (const [iso, d] of Object.entries(dailyMap)) {
       if (iso.startsWith(monthPrefix)) {
         monthDailyTotal += Number(d.total || 0);
-        if (d.total >= goal) monthDailyHits += 1;
+        if (d.allHit) monthDailyHits += 1;
       }
     }
 
@@ -1940,7 +2071,7 @@
       const hasWr = Boolean(runsByDate[iso]?.length);
       const dEntry = dailyMap[iso];
       const dTot = Number(dEntry?.total || 0);
-      const dHit = dTot >= goal;
+      const dHit = Boolean(dEntry?.allHit);
       const hasAny = hasWo || hasWr || dHit;
       const isToday = iso === today;
       const isSel = iso === CAL_SELECTED_ISO;
@@ -1963,7 +2094,13 @@
     const selIso = CAL_SELECTED_ISO;
     const selSess = sessByDate[selIso] || [];
     const selRuns = runsByDate[selIso] || [];
-    const selDaily = dailyMap[selIso] || { workout: 0, bonus: 0, total: 0 };
+    const selDaily = dailyMap[selIso] || { workout: 0, bonus: 0, total: 0, allHit: false, byItem: {} };
+
+    const dailyLinesHtml = dailyCfg.map((it) => {
+      const row = selDaily.byItem?.[it.id] || { total: 0, bonus: 0 };
+      const hit = row.total >= it.goal;
+      return `<span class="num" style="font-size:0.8rem;color:${hit ? "var(--green)" : "var(--muted)"};font-weight:800;">${esc(it.name)}: ${row.total}/${it.goal}${hit ? " ✓" : ""}</span>`;
+    }).join(" · ");
 
     const sessHtml = selSess.map((ls) => {
       const moveLines = (ls.rounds || []).map((rd, idx) => {
@@ -1990,21 +2127,25 @@
         <div style="font-size:0.78rem;color:var(--ocp-tan);" class="num">${Number(rl.miles || 0).toFixed(2)} mi · ${fmtClock(rl.duration_sec)} (${fmtPace(rl.miles, rl.duration_sec)})</div>
       </div>`).join("");
 
+    const movePickerHtml = dailyCfg.length > 1
+      ? `<select id="calDailyMoveSelect" style="padding:6px 8px;border-radius:var(--radius-xs);border:1px solid var(--hairline-strong);background:var(--bg);color:var(--ink);font:inherit;font-size:0.8rem;font-weight:700;">
+          ${dailyCfg.map((it) => `<option value="${esc(it.id)}">${esc(it.name)}</option>`).join("")}
+        </select>`
+      : `<span style="font-size:0.76rem;color:var(--muted);">Add ${esc(dailyCfg[0]?.name || "Daily")}:</span>`;
+
     detailEl.innerHTML = `
-      <div class="row-between" style="align-items:center;gap:8px;">
+      <div class="row-between" style="align-items:center;gap:8px;flex-wrap:wrap;">
         <strong style="font-size:0.94rem;">${esc(fmtLongDate(selIso))}</strong>
-        <span class="num" style="font-size:0.82rem;color:${selDaily.total >= goal ? "var(--green)" : "var(--muted)"};font-weight:800;">
-          ${esc(moveLabel)}: ${selDaily.total} / ${goal}${selDaily.total >= goal ? " ✓" : ""}
-        </span>
+        <div>${dailyLinesHtml}</div>
       </div>
       ${runHtml}
       ${sessHtml}
       ${(!selSess.length && !selRuns.length && selDaily.total === 0) ? `<div style="font-size:0.82rem;color:var(--muted);">Nothing logged on this day.</div>` : ""}
       <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--hairline);">
-        <span style="font-size:0.76rem;color:var(--muted);">Add ${esc(moveLabel)} for this day:</span>
-        <input type="number" id="calDailyQty" class="dc-custom-input num" min="1" max="500" placeholder="Qty" />
+        ${movePickerHtml}
+        <input type="number" id="calDailyQty" class="dc-custom-input num" min="1" max="1000" placeholder="Qty" />
         <button class="btn btn-sm btn-green" type="button" onclick="window._addDailyChallengeCustom('${esc(selIso)}','calDailyQty')">+ Add</button>
-        ${selDaily.bonus > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDailyChallenge('pushups','${esc(selIso)}')">Undo</button>` : ""}
+        ${selDaily.bonus > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDailyChallenge(null,'${esc(selIso)}')">Undo</button>` : ""}
       </div>`;
   }
 
@@ -2014,17 +2155,44 @@
   };
 
   // ==================== TAB 4: SETTINGS ====================
+  let SETTINGS_DAILY_DRAFT = [];
+
+  function renderSettingsDailyList() {
+    const listEl = $("settingsDailyList");
+    if (!listEl) return;
+    listEl.innerHTML = SETTINGS_DAILY_DRAFT.map((it, idx) => `
+      <div class="daily-ex-editor-row">
+        <input type="text" value="${esc(it.name)}" placeholder="Exercise (e.g. Push-Ups, Sit-Ups, Air Squats)" oninput="window._setDailyDraftField(${idx},'name',this.value)" />
+        <input type="number" class="num" min="5" max="1000" step="5" value="${Number(it.goal || 50)}" placeholder="Goal" oninput="window._setDailyDraftField(${idx},'goal',this.value)" />
+        ${SETTINGS_DAILY_DRAFT.length > 1
+          ? `<button type="button" class="bw-del-btn" onclick="window._removeDailyDraftRow(${idx})" title="Remove">✕</button>`
+          : `<span style="width:24px;"></span>`}
+      </div>`).join("");
+  }
+
+  window._setDailyDraftField = (idx, field, val) => {
+    if (!SETTINGS_DAILY_DRAFT[idx]) return;
+    if (field === "goal") SETTINGS_DAILY_DRAFT[idx].goal = Math.max(5, Math.min(1000, Number(val) || 50));
+    else SETTINGS_DAILY_DRAFT[idx].name = String(val || "");
+  };
+  window._removeDailyDraftRow = (idx) => {
+    if (SETTINGS_DAILY_DRAFT.length <= 1) return;
+    SETTINGS_DAILY_DRAFT.splice(idx, 1);
+    renderSettingsDailyList();
+  };
+
+  function updateSettingsRulePreview() {
+    const el = $("settingsRulePreview");
+    if (!el) return;
+    const mode = $("setForestRuleMode")?.value || "any";
+    const goal = Number($("setWeeklyGoal")?.value || 4);
+    el.textContent = describeForestRule(mode, goal);
+  }
+
   window._selectProfileRole = (role) => {
     const r = role === "hers" ? "hers" : "his";
     if ($("setProfileRole")) $("setProfileRole").value = r;
     document.querySelectorAll("#profileRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === r));
-    if (r === "hers") {
-      if ($("setDailyMove") && $("setDailyMove").value === "pushups") $("setDailyMove").value = "knee_pushups";
-      if ($("setDailyGoal") && Number($("setDailyGoal").value) === 100) $("setDailyGoal").value = "30";
-    } else {
-      if ($("setDailyMove") && $("setDailyMove").value === "knee_pushups") $("setDailyMove").value = "pushups";
-      if ($("setDailyGoal") && Number($("setDailyGoal").value) === 30) $("setDailyGoal").value = "100";
-    }
   };
 
   window._selectPartnerRole = (role) => {
@@ -2037,7 +2205,7 @@
     const s = STATE.settings || {};
     const role = s.profile_role === "hers" ? "hers" : "his";
     const pRole = getPartnerRole(s);
-    const avatarSrc = role === "hers" ? "./btl-hers.png?v=23.2" : "./btl-his.png?v=23.2";
+    const avatarSrc = role === "hers" ? "./btl-hers.png?v=23.3" : "./btl-his.png?v=23.3";
     if ($("profileChipImg")) $("profileChipImg").src = avatarSrc;
     if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Doe" : "Buck");
     if ($("setProfileRole")) $("setProfileRole").value = role;
@@ -2045,14 +2213,21 @@
     document.querySelectorAll("#profileRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === role));
     document.querySelectorAll("#partnerRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.partner === pRole));
     if ($("setAthleteName")) $("setAthleteName").value = s.athlete_name || "Joshua";
-    if ($("setDailyMove")) $("setDailyMove").value = s.daily_move || "pushups";
-    if ($("setDailyGoal")) $("setDailyGoal").value = Number(s.daily_100_goal || 100);
+
+    SETTINGS_DAILY_DRAFT = getDailyExercisesConfig().map((x) => ({ ...x }));
+    renderSettingsDailyList();
+
+    const flags = getUsDisplayFlags(s);
+    if ($("setUsShowDays")) $("setUsShowDays").checked = flags.showDays;
+    if ($("setUsShowDetails")) $("setUsShowDetails").checked = flags.showDetails;
+    if ($("setUsShowDaily")) $("setUsShowDaily").checked = flags.showDaily;
+    if ($("setForestRuleMode")) $("setForestRuleMode").value = s.forest_rule_mode || "any";
     if ($("setWeeklyGoal")) $("setWeeklyGoal").value = String(s.weekly_goal || 4);
-    if ($("setUsDisplayMode")) $("setUsDisplayMode").value = s.us_display_mode || "all";
     if ($("setShowForestAnim")) $("setShowForestAnim").checked = s.show_forest_anim !== false;
     if ($("setDaily100Enabled")) $("setDaily100Enabled").checked = s.daily_100_enabled !== false;
     if ($("setAudioCues")) $("setAudioCues").checked = s.audio_cues !== false;
     if ($("setVoiceCues")) $("setVoiceCues").checked = s.voice_cues !== false;
+    updateSettingsRulePreview();
   }
 
   function renderAll() {
@@ -2180,21 +2355,43 @@
       showToast("Walk / Run logged ✓");
     });
 
-    // Settings Form
+    // Settings Form & Live Rule Preview
+    $("btnAddDailyExercise")?.addEventListener("click", () => {
+      SETTINGS_DAILY_DRAFT.push({ id: `daily_${Date.now().toString(36)}`, name: "", goal: 50 });
+      renderSettingsDailyList();
+      const inputs = $("settingsDailyList")?.querySelectorAll("input[type='text']");
+      if (inputs && inputs.length) inputs[inputs.length - 1].focus();
+    });
+    $("setForestRuleMode")?.addEventListener("change", updateSettingsRulePreview);
+    $("setWeeklyGoal")?.addEventListener("change", updateSettingsRulePreview);
+
     $("settingsProfileForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const role = $("setProfileRole")?.value === "hers" ? "hers" : "his";
       const pRole = $("setPartnerRole")?.value === "hers" ? "hers" : "his";
-      const dailyGoalVal = Math.max(5, Math.min(500, Number($("setDailyGoal")?.value || 100)));
+      const cleanedDaily = SETTINGS_DAILY_DRAFT
+        .map((x, idx) => ({
+          id: String(x.id || `daily_${idx}`),
+          name: String(x.name || "").trim(),
+          goal: Math.max(5, Math.min(1000, Number(x.goal || 50)))
+        }))
+        .filter((x) => x.name.length > 0);
+      if (!cleanedDaily.length) {
+        cleanedDaily.push({ id: "pushups", name: "Push-Ups", goal: 100 });
+      }
+      const primaryGoal = cleanedDaily[0].goal;
       const res = await api("/api/settings", "POST", {
         profile_role: role,
         partner_role: pRole,
         athlete_name: $("setAthleteName").value.trim() || (role === "hers" ? "Doe" : "Buck"),
-        daily_move: $("setDailyMove")?.value || "pushups",
-        daily_100_goal: dailyGoalVal,
-        daily_pushup_goal: dailyGoalVal,
-        weekly_goal: Math.max(1, Number($("setWeeklyGoal").value || 4)),
-        us_display_mode: $("setUsDisplayMode")?.value || "all",
+        daily_exercises: cleanedDaily,
+        daily_100_goal: primaryGoal,
+        daily_pushup_goal: primaryGoal,
+        weekly_goal: Math.max(1, Number($("setWeeklyGoal")?.value || 4)),
+        forest_rule_mode: $("setForestRuleMode")?.value || "any",
+        us_show_days: $("setUsShowDays") ? $("setUsShowDays").checked : true,
+        us_show_details: $("setUsShowDetails") ? $("setUsShowDetails").checked : true,
+        us_show_daily: $("setUsShowDaily") ? $("setUsShowDaily").checked : true,
         show_forest_anim: $("setShowForestAnim") ? $("setShowForestAnim").checked : true,
         daily_100_enabled: $("setDaily100Enabled") ? $("setDaily100Enabled").checked : true,
         audio_cues: $("setAudioCues") ? $("setAudioCues").checked : true,

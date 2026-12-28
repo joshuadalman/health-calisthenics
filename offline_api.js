@@ -335,6 +335,21 @@
       situps: { label: "Sit-Ups", short: "Sit-Ups" }
     };
 
+    function normalizeDailyExercises(settings) {
+      if (Array.isArray(settings?.daily_exercises) && settings.daily_exercises.length) {
+        return settings.daily_exercises
+          .filter((x) => x && String(x.name || "").trim())
+          .map((x, idx) => ({
+            id: String(x.id || `daily_${idx}`),
+            name: String(x.name).trim(),
+            goal: Math.max(5, Math.min(1000, Number(x.goal || 50)))
+          }));
+      }
+      const legacyKey = DAILY_MOVE_META[settings?.daily_move] ? settings.daily_move : "pushups";
+      const meta = DAILY_MOVE_META[legacyKey] || { label: "Push-Ups" };
+      return [{ id: legacyKey, name: meta.label, goal: Math.max(5, Number(settings?.daily_100_goal || settings?.daily_pushup_goal || 100)) }];
+    }
+
     function calcPushupCredit(exName, reps) {
       const l = String(exName || "").toLowerCase();
       if (l.includes("step-back burpee") || l.includes("step back burpee") || l.includes("no push-up") || l.includes("no pushup") || l.includes("half burpee")) return 0;
@@ -344,94 +359,143 @@
       return 0;
     }
 
-    function calcDailyMoveCredit(exName, reps, dailyMove) {
+    function calcDailyExerciseCredit(exName, reps, item) {
       const l = String(exName || "").toLowerCase();
-      if (dailyMove === "squats") {
+      const target = String(item?.name || item?.id || "").toLowerCase();
+      const id = String(item?.id || "").toLowerCase();
+      if (id === "pushups" || id === "knee_pushups" || target.includes("push-up") || target.includes("pushup")) {
+        return calcPushupCredit(exName, reps);
+      }
+      if (id === "squats" || target.includes("squat")) {
         return l.includes("squat") ? reps : 0;
       }
-      if (dailyMove === "pullups") {
+      if (id === "pullups" || target.includes("pull-up") || target.includes("pullup") || target.includes("chin-up")) {
         return (l.includes("pull-up") || l.includes("pullup") || l.includes("chin-up") || l.includes("chinup")) ? reps : 0;
       }
-      if (dailyMove === "situps") {
+      if (id === "situps" || target.includes("sit-up") || target.includes("situp")) {
         return (l.includes("sit-up") || l.includes("situp") || l.includes("crunch")) ? reps : 0;
       }
-      return calcPushupCredit(exName, reps);
+      if (target && l.includes(target.replace(/s$/, ""))) return reps;
+      return 0;
     }
 
-    // Daily Challenge (auto-credits matching exercises from workouts, including 3x push-ups for Navy Seal Burpees!)
-    const dailyMove = DAILY_MOVE_META[s.daily_move] ? s.daily_move : "pushups";
-    const dailyMoveMeta = DAILY_MOVE_META[dailyMove];
+    // Multi-Exercise Daily Tracker (auto-credits matching exercises from workouts!)
+    const dailyList = normalizeDailyExercises(s);
+    const primaryDaily = dailyList[0] || { id: "pushups", name: "Push-Ups", goal: 100 };
+    const dailyMove = DAILY_MOVE_META[s.daily_move] ? s.daily_move : primaryDaily.id;
     const dcCut = isoDaysAgo(29);
-    const dcWorkoutPush = {};
+
+    // Map per-item workout + manual totals across last 30 days
+    const itemWorkoutByDate = {};
+    const itemBonusByDate = {};
+    for (const it of dailyList) {
+      itemWorkoutByDate[it.id] = {};
+      itemBonusByDate[it.id] = {};
+    }
+
     for (const ws of db.sessions) {
       if (ws.session_date < dcCut) continue;
-      let credit = 0;
-      let sawMoves = false;
-      for (const rd of (ws.rounds || [])) {
-        if (rd.done === false) continue;
-        for (const mv of (rd.moves || [])) {
-          sawMoves = true;
-          const r = Math.max(0, Number(mv.actual ?? mv.target ?? 0));
-          if (r > 0) credit += calcDailyMoveCredit(mv.exercise, r, dailyMove);
+      for (const it of dailyList) {
+        let credit = 0;
+        let sawMoves = false;
+        for (const rd of (ws.rounds || [])) {
+          if (rd.done === false) continue;
+          for (const mv of (rd.moves || [])) {
+            sawMoves = true;
+            const r = Math.max(0, Number(mv.actual ?? mv.target ?? 0));
+            if (r > 0) credit += calcDailyExerciseCredit(mv.exercise, r, it);
+          }
+        }
+        if (!sawMoves && (it.id === "pushups" || it.id === "knee_pushups")) {
+          credit = Number(ws.pushups || 0);
+        }
+        if (credit > 0) {
+          itemWorkoutByDate[it.id][ws.session_date] = (itemWorkoutByDate[it.id][ws.session_date] || 0) + credit;
         }
       }
-      if (!sawMoves && (dailyMove === "pushups" || dailyMove === "knee_pushups")) {
-        credit = Number(ws.pushups || 0);
-      }
-      if (credit > 0) {
-        dcWorkoutPush[ws.session_date] = (dcWorkoutPush[ws.session_date] || 0) + credit;
-      }
     }
-    const dcBonusPush = {};
+
     const dcBandPulls = {};
     let dcCanUndo = false;
     let dcCanUndoBand = false;
     let dcMaxLog = 0;
+    const validIds = new Set(dailyList.map((it) => it.id));
     for (const c of db.daily_challenge_logs) {
       const reps = Number(c.reps || 0);
-      if (c.kind === "pushups" && reps > dcMaxLog) dcMaxLog = reps;
-      if (c.log_date >= dcCut) {
-        if (c.kind === "band_pulls") {
+      if (c.kind === "band_pulls") {
+        if (c.log_date >= dcCut) {
           dcBandPulls[c.log_date] = (dcBandPulls[c.log_date] || 0) + reps;
           if (c.log_date === tIso) dcCanUndoBand = true;
-        } else {
-          dcBonusPush[c.log_date] = (dcBonusPush[c.log_date] || 0) + reps;
-          if (c.log_date === tIso) dcCanUndo = true;
         }
+        continue;
+      }
+      if (reps > dcMaxLog) dcMaxLog = reps;
+      // Match exact id, or map legacy "pushups" logs to the first configured daily item
+      const targetId = validIds.has(c.kind) ? c.kind : (c.kind === "pushups" || !c.kind ? primaryDaily.id : null);
+      if (targetId && c.log_date >= dcCut) {
+        itemBonusByDate[targetId][c.log_date] = (itemBonusByDate[targetId][c.log_date] || 0) + reps;
+        if (c.log_date === tIso && targetId === primaryDaily.id) dcCanUndo = true;
       }
     }
+
+    const dailyItemsSummary = dailyList.map((it) => {
+      const wToday = itemWorkoutByDate[it.id][tIso] || 0;
+      const bToday = itemBonusByDate[it.id][tIso] || 0;
+      const totToday = wToday + bToday;
+      return {
+        id: it.id,
+        name: it.name,
+        goal: it.goal,
+        today_workout: wToday,
+        today_bonus: bToday,
+        today_total: totToday,
+        hit: totToday >= it.goal,
+        can_undo: bToday > 0
+      };
+    });
+
     const dcLast30 = [];
     let dcDaysHit30 = 0;
     let dcTotal30 = 0;
     for (let off = 29; off >= 0; off--) {
       const dIso = isoDaysAgo(off);
-      const wp = dcWorkoutPush[dIso] || 0;
-      const bp = dcBonusPush[dIso] || 0;
-      const tot = wp + bp;
-      const hit = tot >= goal;
-      if (hit) dcDaysHit30 += 1;
-      dcTotal30 += tot;
+      let dayTot = 0;
+      let dayWork = 0;
+      let dayBonus = 0;
+      let allHit = dailyList.length > 0;
+      for (const it of dailyList) {
+        const w = itemWorkoutByDate[it.id][dIso] || 0;
+        const b = itemBonusByDate[it.id][dIso] || 0;
+        dayWork += w;
+        dayBonus += b;
+        dayTot += w + b;
+        if ((w + b) < it.goal) allHit = false;
+      }
+      if (allHit) dcDaysHit30 += 1;
+      dcTotal30 += dayTot;
       dcLast30.push({
         date: dIso,
         day_num: Number(dIso.slice(8)),
-        workout: wp,
-        bonus: bp,
-        total: tot,
+        workout: dayWork,
+        bonus: dayBonus,
+        total: dayTot,
         band_pulls: dcBandPulls[dIso] || 0,
-        hit
+        hit: allHit
       });
     }
     let dcStreak = 0;
-    let sOff = ((dcWorkoutPush[tIso] || 0) + (dcBonusPush[tIso] || 0)) >= goal ? 0 : 1;
+    const todayAllHit = dailyItemsSummary.length > 0 && dailyItemsSummary.every((x) => x.hit);
+    let sOff = todayAllHit ? 0 : 1;
     while (sOff < 365) {
       const cIso = isoDaysAgo(sOff);
-      const cTot = (dcWorkoutPush[cIso] || 0) + (dcBonusPush[cIso] || 0);
-      if (cTot >= goal) { dcStreak += 1; sOff += 1; }
+      const hitOnDay = dailyList.length > 0 && dailyList.every((it) => ((itemWorkoutByDate[it.id][cIso] || 0) + (itemBonusByDate[it.id][cIso] || 0)) >= it.goal);
+      if (hitOnDay) { dcStreak += 1; sOff += 1; }
       else break;
     }
 
     const bestDensity = Math.max(0, ...db.sessions.map((x) => Number(x.reps_per_min || 0)));
     const bestPullSession = Math.max(0, ...db.sessions.map((x) => Number(x.pullups || 0)));
+    const pSummary = dailyItemsSummary[0] || { today_workout: 0, today_bonus: 0, today_total: 0, goal: goal, name: "Push-Ups" };
 
     return {
       today: tIso,
@@ -442,13 +506,15 @@
       weekly_goal: weeklyGoal,
       muscle_recovery: muscleRecovery,
       daily_challenge: {
-        goal,
+        goal: pSummary.goal,
         move: dailyMove,
-        move_label: dailyMoveMeta.label,
-        move_short: dailyMoveMeta.short,
-        today_workout: dcWorkoutPush[tIso] || 0,
-        today_bonus: dcBonusPush[tIso] || 0,
-        today_total: (dcWorkoutPush[tIso] || 0) + (dcBonusPush[tIso] || 0),
+        move_label: pSummary.name,
+        move_short: pSummary.name,
+        today_workout: pSummary.today_workout,
+        today_bonus: pSummary.today_bonus,
+        today_total: pSummary.today_total,
+        all_hit_today: todayAllHit,
+        items: dailyItemsSummary,
         today_band_pulls: dcBandPulls[tIso] || 0,
         best_single_set: Math.max(dcMaxLog, bestPushSet),
         can_undo: dcCanUndo,
@@ -550,11 +616,14 @@
 
     if (m === "POST" && path === "/api/daily_challenge") {
       const action = String(body?.action || "add").toLowerCase();
-      const kind = body?.kind === "band_pulls" ? "band_pulls" : "pushups";
+      const rawKind = String(body?.kind || "pushups").trim() || "pushups";
       const logDate = String(body?.log_date || tIso);
+      const firstId = (Array.isArray(db.settings?.daily_exercises) && db.settings.daily_exercises[0]?.id) || db.settings?.daily_move || "pushups";
       if (action === "undo") {
         for (let i = db.daily_challenge_logs.length - 1; i >= 0; i--) {
-          if (db.daily_challenge_logs[i].log_date === logDate && db.daily_challenge_logs[i].kind === kind) {
+          const item = db.daily_challenge_logs[i];
+          const matchesKind = item.kind === rawKind || (rawKind === firstId && (item.kind === "pushups" || !item.kind));
+          if (item.log_date === logDate && matchesKind) {
             db.daily_challenge_logs.splice(i, 1);
             break;
           }
@@ -562,8 +631,8 @@
         saveDb(db);
         return { state: buildState(db) };
       }
-      const reps = Math.max(1, Math.min(500, Number(body?.reps || 10)));
-      db.daily_challenge_logs.push({ id: uid("dc"), log_date: logDate, kind, reps, created_at: now });
+      const reps = Math.max(1, Math.min(1000, Number(body?.reps || 10)));
+      db.daily_challenge_logs.push({ id: uid("dc"), log_date: logDate, kind: rawKind, reps, created_at: now });
       saveDb(db);
       return { state: buildState(db) };
     }

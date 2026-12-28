@@ -20,16 +20,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=23.2" />
-  <link rel="icon" href="./btl-icon.png?v=23.2" type="image/png" />
-  <link rel="stylesheet" href="./styles.css?v=23.2" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=23.3" />
+  <link rel="icon" href="./btl-icon.png?v=23.3" type="image/png" />
+  <link rel="stylesheet" href="./styles.css?v=23.3" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-lockup" aria-label="Built to Last">
-          <img src="./btl-icon.png?v=23.2" alt="Built to Last" class="brand-emblem-img" />
+          <img src="./btl-icon.png?v=23.3" alt="Built to Last" class="brand-emblem-img" />
           <div class="brand-wordmark">
             <span class="brand-title">BUILT TO LAST</span>
           </div>
@@ -59,7 +59,7 @@
         <div class="row-between" id="freestyleTopRow" style="margin-bottom:10px;align-items:center;">
           <div class="row" style="gap:8px;align-items:center;">
             <button type="button" class="btl-profile-chip" id="btnProfileChip" onclick="window.switchTab('settings')" title="Profile &amp; Settings">
-              <img src="./btl-his.png?v=23.2" alt="Profile" id="profileChipImg" />
+              <img src="./btl-his.png?v=23.3" alt="Profile" id="profileChipImg" />
               <span id="profileChipName">Joshua</span>
             </button>
             <span class="eyebrow">This Week</span>
@@ -206,7 +206,7 @@
             <h2 class="section-heading">Settings</h2>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge num" id="appVersionBadge">v23.2</span>
+            <span class="badge num" id="appVersionBadge">v23.3</span>
             <button class="btn btn-green btn-sm" id="btnCheckPwaUpdate" type="button">Check for Update</button>
             <button class="btn btn-sm" id="btnExportBackup" type="button">Export Backup</button>
             <button class="btn btn-sm" id="btnImportBackup" type="button">Import Backup</button>
@@ -227,24 +227,25 @@
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title">My Profile &amp; Daily Goal</h2>
-              <p class="card-sub">Pick your icon and daily exercise — matching moves in any workout automatically count toward your daily goal.</p>
+        <form id="settingsProfileForm" class="stack" style="gap:16px;">
+          <!-- CARD 1: PROFILE -->
+          <div class="card stack" style="gap:14px;">
+            <div class="card-head" style="margin-bottom:0;">
+              <div>
+                <h2 class="card-title">Profile</h2>
+                <p class="card-sub">Choose your icon, partner icon, and name.</p>
+              </div>
             </div>
-          </div>
-          <form id="settingsProfileForm" class="stack">
             <div class="grid-2">
               <div>
                 <span class="bw-field-label">My Icon</span>
                 <div class="btl-role-grid" id="profileRoleGrid">
                   <button type="button" class="btl-role-card active" data-role="his" onclick="window._selectProfileRole('his')">
-                    <img src="./btl-his.png?v=23.2" alt="Buck" class="btl-role-avatar" />
+                    <img src="./btl-his.png?v=23.3" alt="Buck" class="btl-role-avatar" />
                     <div class="btl-role-title">Buck</div>
                   </button>
                   <button type="button" class="btl-role-card" data-role="hers" onclick="window._selectProfileRole('hers')">
-                    <img src="./btl-hers.png?v=23.2" alt="Doe" class="btl-role-avatar" />
+                    <img src="./btl-hers.png?v=23.3" alt="Doe" class="btl-role-avatar" />
                     <div class="btl-role-title">Doe</div>
                   </button>
                 </div>
@@ -254,78 +255,144 @@
                 <span class="bw-field-label">Partner Icon</span>
                 <div class="btl-role-grid" id="partnerRoleGrid">
                   <button type="button" class="btl-role-card" data-partner="his" onclick="window._selectPartnerRole('his')">
-                    <img src="./btl-his.png?v=23.2" alt="Buck" class="btl-role-avatar" />
+                    <img src="./btl-his.png?v=23.3" alt="Buck" class="btl-role-avatar" />
                     <div class="btl-role-title">Buck</div>
                   </button>
                   <button type="button" class="btl-role-card active" data-partner="hers" onclick="window._selectPartnerRole('hers')">
-                    <img src="./btl-hers.png?v=23.2" alt="Doe" class="btl-role-avatar" />
+                    <img src="./btl-hers.png?v=23.3" alt="Doe" class="btl-role-avatar" />
                     <div class="btl-role-title">Doe</div>
                   </button>
                 </div>
                 <input type="hidden" id="setPartnerRole" value="hers" />
               </div>
             </div>
-            <div class="grid-2">
-              <div class="field">
-                <label for="setAthleteName">Name</label>
-                <input type="text" id="setAthleteName" placeholder="Joshua" />
-              </div>
-              <div class="field">
-                <label for="setWeeklyGoal">Weekly Active Days (for 100% Star)</label>
-                <select id="setWeeklyGoal">
-                  <option value="3">3 Days / Week</option>
-                  <option value="4" selected>4 Days / Week</option>
-                  <option value="5">5 Days / Week</option>
-                  <option value="6">6 Days / Week</option>
-                  <option value="7">7 Days / Week</option>
-                </select>
+            <div class="field">
+              <label for="setAthleteName">Name</label>
+              <input type="text" id="setAthleteName" placeholder="Joshua" />
+            </div>
+          </div>
+
+          <!-- CARD 2: DAILY EXERCISES (MULTI-EXERCISE SUPPORT) -->
+          <div class="card stack" style="gap:12px;">
+            <div class="card-head" style="margin-bottom:0;">
+              <div>
+                <h2 class="card-title">Daily Exercises</h2>
+                <p class="card-sub">Track one or more daily moves (like 100 Push-Ups and 100 Sit-Ups). Matching moves in any workout count automatically.</p>
               </div>
             </div>
-            <div class="grid-2">
-              <div class="field">
-                <label for="setDailyMove">Daily Exercise</label>
-                <select id="setDailyMove">
-                  <option value="pushups">Push-Ups</option>
-                  <option value="knee_pushups">Knee Push-Ups</option>
-                  <option value="squats">Air Squats</option>
-                  <option value="pullups">Pull-Ups / Chin-Ups</option>
-                  <option value="situps">Sit-Ups</option>
-                </select>
+            <label class="settings-check-row">
+              <input type="checkbox" id="setDaily100Enabled" checked />
+              <div>
+                <div class="settings-check-title">Show Daily Tracker on Workout Tab</div>
+                <div class="settings-check-sub">Quick-tap rep counters right below Build Workout.</div>
               </div>
-              <div class="field">
-                <label for="setDailyGoal">Daily Goal</label>
-                <input type="number" id="setDailyGoal" min="5" max="500" step="5" value="100" />
+            </label>
+            <div class="stack" id="settingsDailyList" style="gap:8px;"></div>
+            <div>
+              <button class="btn btn-sm" id="btnAddDailyExercise" type="button">+ Add Another Daily Exercise</button>
+            </div>
+          </div>
+
+          <!-- CARD 3: US TAB & FOREST STAR -->
+          <div class="card stack" style="gap:14px;">
+            <div class="card-head" style="margin-bottom:0;">
+              <div>
+                <h2 class="card-title">Us Tab &amp; Forest Star</h2>
+                <p class="card-sub">Pick what shows on your card in the Us tab and set how your forest star reaches 100% ★.</p>
               </div>
             </div>
-            <div class="field" style="padding-top:10px;border-top:1px solid var(--hairline);">
-              <label for="setUsDisplayMode">Us Tab — What to Display / Share</label>
-              <select id="setUsDisplayMode">
-                <option value="all">Workout days, what I did &amp; daily challenge</option>
-                <option value="workouts_detail">Workout days &amp; what I did</option>
-                <option value="workouts_days">Days worked out only</option>
-                <option value="daily_only">Completed daily challenge only</option>
-                <option value="none">Don't display information</option>
-              </select>
-            </div>
-            <div class="row-between" style="margin-top:6px;flex-wrap:wrap;gap:12px;">
-              <div class="row" style="gap:18px;flex-wrap:wrap;">
-                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:0.86rem;color:var(--ink-secondary);">
-                  <input type="checkbox" id="setShowForestAnim" checked /> Show Forest Animation
+            <div class="stack" style="gap:8px;">
+              <span class="bw-field-label" style="margin-bottom:0;">What to Display on Your Us Card (Checkboxes)</span>
+              <div class="settings-check-stack">
+                <label class="settings-check-row">
+                  <input type="checkbox" id="setUsShowDays" checked />
+                  <div>
+                    <div class="settings-check-title">Days worked out</div>
+                    <div class="settings-check-sub">Shows whether you worked out or walked today.</div>
+                  </div>
                 </label>
-                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:0.86rem;color:var(--ink-secondary);">
-                  <input type="checkbox" id="setDaily100Enabled" checked /> Show Daily Tracker
+                <label class="settings-check-row">
+                  <input type="checkbox" id="setUsShowDetails" checked />
+                  <div>
+                    <div class="settings-check-title">What I did</div>
+                    <div class="settings-check-sub">Shows your workout title and walk/run miles.</div>
+                  </div>
                 </label>
-                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:0.86rem;color:var(--ink-secondary);">
-                  <input type="checkbox" id="setAudioCues" checked /> Audio Tones
-                </label>
-                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:0.86rem;color:var(--ink-secondary);">
-                  <input type="checkbox" id="setVoiceCues" checked /> Walk / Run Voice Cues
+                <label class="settings-check-row">
+                  <input type="checkbox" id="setUsShowDaily" checked />
+                  <div>
+                    <div class="settings-check-title">Completed daily exercises</div>
+                    <div class="settings-check-sub">Shows your daily exercise progress &amp; completion.</div>
+                  </div>
                 </label>
               </div>
-              <button class="btn btn-green" type="submit">Save Settings</button>
+              <span style="font-size:0.74rem;color:var(--muted);">Uncheck all three to hide your activity on your Us card.</span>
             </div>
-          </form>
-        </div>
+
+            <div class="stack" style="gap:8px;padding-top:10px;border-top:1px solid var(--hairline);">
+              <span class="bw-field-label" style="margin-bottom:0;">Forest Animation &amp; 100% ★ Goal</span>
+              <label class="settings-check-row">
+                <input type="checkbox" id="setShowForestAnim" checked />
+                <div>
+                  <div class="settings-check-title">Show Forest Animation</div>
+                  <div class="settings-check-sub">Display the Buck &amp; Doe pixel forest and glowing star on the Us tab.</div>
+                </div>
+              </label>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="setForestRuleMode">What Counts Toward 100% ★</label>
+                  <select id="setForestRuleMode">
+                    <option value="any">Any activity (Workout, Walk/Run, or Daily Goal)</option>
+                    <option value="daily_only">Daily Exercise Goal completed</option>
+                    <option value="workout_only">Workout or Walk/Run logged</option>
+                    <option value="both">Both Workout/Walk AND Daily Goal</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="setWeeklyGoal">Target Days / Week</label>
+                  <select id="setWeeklyGoal">
+                    <option value="1">1 Day / Week</option>
+                    <option value="2">2 Days / Week</option>
+                    <option value="3">3 Days / Week</option>
+                    <option value="4" selected>4 Days / Week</option>
+                    <option value="5">5 Days / Week</option>
+                    <option value="6">6 Days / Week</option>
+                    <option value="7">7 Days / Week</option>
+                  </select>
+                </div>
+              </div>
+              <div class="settings-rule-preview" id="settingsRulePreview"></div>
+            </div>
+          </div>
+
+          <!-- CARD 4: TIMERS & AUDIO (SEPARATE FROM US TAB!) -->
+          <div class="card stack" style="gap:10px;">
+            <div class="card-head" style="margin-bottom:0;">
+              <div>
+                <h2 class="card-title">Timers &amp; Audio</h2>
+                <p class="card-sub">Sound cues used only during timed holds and GPS Walk / Run sessions.</p>
+              </div>
+            </div>
+            <div class="settings-check-stack">
+              <label class="settings-check-row">
+                <input type="checkbox" id="setAudioCues" checked />
+                <div>
+                  <div class="settings-check-title">Timer Audio Tones</div>
+                  <div class="settings-check-sub">Short beeps when timed exercises (planks/hangs) or interval timers finish.</div>
+                </div>
+              </label>
+              <label class="settings-check-row">
+                <input type="checkbox" id="setVoiceCues" checked />
+                <div>
+                  <div class="settings-check-title">Walk / Run Voice Cues</div>
+                  <div class="settings-check-sub">Spoken "Run", "Walk", and distance callouts while GPS tracking is running.</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <button class="btn btn-green bw-footer-primary" type="submit">Save Settings</button>
+        </form>
       </div>
     </section>
   </main>
@@ -374,8 +441,8 @@
     <button class="dock-btn" data-tab="us" type="button">Us</button>
   </nav>
 
-  <script src="./offline_seed.js?v=23.2"></script>
-  <script src="./offline_api.js?v=23.2"></script>
-  <script src="./app.js?v=23.2"></script>
+  <script src="./offline_seed.js?v=23.3"></script>
+  <script src="./offline_api.js?v=23.3"></script>
+  <script src="./app.js?v=23.3"></script>
 </body>
 </html>
