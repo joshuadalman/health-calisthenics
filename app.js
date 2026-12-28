@@ -195,7 +195,8 @@
     });
     if (main === "us") {
       renderUsTab();
-      startForestAnim();
+      if (STATE?.settings?.show_forest_anim !== false) startForestAnim();
+      else stopForestAnim();
     } else {
       stopForestAnim();
     }
@@ -1714,59 +1715,106 @@
 
   function renderUsTab() {
     if (!STATE) return;
-    const { days, stage } = computeSevenDayVitality();
-    const stageMeta = [
-      { badge: "FADING", sub: "The woods are quiet — log a workout or walk to light the fire." },
-      { badge: "SPARK LIT", sub: "A spark is lit — keep showing up to grow the meadow." },
-      { badge: "GROWING", sub: "The meadow is waking up — steady progress!" },
-      { badge: "ALIVE", sub: "Strong & steady — your forest is alive!" },
-      { badge: "THRIVING", sub: "Built to Last — your forest is thriving!" }
-    ][stage];
+    const s = STATE.settings || {};
+    const showForest = s.show_forest_anim !== false;
+    if ($("usForestHeader")) $("usForestHeader").style.display = showForest ? "" : "none";
+    if ($("usForestWrap")) $("usForestWrap").style.display = showForest ? "" : "none";
 
-    if ($("usForestBadge")) {
-      $("usForestBadge").textContent = stageMeta.badge;
-      $("usForestBadge").className = `badge num ${stage >= 3 ? "green" : ""}`;
+    if (showForest) {
+      const { days, stage } = computeSevenDayVitality();
+      const stageMeta = [
+        { badge: "FADING", sub: "The woods are quiet — log a workout or walk to light the fire." },
+        { badge: "SPARK LIT", sub: "A spark is lit — keep showing up to grow the meadow." },
+        { badge: "GROWING", sub: "The meadow is waking up — steady progress!" },
+        { badge: "ALIVE", sub: "Strong & steady — your forest is alive!" },
+        { badge: "THRIVING", sub: "Built to Last — your forest is thriving!" }
+      ][stage];
+
+      if ($("usForestBadge")) {
+        $("usForestBadge").textContent = stageMeta.badge;
+        $("usForestBadge").className = `badge num ${stage >= 3 ? "green" : ""}`;
+      }
+      if ($("usForestSub")) $("usForestSub").textContent = stageMeta.sub;
+      if ($("usForestCaption")) $("usForestCaption").textContent = `${days} of last 7 days active`;
+      drawUsForest();
+    } else {
+      stopForestAnim();
     }
-    if ($("usForestSub")) $("usForestSub").textContent = stageMeta.sub;
-    if ($("usForestCaption")) $("usForestCaption").textContent = `${days} of last 7 days active`;
-
-    drawUsForest();
 
     // Partner Cards (Your live card + Partner card ready for live sync)
     const grid = $("usPartnerGrid");
     if (grid) {
-      const s = STATE.settings || {};
       const myRole = s.profile_role === "hers" ? "hers" : "his";
-      const myName = s.athlete_name || (myRole === "hers" ? "Her" : "Joshua");
+      const myName = s.athlete_name || (myRole === "hers" ? "Doe" : "Buck");
+      const displayMode = s.us_display_mode || "all";
       const today = STATE.stats?.today || todayISO();
       const todaySessions = (STATE.sessions || []).filter((x) => x.session_date === today);
       const todayRuns = (STATE.run_logs || []).filter((x) => x.run_date === today);
       const dc = STATE.stats?.daily_challenge || {};
-      const didToday = todaySessions.length > 0 || todayRuns.length > 0 || Number(dc.today_total || 0) >= Number(dc.goal || 100);
+      const dailyTotal = Number(dc.today_total || 0);
+      const dailyGoal = Number(dc.goal || s.daily_100_goal || 100);
+      const dailyHit = dailyTotal >= dailyGoal;
+      const didWorkoutToday = todaySessions.length > 0 || todayRuns.length > 0;
+      const wkCount = STATE.stats?.weekly_sessions_count || 0;
+      const wkGoal = STATE.stats?.weekly_goal || 4;
 
-      const parts = [];
-      if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
-      if (todaySessions.length) parts.push(todaySessions[0].template_name);
-      if (Number(dc.today_total || 0) > 0) parts.push(`${dc.today_total}/${dc.goal} ${dc.move_short || "Daily"}`);
-      const myStatus = parts.length ? parts.join(" · ") : "Nothing logged yet today";
+      let badgeText = "";
+      let badgeGreen = false;
+      let myStatus = "";
+      let cardActive = false;
+
+      if (displayMode === "none") {
+        badgeText = "Hidden";
+        myStatus = "Activity display is turned off in Settings.";
+      } else if (displayMode === "workouts_days") {
+        badgeText = `${wkCount}/${wkGoal} days this wk`;
+        badgeGreen = didWorkoutToday;
+        cardActive = didWorkoutToday;
+        myStatus = didWorkoutToday ? "Worked out today ✓" : "No workout logged today";
+      } else if (displayMode === "workouts_detail") {
+        badgeText = `${wkCount}/${wkGoal} days this wk`;
+        badgeGreen = didWorkoutToday;
+        cardActive = didWorkoutToday;
+        const parts = [];
+        if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
+        if (todaySessions.length) parts.push(todaySessions[0].template_name);
+        myStatus = parts.length ? parts.join(" · ") : "No workout logged today";
+      } else if (displayMode === "daily_only") {
+        badgeText = dailyHit ? "Daily ✓" : `${dailyTotal}/${dailyGoal}`;
+        badgeGreen = dailyHit;
+        cardActive = dailyHit;
+        myStatus = dailyHit
+          ? `Completed ${dailyTotal}/${dailyGoal} ${dc.move_short || "Daily"} ✓`
+          : `${dailyTotal}/${dailyGoal} ${dc.move_short || "Daily"} today`;
+      } else {
+        const didToday = didWorkoutToday || dailyHit;
+        badgeText = `${wkCount}/${wkGoal} days this wk`;
+        badgeGreen = didToday;
+        cardActive = didToday;
+        const parts = [];
+        if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
+        if (todaySessions.length) parts.push(todaySessions[0].template_name);
+        if (dailyTotal > 0) parts.push(`${dailyTotal}/${dailyGoal} ${dc.move_short || "Daily"}`);
+        myStatus = parts.length ? parts.join(" · ") : "Nothing logged yet today";
+      }
 
       const myCard = `
-        <div class="us-partner-card ${didToday ? "is-active-today" : ""}">
-          <img src="./btl-${myRole}.png?v=23.0" alt="${esc(myName)}" />
+        <div class="us-partner-card ${cardActive ? "is-active-today" : ""}">
+          <img src="./btl-${myRole}.png?v=23.1" alt="${esc(myName)}" />
           <div style="min-width:0;flex:1;">
             <div class="row-between" style="gap:6px;">
               <strong style="font-size:0.94rem;">${esc(myName)} (You)</strong>
-              <span class="badge num ${didToday ? "green" : ""}">${STATE.stats?.weekly_sessions_count || 0}/${STATE.stats?.weekly_goal || 4} wk</span>
+              <span class="badge num ${badgeGreen ? "green" : ""}">${esc(badgeText)}</span>
             </div>
             <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">${esc(myStatus)}</div>
           </div>
         </div>`;
 
       const partnerRole = myRole === "his" ? "hers" : "his";
-      const partnerTitle = partnerRole === "hers" ? "Her (Doe)" : "Him (Buck)";
+      const partnerTitle = partnerRole === "hers" ? "Doe" : "Buck";
       const partnerCard = `
         <div class="us-partner-card">
-          <img src="./btl-${partnerRole}.png?v=23.0" alt="${esc(partnerTitle)}" />
+          <img src="./btl-${partnerRole}.png?v=23.1" alt="${esc(partnerTitle)}" />
           <div style="min-width:0;flex:1;">
             <div class="row-between" style="gap:6px;">
               <strong style="font-size:0.94rem;">${esc(partnerTitle)}</strong>
@@ -1937,15 +1985,17 @@
   function renderSettings() {
     const s = STATE.settings || {};
     const role = s.profile_role === "hers" ? "hers" : "his";
-    const avatarSrc = role === "hers" ? "./btl-hers.png?v=23.0" : "./btl-his.png?v=23.0";
+    const avatarSrc = role === "hers" ? "./btl-hers.png?v=23.1" : "./btl-his.png?v=23.1";
     if ($("profileChipImg")) $("profileChipImg").src = avatarSrc;
-    if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Her" : "Joshua");
+    if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Doe" : "Buck");
     if ($("setProfileRole")) $("setProfileRole").value = role;
     document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === role));
     if ($("setAthleteName")) $("setAthleteName").value = s.athlete_name || "Joshua";
     if ($("setDailyMove")) $("setDailyMove").value = s.daily_move || "pushups";
     if ($("setDailyGoal")) $("setDailyGoal").value = Number(s.daily_100_goal || 100);
     if ($("setWeeklyGoal")) $("setWeeklyGoal").value = String(s.weekly_goal || 4);
+    if ($("setUsDisplayMode")) $("setUsDisplayMode").value = s.us_display_mode || "all";
+    if ($("setShowForestAnim")) $("setShowForestAnim").checked = s.show_forest_anim !== false;
     if ($("setDaily100Enabled")) $("setDaily100Enabled").checked = s.daily_100_enabled !== false;
     if ($("setAudioCues")) $("setAudioCues").checked = s.audio_cues !== false;
     if ($("setVoiceCues")) $("setVoiceCues").checked = s.voice_cues !== false;
@@ -2083,11 +2133,13 @@
       const dailyGoalVal = Math.max(5, Math.min(500, Number($("setDailyGoal")?.value || 100)));
       const res = await api("/api/settings", "POST", {
         profile_role: role,
-        athlete_name: $("setAthleteName").value.trim() || (role === "hers" ? "Her" : "Joshua"),
+        athlete_name: $("setAthleteName").value.trim() || (role === "hers" ? "Doe" : "Buck"),
         daily_move: $("setDailyMove")?.value || "pushups",
         daily_100_goal: dailyGoalVal,
         daily_pushup_goal: dailyGoalVal,
         weekly_goal: Math.max(1, Number($("setWeeklyGoal").value || 4)),
+        us_display_mode: $("setUsDisplayMode")?.value || "all",
+        show_forest_anim: $("setShowForestAnim") ? $("setShowForestAnim").checked : true,
         daily_100_enabled: $("setDaily100Enabled") ? $("setDaily100Enabled").checked : true,
         audio_cues: $("setAudioCues") ? $("setAudioCues").checked : true,
         voice_cues: $("setVoiceCues") ? $("setVoiceCues").checked : true
