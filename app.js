@@ -2155,8 +2155,6 @@
 
       grid.innerHTML = myCard + partnerCard;
     }
-
-    renderUsCalendar();
   }
 
   function renderUsCalendar() {
@@ -2233,8 +2231,8 @@
         <button type="button" class="cal-cell ${hasAny ? "has-activity" : ""} ${isToday ? "is-today" : ""} ${isSel ? "is-selected" : ""}" onclick="window._selectCalDay('${iso}')">
           <span class="cal-day-num num">${day}</span>
           <div class="cal-badges">
-            ${(hasWo || hasWr) ? `<span class="cal-dot-row">${hasWo ? `<span class="cal-dot wo"></span>` : ""}${hasWr ? `<span class="cal-dot wr"></span>` : ""}</span>` : ""}
-            ${dTot > 0 ? `<span class="cal-daily-tag num ${dHit ? "hit" : ""}">${dTot}${dHit ? "✓" : ""}</span>` : ""}
+            ${(hasWo || hasWr) ? `<span class="cal-dot-row">${hasWo ? `<span class="cal-dot wo" title="Workout"></span>` : ""}${hasWr ? `<span class="cal-dot wr" title="Walk / Run"></span>` : ""}</span>` : ""}
+            ${dTot > 0 ? `<span class="cal-daily-tag num ${dHit ? "hit" : ""}">${dHit ? `★ ${dTot}` : dTot}</span>` : ""}
           </div>
         </button>`);
     }
@@ -2380,6 +2378,7 @@
     renderToday();
     renderHoldTimerStrip();
     renderDailyChallenge();
+    renderUsCalendar();
     renderRunUI();
     renderSettings();
     if (ACTIVE_TAB === "us") renderUsTab();

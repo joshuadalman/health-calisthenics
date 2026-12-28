@@ -20,16 +20,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=24.1" />
-  <link rel="icon" href="./btl-icon.png?v=24.1" type="image/png" />
-  <link rel="stylesheet" href="./styles.css?v=24.1" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=24.2" />
+  <link rel="icon" href="./btl-icon.png?v=24.2" type="image/png" />
+  <link rel="stylesheet" href="./styles.css?v=24.2" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-lockup" aria-label="Built to Last">
-          <img src="./btl-icon.png?v=24.1" alt="Built to Last" class="brand-emblem-img" />
+          <img src="./btl-icon.png?v=24.2" alt="Built to Last" class="brand-emblem-img" />
           <div class="brand-wordmark">
             <span class="brand-title">BUILT TO LAST</span>
           </div>
@@ -59,7 +59,7 @@
         <div class="row-between" id="freestyleTopRow" style="margin-bottom:10px;align-items:center;">
           <div class="row" style="gap:8px;align-items:center;">
             <button type="button" class="btl-profile-chip" id="btnProfileChip" onclick="window.switchTab('settings')" title="Profile &amp; Settings">
-              <img src="./btl-his.png?v=24.1" alt="Profile" id="profileChipImg" />
+              <img src="./btl-his.png?v=24.2" alt="Profile" id="profileChipImg" />
               <span id="profileChipName">Joshua</span>
             </button>
             <span class="eyebrow">This Week</span>
@@ -73,6 +73,30 @@
 
       <!-- Clean Minimal Daily Movement Tracker (Auto-credits workouts!) -->
       <section class="card daily-100-card" id="dailyChallengeCard"></section>
+
+      <!-- Personal Monthly Summary & Calendar (Tap any day to see what you did) -->
+      <section class="card stack" id="personalCalCard" style="gap:12px;margin-top:16px;">
+        <div class="row-between" style="align-items:center;gap:8px;">
+          <button class="btn btn-sm" id="btnCalPrev" type="button" aria-label="Previous Month">‹</button>
+          <h2 class="card-title" id="calMonthTitle" style="margin:0;">Month</h2>
+          <button class="btn btn-sm" id="btnCalNext" type="button" aria-label="Next Month">›</button>
+        </div>
+
+        <div class="cal-tallies" id="calTallies"></div>
+
+        <div class="cal-legend">
+          <span class="cal-legend-item"><span class="cal-dot wo"></span> Workout</span>
+          <span class="cal-legend-item"><span class="cal-dot wr"></span> Walk / Run</span>
+          <span class="cal-legend-item"><span class="cal-daily-tag hit">★ 100</span> Daily Goal Hit</span>
+        </div>
+
+        <div class="cal-weekdays">
+          <span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+
+        <div class="cal-day-detail" id="calDayDetail"></div>
+      </section>
     </section>
 
     <!-- ==================== TAB 2: WALK / RUN (SIMPLE TIMER + GPS ON TOP, BUILDER BELOW) ==================== -->
@@ -179,24 +203,6 @@
           </div>
           <div class="us-partner-grid" id="usPartnerGrid"></div>
         </div>
-
-        <!-- Interactive Monthly Calendar (Tap any day to see exactly what you did) -->
-        <div class="card stack" style="gap:12px;">
-          <div class="row-between" style="align-items:center;gap:8px;">
-            <button class="btn btn-sm" id="btnCalPrev" type="button" aria-label="Previous Month">‹</button>
-            <h2 class="card-title" id="calMonthTitle" style="margin:0;">Month</h2>
-            <button class="btn btn-sm" id="btnCalNext" type="button" aria-label="Next Month">›</button>
-          </div>
-
-          <div class="cal-tallies" id="calTallies"></div>
-
-          <div class="cal-weekdays">
-            <span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span>
-          </div>
-          <div class="cal-grid" id="calGrid"></div>
-
-          <div class="cal-day-detail" id="calDayDetail"></div>
-        </div>
       </div>
     </section>
 
@@ -208,7 +214,7 @@
             <h2 class="section-heading">Settings</h2>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge num" id="appVersionBadge">v24.1</span>
+            <span class="badge num" id="appVersionBadge">v24.2</span>
             <button class="btn btn-green btn-sm" id="btnCheckPwaUpdate" type="button">Check for Update</button>
             <button class="btn btn-sm" id="btnExportBackup" type="button">Export Backup</button>
             <button class="btn btn-sm" id="btnImportBackup" type="button">Import Backup</button>
@@ -242,11 +248,11 @@
               <span class="bw-field-label">My Icon</span>
               <div class="btl-role-grid" id="profileRoleGrid">
                 <button type="button" class="btl-role-card active" data-role="his" onclick="window._selectProfileRole('his')">
-                  <img src="./btl-his.png?v=24.1" alt="Buck" class="btl-role-avatar" />
+                  <img src="./btl-his.png?v=24.2" alt="Buck" class="btl-role-avatar" />
                   <div class="btl-role-title">Buck</div>
                 </button>
                 <button type="button" class="btl-role-card" data-role="hers" onclick="window._selectProfileRole('hers')">
-                  <img src="./btl-hers.png?v=24.1" alt="Doe" class="btl-role-avatar" />
+                  <img src="./btl-hers.png?v=24.2" alt="Doe" class="btl-role-avatar" />
                   <div class="btl-role-title">Doe</div>
                 </button>
               </div>
@@ -436,9 +442,9 @@
     <button class="dock-btn" data-tab="us" type="button">Us</button>
   </nav>
 
-  <script src="./offline_seed.js?v=24.1"></script>
-  <script src="./offline_api.js?v=24.1"></script>
-  <script src="./couple_sync.js?v=24.1"></script>
-  <script src="./app.js?v=24.1"></script>
+  <script src="./offline_seed.js?v=24.2"></script>
+  <script src="./offline_api.js?v=24.2"></script>
+  <script src="./couple_sync.js?v=24.2"></script>
+  <script src="./app.js?v=24.2"></script>
 </body>
 </html>
