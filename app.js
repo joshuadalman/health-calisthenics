@@ -1575,10 +1575,10 @@
   (function preloadForestSprites() {
     const bImg = new Image();
     bImg.onload = () => { FOREST_SPRITES.buck = bImg; if (ACTIVE_TAB === "us") drawUsForest(); };
-    bImg.src = "./btl-buck-sprite.png?v=23.3";
+    bImg.src = "./btl-buck-sprite.png?v=23.4";
     const dImg = new Image();
     dImg.onload = () => { FOREST_SPRITES.doe = dImg; if (ACTIVE_TAB === "us") drawUsForest(); };
-    dImg.src = "./btl-doe-sprite.png?v=23.3";
+    dImg.src = "./btl-doe-sprite.png?v=23.4";
   })();
 
   function getPartnerRole(s) {
@@ -1980,7 +1980,7 @@
 
       const myCard = `
         <div class="us-partner-card ${cardActive ? "is-active-today" : ""}">
-          <img src="./btl-${myRole}.png?v=23.3" alt="${esc(myName)}" />
+          <img src="./btl-${myRole}.png?v=23.4" alt="${esc(myName)}" />
           <div style="min-width:0;flex:1;">
             <strong style="font-size:0.94rem;">${esc(myName)} (You)</strong>
             <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(myStatus)}</div>
@@ -1990,7 +1990,7 @@
       const partnerTitle = partnerRole === "hers" ? "Doe" : "Buck";
       const partnerCard = `
         <div class="us-partner-card">
-          <img src="./btl-${partnerRole}.png?v=23.3" alt="${esc(partnerTitle)}" />
+          <img src="./btl-${partnerRole}.png?v=23.4" alt="${esc(partnerTitle)}" />
           <div style="min-width:0;flex:1;">
             <div class="row-between" style="gap:6px;">
               <strong style="font-size:0.94rem;">${esc(partnerTitle)}</strong>
@@ -2195,23 +2195,14 @@
     document.querySelectorAll("#profileRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === r));
   };
 
-  window._selectPartnerRole = (role) => {
-    const r = role === "hers" ? "hers" : "his";
-    if ($("setPartnerRole")) $("setPartnerRole").value = r;
-    document.querySelectorAll("#partnerRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.partner === r));
-  };
-
   function renderSettings() {
     const s = STATE.settings || {};
     const role = s.profile_role === "hers" ? "hers" : "his";
-    const pRole = getPartnerRole(s);
-    const avatarSrc = role === "hers" ? "./btl-hers.png?v=23.3" : "./btl-his.png?v=23.3";
+    const avatarSrc = role === "hers" ? "./btl-hers.png?v=23.4" : "./btl-his.png?v=23.4";
     if ($("profileChipImg")) $("profileChipImg").src = avatarSrc;
     if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Doe" : "Buck");
     if ($("setProfileRole")) $("setProfileRole").value = role;
-    if ($("setPartnerRole")) $("setPartnerRole").value = pRole;
     document.querySelectorAll("#profileRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === role));
-    document.querySelectorAll("#partnerRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.partner === pRole));
     if ($("setAthleteName")) $("setAthleteName").value = s.athlete_name || "Joshua";
 
     SETTINGS_DAILY_DRAFT = getDailyExercisesConfig().map((x) => ({ ...x }));
@@ -2368,7 +2359,6 @@
     $("settingsProfileForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const role = $("setProfileRole")?.value === "hers" ? "hers" : "his";
-      const pRole = $("setPartnerRole")?.value === "hers" ? "hers" : "his";
       const cleanedDaily = SETTINGS_DAILY_DRAFT
         .map((x, idx) => ({
           id: String(x.id || `daily_${idx}`),
@@ -2382,7 +2372,6 @@
       const primaryGoal = cleanedDaily[0].goal;
       const res = await api("/api/settings", "POST", {
         profile_role: role,
-        partner_role: pRole,
         athlete_name: $("setAthleteName").value.trim() || (role === "hers" ? "Doe" : "Buck"),
         daily_exercises: cleanedDaily,
         daily_100_goal: primaryGoal,
