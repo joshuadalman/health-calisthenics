@@ -83,11 +83,12 @@
     db.run_logs = Array.isArray(db.run_logs) ? db.run_logs : [];
 
     let dirty = false;
-    const TARGET_TPL_VER = 210;
+    const TARGET_TPL_VER = 212;
     const shouldRefreshDefaults = Number(db.template_version || 0) < TARGET_TPL_VER;
-    // Remove retired legacy 10-round custom circuit and migrate any saved schedule references
+    // Remove retired legacy templates and migrate any saved schedule references
+    const retiredIds = new Set(["tpl_josh_10x", "tpl_simple_10x_grinder", "tpl_100_band_chinups"]);
     const beforeLen = db.templates.length;
-    db.templates = db.templates.filter((t) => t.id !== "tpl_josh_10x");
+    db.templates = db.templates.filter((t) => !retiredIds.has(t.id));
     if (db.templates.length !== beforeLen) dirty = true;
     if (Array.isArray(db.settings?.custom_schedule)) {
       for (const d of db.settings.custom_schedule) {
