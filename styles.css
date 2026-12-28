@@ -3942,3 +3942,79 @@ html[data-theme="light"] .fs-ex-bar-track {
   font-size: 0.84rem;
 }
 
+/* ==================== INLINE HOLD / BAR HANG / PLANK TIMER ==================== */
+.hold-timer-strip {
+  margin-top: 10px;
+  border: 1px solid var(--hairline-strong);
+  background: rgba(255, 255, 255, 0.025);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+html[data-theme="light"] .hold-timer-strip {
+  background: #f8fafc;
+}
+.hold-timer-strip.is-prep {
+  border-color: rgba(217, 154, 43, 0.7);
+  background: rgba(217, 154, 43, 0.12);
+}
+.hold-timer-strip.is-running {
+  border-color: rgba(34, 197, 94, 0.7);
+  background: rgba(34, 197, 94, 0.1);
+}
+.hold-timer-strip.is-done {
+  border-color: var(--green);
+  background: rgba(34, 197, 94, 0.16);
+}
+.hold-timer-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.hold-timer-clock {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  line-height: 1;
+}
+.hold-timer-strip.is-prep .hold-timer-clock {
+  color: var(--amber);
+}
+.hold-timer-strip.is-running .hold-timer-clock,
+.hold-timer-strip.is-done .hold-timer-clock {
+  color: var(--green);
+}
+.hold-timer-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hold-preset-btn {
+  border: 1px solid var(--hairline-strong);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.hold-preset-btn:hover {
+  border-color: var(--green);
+  background: rgba(34, 197, 94, 0.12);
+}
+html[data-theme="light"] .hold-preset-btn {
+  background: #ffffff;
+}
+
+

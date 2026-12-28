@@ -89,14 +89,276 @@
     { name: "Band Pull-Ups", category: "pull", reps: 5 },
     { name: "Pull-Ups", category: "pull", reps: 5 },
     { name: "Chin-Ups", category: "pull", reps: 5 },
+    { name: "Plank (sec)", category: "core", reps: 30 },
+    { name: "Dead Hang (sec)", category: "pull", reps: 30 },
+    { name: "Wall Sit (sec)", category: "legs", reps: 45 },
     { name: "Lunges", category: "legs", reps: 20 },
     { name: "Sit-Ups", category: "core", reps: 20 },
-    { name: "Plank (sec)", category: "core", reps: 60 },
     { name: "Band Rows", category: "pull", reps: 15 },
     { name: "Band Curls", category: "arms", reps: 15 },
     { name: "Band Triceps", category: "arms", reps: 15 },
     { name: "Burpees", category: "push", reps: 10 }
   ];
+
+  function isTimedExerciseName(name) {
+    const l = String(name || "").toLowerCase();
+    return l.includes("(sec)") || l.includes("plank") || l.includes("hang") || l.includes("hold") || l.includes("wall sit");
+  }
+
+  // Inline Hold / Bar Hang / Plank Timer (stays right on Workout tab!)
+  const INLINE_HOLD_TIMER = {
+    phase: "idle", // idle | prep | running | paused | done
+    mode: "countdown", // countdown | stopwatch
+    targetSec: 30,
+    elapsedMs: 0,
+    prepLeft: 0,
+    startedAt: 0,
+    lastBeepSec: -1,
+    intervalId: null,
+    linkedIso: null,
+    linkedIdx: null,
+    linkedName: ""
+  };
+
+  function fmtHoldClock(sec) {
+    const s = Math.max(0, Math.round(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function stopHoldTimerLoop() {
+    if (INLINE_HOLD_TIMER.intervalId) {
+      clearInterval(INLINE_HOLD_TIMER.intervalId);
+      INLINE_HOLD_TIMER.intervalId = null;
+    }
+  }
+
+  function renderHoldTimerStrip() {
+    const el = $("holdTimerStrip");
+    if (!el) return;
+    el.classList.remove("is-prep", "is-running", "is-done");
+
+    if (INLINE_HOLD_TIMER.phase === "idle") {
+      el.innerHTML = `
+        <div class="row" style="gap:8px;align-items:center;">
+          <span class="hold-timer-label">⏱ Hold / Hang Timer</span>
+        </div>
+        <div class="hold-timer-btns">
+          <button class="hold-preset-btn num" type="button" onclick="window._startHoldTimer(30,'countdown')">30s</button>
+          <button class="hold-preset-btn num" type="button" onclick="window._startHoldTimer(45,'countdown')">45s</button>
+          <button class="hold-preset-btn num" type="button" onclick="window._startHoldTimer(60,'countdown')">60s</button>
+          <button class="hold-preset-btn num" type="button" onclick="window._startHoldTimer(90,'countdown')">90s</button>
+          <button class="hold-preset-btn" type="button" onclick="window._startHoldTimer(0,'stopwatch')">Count Up</button>
+        </div>`;
+      return;
+    }
+
+    const title = INLINE_HOLD_TIMER.linkedName
+      ? INLINE_HOLD_TIMER.linkedName
+      : (INLINE_HOLD_TIMER.mode === "stopwatch" ? "Stopwatch Hold" : `${INLINE_HOLD_TIMER.targetSec}s Hold`);
+
+    if (INLINE_HOLD_TIMER.phase === "prep") {
+      el.classList.add("is-prep");
+      el.innerHTML = `
+        <div class="row" style="gap:10px;align-items:center;">
+          <span class="hold-timer-label">Get Ready · ${esc(title)}</span>
+          <span class="hold-timer-clock num" id="holdTimerClockVal">${INLINE_HOLD_TIMER.prepLeft}</span>
+        </div>
+        <div class="hold-timer-btns">
+          <button class="btn btn-sm btn-green" type="button" onclick="window._skipHoldPrep()">Go Now</button>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="window._resetHoldTimer()">Cancel</button>
+        </div>`;
+      return;
+    }
+
+    const elapsedSec = INLINE_HOLD_TIMER.elapsedMs / 1000;
+    const displaySec = INLINE_HOLD_TIMER.mode === "countdown"
+      ? Math.max(0, Math.ceil(INLINE_HOLD_TIMER.targetSec - elapsedSec))
+      : Math.floor(elapsedSec);
+
+    if (INLINE_HOLD_TIMER.phase === "running") el.classList.add("is-running");
+    if (INLINE_HOLD_TIMER.phase === "done") el.classList.add("is-done");
+
+    const phaseLabel = INLINE_HOLD_TIMER.phase === "done"
+      ? `DONE ✓ · ${title}`
+      : INLINE_HOLD_TIMER.phase === "paused"
+        ? `PAUSED · ${title}`
+        : `${INLINE_HOLD_TIMER.mode === "stopwatch" ? "HOLDING" : "TIMER"} · ${title}`;
+
+    const canLog = INLINE_HOLD_TIMER.linkedIso && INLINE_HOLD_TIMER.linkedIdx !== null && Math.round(elapsedSec) >= 1;
+    const logSecs = INLINE_HOLD_TIMER.mode === "countdown" && INLINE_HOLD_TIMER.phase === "done"
+      ? INLINE_HOLD_TIMER.targetSec
+      : Math.max(1, Math.round(elapsedSec));
+
+    el.innerHTML = `
+      <div class="row" style="gap:12px;align-items:center;">
+        <div>
+          <div class="hold-timer-label">${esc(phaseLabel)}</div>
+          <div class="hold-timer-clock num" id="holdTimerClockVal">${fmtHoldClock(displaySec)}</div>
+        </div>
+      </div>
+      <div class="hold-timer-btns">
+        ${INLINE_HOLD_TIMER.phase === "running"
+          ? `<button class="btn btn-sm btn-amber" type="button" onclick="window._pauseHoldTimer()">Pause</button>`
+          : INLINE_HOLD_TIMER.phase === "paused"
+            ? `<button class="btn btn-sm btn-green" type="button" onclick="window._resumeHoldTimer()">Resume</button>`
+            : `<button class="btn btn-sm btn-green" type="button" onclick="window._restartHoldTimer()">Again</button>`}
+        ${canLog && INLINE_HOLD_TIMER.phase !== "done"
+          ? `<button class="btn btn-sm btn-green" type="button" onclick="window._stopAndLogHold()">Stop &amp; Log (${logSecs}s)</button>`
+          : ""}
+        ${INLINE_HOLD_TIMER.mode === "stopwatch" && !canLog && INLINE_HOLD_TIMER.phase === "running"
+          ? `<button class="btn btn-sm" type="button" onclick="window._pauseHoldTimer()">Stop</button>`
+          : ""}
+        <button class="btn btn-ghost btn-sm" type="button" onclick="window._resetHoldTimer()">Reset</button>
+      </div>`;
+  }
+
+  function tickHoldTimer() {
+    const now = Date.now();
+    if (INLINE_HOLD_TIMER.phase === "prep") {
+      const left = Math.ceil((INLINE_HOLD_TIMER.startedAt - now) / 1000);
+      if (left <= 0) {
+        INLINE_HOLD_TIMER.phase = "running";
+        INLINE_HOLD_TIMER.startedAt = now;
+        INLINE_HOLD_TIMER.elapsedMs = 0;
+        INLINE_HOLD_TIMER.lastBeepSec = -1;
+        playTone(980, 220, 1);
+        renderHoldTimerStrip();
+        return;
+      }
+      if (left !== INLINE_HOLD_TIMER.prepLeft) {
+        INLINE_HOLD_TIMER.prepLeft = left;
+        playTone(540, 90, 1);
+        const clk = $("holdTimerClockVal");
+        if (clk) clk.textContent = String(left);
+        else renderHoldTimerStrip();
+      }
+      return;
+    }
+
+    if (INLINE_HOLD_TIMER.phase !== "running") return;
+    INLINE_HOLD_TIMER.elapsedMs = now - INLINE_HOLD_TIMER.startedAt;
+    const elapsedSec = INLINE_HOLD_TIMER.elapsedMs / 1000;
+
+    if (INLINE_HOLD_TIMER.mode === "countdown") {
+      const rem = Math.max(0, Math.ceil(INLINE_HOLD_TIMER.targetSec - elapsedSec));
+      if (rem <= 3 && rem > 0 && rem !== INLINE_HOLD_TIMER.lastBeepSec) {
+        INLINE_HOLD_TIMER.lastBeepSec = rem;
+        playTone(620, 80, 1);
+      }
+      if (rem <= 0) {
+        stopHoldTimerLoop();
+        INLINE_HOLD_TIMER.phase = "done";
+        INLINE_HOLD_TIMER.elapsedMs = INLINE_HOLD_TIMER.targetSec * 1000;
+        playTone(1040, 180, 3);
+        // Auto-log set if launched from a timed exercise card!
+        if (INLINE_HOLD_TIMER.linkedIso && INLINE_HOLD_TIMER.linkedIdx !== null) {
+          const draft = getFreestyleDraft(INLINE_HOLD_TIMER.linkedIso);
+          const it = draft.items[INLINE_HOLD_TIMER.linkedIdx];
+          if (it) {
+            if (!draft.startedAt) draft.startedAt = Date.now();
+            it.sets.push(INLINE_HOLD_TIMER.targetSec);
+            setFreestyleDraft(INLINE_HOLD_TIMER.linkedIso, draft);
+            renderToday();
+            showToast(`${it.name}: ${INLINE_HOLD_TIMER.targetSec}s set logged ✓`);
+          }
+        } else {
+          showToast(`${INLINE_HOLD_TIMER.targetSec}s hold done ✓`);
+        }
+        renderHoldTimerStrip();
+        return;
+      }
+      const clk = $("holdTimerClockVal");
+      if (clk) clk.textContent = fmtHoldClock(rem);
+    } else {
+      const clk = $("holdTimerClockVal");
+      if (clk) clk.textContent = fmtHoldClock(Math.floor(elapsedSec));
+    }
+  }
+
+  window._startHoldTimer = (sec = 30, mode = "countdown", iso = null, idx = null, name = "") => {
+    stopHoldTimerLoop();
+    INLINE_HOLD_TIMER.mode = mode === "stopwatch" ? "stopwatch" : "countdown";
+    INLINE_HOLD_TIMER.targetSec = Math.max(5, Math.min(600, Number(sec) || 30));
+    INLINE_HOLD_TIMER.elapsedMs = 0;
+    INLINE_HOLD_TIMER.linkedIso = iso;
+    INLINE_HOLD_TIMER.linkedIdx = idx;
+    INLINE_HOLD_TIMER.linkedName = name || "";
+    INLINE_HOLD_TIMER.phase = "prep";
+    INLINE_HOLD_TIMER.prepLeft = 3;
+    INLINE_HOLD_TIMER.startedAt = Date.now() + 3000;
+    INLINE_HOLD_TIMER.lastBeepSec = -1;
+    playTone(540, 90, 1);
+    renderHoldTimerStrip();
+    INLINE_HOLD_TIMER.intervalId = setInterval(tickHoldTimer, 200);
+  };
+
+  window._skipHoldPrep = () => {
+    if (INLINE_HOLD_TIMER.phase !== "prep") return;
+    INLINE_HOLD_TIMER.phase = "running";
+    INLINE_HOLD_TIMER.startedAt = Date.now();
+    INLINE_HOLD_TIMER.elapsedMs = 0;
+    playTone(980, 220, 1);
+    renderHoldTimerStrip();
+  };
+
+  window._pauseHoldTimer = () => {
+    if (INLINE_HOLD_TIMER.phase !== "running") return;
+    INLINE_HOLD_TIMER.elapsedMs = Date.now() - INLINE_HOLD_TIMER.startedAt;
+    INLINE_HOLD_TIMER.phase = "paused";
+    stopHoldTimerLoop();
+    renderHoldTimerStrip();
+  };
+
+  window._resumeHoldTimer = () => {
+    if (INLINE_HOLD_TIMER.phase !== "paused") return;
+    INLINE_HOLD_TIMER.startedAt = Date.now() - INLINE_HOLD_TIMER.elapsedMs;
+    INLINE_HOLD_TIMER.phase = "running";
+    renderHoldTimerStrip();
+    INLINE_HOLD_TIMER.intervalId = setInterval(tickHoldTimer, 200);
+  };
+
+  window._restartHoldTimer = () => {
+    window._startHoldTimer(
+      INLINE_HOLD_TIMER.targetSec,
+      INLINE_HOLD_TIMER.mode,
+      INLINE_HOLD_TIMER.linkedIso,
+      INLINE_HOLD_TIMER.linkedIdx,
+      INLINE_HOLD_TIMER.linkedName
+    );
+  };
+
+  window._stopAndLogHold = () => {
+    if (INLINE_HOLD_TIMER.phase === "running") {
+      INLINE_HOLD_TIMER.elapsedMs = Date.now() - INLINE_HOLD_TIMER.startedAt;
+    }
+    stopHoldTimerLoop();
+    const secs = Math.max(1, Math.round(INLINE_HOLD_TIMER.elapsedMs / 1000));
+    if (INLINE_HOLD_TIMER.linkedIso && INLINE_HOLD_TIMER.linkedIdx !== null) {
+      const draft = getFreestyleDraft(INLINE_HOLD_TIMER.linkedIso);
+      const it = draft.items[INLINE_HOLD_TIMER.linkedIdx];
+      if (it) {
+        if (!draft.startedAt) draft.startedAt = Date.now();
+        it.sets.push(secs);
+        setFreestyleDraft(INLINE_HOLD_TIMER.linkedIso, draft);
+        renderToday();
+        showToast(`${it.name}: ${secs}s logged ✓`);
+      }
+    }
+    INLINE_HOLD_TIMER.phase = "idle";
+    renderHoldTimerStrip();
+  };
+
+  window._resetHoldTimer = () => {
+    stopHoldTimerLoop();
+    INLINE_HOLD_TIMER.phase = "idle";
+    INLINE_HOLD_TIMER.elapsedMs = 0;
+    INLINE_HOLD_TIMER.linkedIso = null;
+    INLINE_HOLD_TIMER.linkedIdx = null;
+    INLINE_HOLD_TIMER.linkedName = "";
+    renderHoldTimerStrip();
+  };
 
   function loadAllFreestyleDrafts() {
     try {
@@ -912,9 +1174,11 @@
               const tReps = tSets > 0 ? tSets * Number(it.repsPerSet || 0) : 0;
               const pct = tSets > 0 ? Math.min(100, Math.round((setsDone / tSets) * 100)) : (setsDone > 0 ? 100 : 0);
               const hit = tSets > 0 && setsDone >= tSets;
+              const isTimed = isTimedExerciseName(it.name);
+              const unitLbl = isTimed ? "sec" : "reps";
               const statTxt = tSets > 0
-                ? `${setsDone} / ${tSets} sets · ${repsDone}${tReps ? ` / ${tReps}` : ""} reps`
-                : `${setsDone} ${setsDone === 1 ? "set" : "sets"} · ${repsDone} reps`;
+                ? `${setsDone} / ${tSets} sets · ${repsDone}${tReps ? ` / ${tReps}` : ""} ${unitLbl}`
+                : `${setsDone} ${setsDone === 1 ? "set" : "sets"} · ${repsDone} ${unitLbl}`;
               return `
                 <div class="fs-ex-card ${hit ? "is-done" : ""}">
                   <div class="fs-ex-top">
@@ -924,16 +1188,17 @@
                   ${tSets > 0 ? `<div class="fs-ex-bar-track"><div class="fs-ex-bar-fill ${hit ? "done" : ""}" style="width:${pct}%;"></div></div>` : ""}
                   <div class="fs-ex-controls">
                     <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;">
-                      <span style="font-size:0.78rem;color:var(--muted);font-weight:700;">Reps:</span>
-                      <input type="number" class="fs-reps-input num" min="1" max="500" value="${Number(it.repsPerSet || 10)}" onchange="window._fsSetReps('${esc(chosenIso)}', ${idx}, this.value)" aria-label="Reps per set for ${esc(it.name)}" />
-                      <button class="btn btn-green btn-sm" type="button" onclick="window._fsAddSet('${esc(chosenIso)}', ${idx})">+1 Set (${Number(it.repsPerSet || 10)})</button>
+                      <span style="font-size:0.78rem;color:var(--muted);font-weight:700;">${isTimed ? "Sec:" : "Reps:"}</span>
+                      <input type="number" class="fs-reps-input num" min="1" max="500" value="${Number(it.repsPerSet || (isTimed ? 30 : 10))}" onchange="window._fsSetReps('${esc(chosenIso)}', ${idx}, this.value)" aria-label="${isTimed ? "Seconds" : "Reps"} per set for ${esc(it.name)}" />
+                      ${isTimed ? `<button class="btn btn-amber btn-sm" type="button" onclick="window._startHoldTimer(${Number(it.repsPerSet || 30)},'countdown','${esc(chosenIso)}',${idx},'${esc(it.name)}')">⏱ Time ${Number(it.repsPerSet || 30)}s</button>` : ""}
+                      <button class="btn btn-green btn-sm" type="button" onclick="window._fsAddSet('${esc(chosenIso)}', ${idx})">+1 Set (${Number(it.repsPerSet || 10)}${isTimed ? "s" : ""})</button>
                     </div>
                     <div class="row" style="gap:4px;align-items:center;">
                       ${setsDone > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._fsUndoSet('${esc(chosenIso)}', ${idx})">Undo</button>` : ""}
                       <button class="btn btn-ghost btn-sm" type="button" onclick="window._fsRemoveEx('${esc(chosenIso)}', ${idx})" title="Remove exercise">✕</button>
                     </div>
                   </div>
-                  ${setsDone > 0 ? `<div class="fs-sets-trail num">Sets: ${(it.sets || []).join(" · ")}</div>` : ""}
+                  ${setsDone > 0 ? `<div class="fs-sets-trail num">Sets: ${(it.sets || []).map((v) => isTimed ? `${v}s` : v).join(" · ")}</div>` : ""}
                 </div>`;
             }).join("")}
           </div>
@@ -3669,6 +3934,7 @@
 
   function renderAll() {
     renderToday();
+    renderHoldTimerStrip();
     renderRecoveryStrip();
     renderDailyChallenge();
     renderPlanBuilder();
