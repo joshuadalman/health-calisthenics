@@ -29,15 +29,15 @@
   let WR_INT_WALK = "2:00";
   let WR_INT_SETS = 10;
 
-  // ==================== PRE-BUILT WORKOUTS (BEGINNER & STANDARD) ====================
+  // ==================== PRE-BUILT WORKOUTS (SIMPLE, UNAMBIGUOUS & SCIENCE-BACKED) ====================
   const PREBUILT_WORKOUTS = [
     // ---------- BEGINNER ----------
     {
       id: "pb_beg_step_burpee",
       level: "beginner",
       category: "full",
-      name: "Simple Step-Back Burpees",
-      desc: "Place hands on the floor, step one foot back at a time into a plank, step back in, and stand tall. No push-up and no jumping — easy on the joints.",
+      name: "Step-Back Burpees (No Push-Up, No Jump)",
+      desc: "Hands to floor, step one foot back at a time to plank, step back in, stand tall. Easy on knees and back while building heart health.",
       sets: Array.from({ length: 3 }, () => [
         { name: "Step-Back Burpees", category: "push", unit: "reps", amount: 10 }
       ])
@@ -46,8 +46,8 @@
       id: "pb_beg_full_basics",
       level: "beginner",
       category: "full",
-      name: "Easy Full-Body Basics",
-      desc: "Simple full-body flow to build everyday strength for getting up and down easily. Go at your own pace and check each move off.",
+      name: "Everyday Strength Basics",
+      desc: "Covers the 3 core movements for staying independent: sit-to-stand leg strength (Air Squats), push strength (Knee Push-Ups), and spine bracing (Front Plank).",
       sets: Array.from({ length: 3 }, () => [
         { name: "Air Squats", category: "legs", unit: "reps", amount: 10 },
         { name: "Knee Push-Ups", category: "push", unit: "reps", amount: 8 },
@@ -58,8 +58,8 @@
       id: "pb_beg_2mi_walk",
       level: "beginner",
       category: "full",
-      name: "2-Mile Walk",
-      desc: "Steady outdoor walk. Tap ▶ GPS on the row to track your 2 miles live — it automatically checks off when you finish.",
+      name: "2-Mile Brisk Walk",
+      desc: "Consistent walking is one of the strongest predictors of living longer. Tap ▶ GPS on the row to track your 2 miles live and auto-check it off.",
       sets: [[{ name: "Walk", category: "legs", unit: "mi", amount: 2 }]]
     },
     {
@@ -67,7 +67,7 @@
       level: "beginner",
       category: "upper",
       name: "Knee Push-Ups & Band Rows",
-      desc: "Do knee push-ups (or hands on a counter), then pull a resistance band toward your chest for upper-back and posture strength.",
+      desc: "Pairs pushing with pulling (1:1 balance) to build upper-body strength while keeping shoulders healthy and posture upright.",
       sets: Array.from({ length: 3 }, () => [
         { name: "Knee Push-Ups", category: "push", unit: "reps", amount: 10 },
         { name: "Band Rows", category: "pull", unit: "reps", amount: 12 }
@@ -77,29 +77,29 @@
       id: "pb_beg_band_arms",
       level: "beginner",
       category: "upper",
-      name: "Easy Band Arms & Face Pulls",
-      desc: "Light band hammer curls for arm strength paired with band face pulls to keep shoulders open and pain-free.",
+      name: "Band Hammer Curls & Face Pulls",
+      desc: "Light band hammer curls for arm and grip strength paired with band face pulls to protect shoulders and undo slouching.",
       sets: Array.from({ length: 3 }, () => [
         { name: "Band Hammer Curls", category: "arms", unit: "reps", amount: 12 },
         { name: "Band Face Pulls", category: "pull", unit: "reps", amount: 12 }
       ])
     },
     {
-      id: "pb_beg_incline_push",
+      id: "pb_beg_wall_push",
       level: "beginner",
       category: "upper",
-      name: "Wall / Counter Push-Ups",
-      desc: "Hands on a wall or kitchen counter, body straight, lower your chest and press back. Great starting point for push-up strength.",
+      name: "Wall Push-Ups",
+      desc: "Hands on a sturdy wall or kitchen counter, body straight, press smoothly. Best joint-friendly starting point for push-up strength.",
       sets: Array.from({ length: 3 }, () => [
-        { name: "Incline Push-Ups", category: "push", unit: "reps", amount: 12 }
+        { name: "Wall Push-Ups", category: "push", unit: "reps", amount: 12 }
       ])
     },
     {
       id: "pb_beg_air_squats",
       level: "beginner",
       category: "lower",
-      name: "Beginner Air Squats",
-      desc: "Simple bodyweight squats. Sit hips back like sitting into a chair, keep your chest up, and stand tall. Adjust reps anytime.",
+      name: "Air Squats (Sit-to-Stand Strength)",
+      desc: "Stand shoulder-width, sit hips back like sitting in a chair, stand tall. Builds the leg strength needed to get up and down easily for life.",
       sets: Array.from({ length: 4 }, () => [
         { name: "Air Squats", category: "legs", unit: "reps", amount: 15 }
       ])
@@ -109,7 +109,7 @@
       level: "beginner",
       category: "lower",
       name: "Air Squats & Glute Bridges",
-      desc: "Controlled air squats paired with floor glute bridges to strengthen legs, hips, and lower-back support.",
+      desc: "Air squats for leg strength paired with floor glute bridges to strengthen hips and support a pain-free lower back.",
       sets: Array.from({ length: 3 }, () => [
         { name: "Air Squats", category: "legs", unit: "reps", amount: 12 },
         { name: "Glute Bridges", category: "legs", unit: "reps", amount: 15 }
@@ -119,8 +119,8 @@
       id: "pb_beg_planks",
       level: "beginner",
       category: "core",
-      name: "Front & Side Planks",
-      desc: "Hold a front plank (on knees or toes), then a quick side plank on each side. Tap ⏱ on any row if you want a countdown.",
+      name: "Front & Side Planks (Back-Safe Core)",
+      desc: "Physical-therapy gold standard for lower-back protection: front plank (knees or toes) plus a quick side plank on each side.",
       sets: Array.from({ length: 3 }, () => [
         { name: "Front Plank", category: "core", unit: "sec", amount: 20 },
         { name: "Side Plank (Left)", category: "core", unit: "sec", amount: 15 },
@@ -131,11 +131,11 @@
       id: "pb_beg_core_easy",
       level: "beginner",
       category: "core",
-      name: "Simple Core (Plank & Sit-Ups)",
-      desc: "Low-impact core brace on the floor: hold a steady front plank, then knock out slow, controlled sit-ups.",
+      name: "Plank & Glute Bridge Core",
+      desc: "Zero-crunch core and hip brace on the floor — strengthens abs and glutes without straining your neck or lower back.",
       sets: Array.from({ length: 3 }, () => [
         { name: "Front Plank", category: "core", unit: "sec", amount: 20 },
-        { name: "Sit-Ups", category: "core", unit: "reps", amount: 12 }
+        { name: "Glute Bridges", category: "legs", unit: "reps", amount: 15 }
       ])
     },
 
@@ -145,29 +145,19 @@
       level: "standard",
       category: "full",
       name: "Navy Seal Burpees (3-Push-Up)",
-      desc: "Drop down, do 3 push-ups with a knee drive between each, then stand up = 1 rep. Zero jumping, all grit. Automatically counts 3× push-ups toward your daily goal!",
+      desc: "Squat down, kick back, do 3 push-ups with a knee drive after push-up 1 & 2, stand up = 1 rep. Zero jumping — automatically counts 3× push-ups toward your daily goal!",
       sets: Array.from({ length: 5 }, () => [
         { name: "Navy Seal Burpees", category: "push", unit: "reps", amount: 10 }
       ])
     },
     {
-      id: "pb_10_count_bodybuilders",
+      id: "pb_basic_burpees",
       level: "standard",
       category: "full",
-      name: "10-Count Bodybuilders",
-      desc: "Squat down, kick back, push-up, plank jack out-in, hop up, stand tall. Smooth prison-cell conditioning with steady breathing.",
+      name: "Basic Burpees (With Push-Up)",
+      desc: "Squat down, kick back, 1 crisp push-up, bring feet back in, stand tall. Straightforward full-body conditioning with zero guesswork.",
       sets: Array.from({ length: 5 }, () => [
-        { name: "10-Count Bodybuilders", category: "push", unit: "reps", amount: 10 }
-      ])
-    },
-    {
-      id: "pb_6_count_burpees_100",
-      level: "standard",
-      category: "full",
-      name: "100 Burpee Breakdown (10 × 10)",
-      desc: "Knock out 10 crisp 6-count burpees (squat, plank, push-up, stand), catch your breath, check off the set, repeat to 100.",
-      sets: Array.from({ length: 10 }, () => [
-        { name: "6-Count Burpees", category: "push", unit: "reps", amount: 10 }
+        { name: "Burpees", category: "push", unit: "reps", amount: 10 }
       ])
     },
     {
@@ -175,7 +165,7 @@
       level: "standard",
       category: "full",
       name: "Basics Circuit (Squat · Push · Pull)",
-      desc: "Air squats, push-ups, and band pull-ups back to back. Rest as needed, check off the set, and tap Duplicate if you want more sets.",
+      desc: "Covers all 3 foundational human patterns — legs, push, and pull — in one simple circuit. Tap Duplicate to scale up to 10 sets.",
       sets: Array.from({ length: 5 }, () => [
         { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
         { name: "Push-Ups", category: "push", unit: "reps", amount: 20 },
@@ -187,7 +177,7 @@
       level: "standard",
       category: "full",
       name: "2-Mile Run + Basics",
-      desc: "Tap ▶ GPS on Set 1 to track your 2-mile run first, then knock out your bodyweight sets right after.",
+      desc: "Heart health + strength in one session. Tap ▶ GPS on Set 1 to log your 2-mile run, then knock out your bodyweight sets right after.",
       sets: [
         [{ name: "Run", category: "legs", unit: "mi", amount: 2 }],
         ...Array.from({ length: 3 }, () => [
@@ -202,7 +192,7 @@
       level: "standard",
       category: "upper",
       name: "Push & Pull Superset",
-      desc: "Band push-ups paired with wide-arm band pull-ups. Balanced chest and back strength that keeps shoulders healthy.",
+      desc: "Pairs band push-ups with wide-arm band pull-ups to keep chest, back, and shoulders balanced and injury-resistant.",
       sets: Array.from({ length: 5 }, () => [
         { name: "Band Push-Ups", category: "push", unit: "reps", amount: 20 },
         { name: "Wide-Arm Band Pull-Ups", category: "pull", unit: "reps", amount: 5 }
@@ -213,11 +203,11 @@
       level: "standard",
       category: "upper",
       name: "Band Hammer Curls & Face Pulls",
-      desc: "Resistance band arm and shoulder session: hammer curls, face pulls for rear delts/posture, and tricep pushdowns.",
+      desc: "Band hammer curls for arms and grip, band face pulls for rear delts and shoulder longevity, plus band tricep pushdowns.",
       sets: Array.from({ length: 4 }, () => [
         { name: "Band Hammer Curls", category: "arms", unit: "reps", amount: 15 },
         { name: "Band Face Pulls", category: "pull", unit: "reps", amount: 15 },
-        { name: "Band Triceps", category: "arms", unit: "reps", amount: 15 }
+        { name: "Band Tricep Pushdowns", category: "arms", unit: "reps", amount: 15 }
       ])
     },
     {
@@ -225,7 +215,7 @@
       level: "standard",
       category: "upper",
       name: "Bar & Band Back Builder",
-      desc: "Band chin-ups paired with band rows for lats, upper back, and pulling grip strength.",
+      desc: "Band chin-ups paired with band rows for upper back strength, posture, and pulling power.",
       sets: Array.from({ length: 5 }, () => [
         { name: "Band Chin-Ups", category: "pull", unit: "reps", amount: 5 },
         { name: "Band Rows", category: "pull", unit: "reps", amount: 15 }
@@ -236,7 +226,7 @@
       level: "standard",
       category: "upper",
       name: "Push-Up Pyramid (10-15-20-15-10)",
-      desc: "Classic bodyweight chest ladder. Work up to 20, then come back down. Adjust any set's reps to match how you feel.",
+      desc: "Classic bodyweight chest and triceps ladder. Climb to 20, work back down — adjust any set's reps to match how you feel.",
       sets: [
         [{ name: "Push-Ups", category: "push", unit: "reps", amount: 10 }],
         [{ name: "Push-Ups", category: "push", unit: "reps", amount: 15 }],
@@ -249,11 +239,11 @@
       id: "pb_squat_lunge_burner",
       level: "standard",
       category: "lower",
-      name: "Squat & Lunge Burner",
-      desc: "Deep controlled air squats followed immediately by alternating lunges. Simple no-equipment leg work.",
+      name: "Air Squats & Reverse Lunges",
+      desc: "Controlled air squats paired with reverse lunges (stepping backward is gentler on knees than forward lunges).",
       sets: Array.from({ length: 5 }, () => [
         { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
-        { name: "Alternating Lunges", category: "legs", unit: "reps", amount: 20 }
+        { name: "Reverse Lunges", category: "legs", unit: "reps", amount: 20 }
       ])
     },
     {
@@ -261,7 +251,7 @@
       level: "standard",
       category: "lower",
       name: "100 Air Squats (5 × 20)",
-      desc: "Fast, clean lower-body strength. Five sets of 20 crisp squats to keep legs strong and mobile.",
+      desc: "Simple, high-value leg endurance and mobility flush. Five clean sets of 20 squats.",
       sets: Array.from({ length: 5 }, () => [
         { name: "Air Squats", category: "legs", unit: "reps", amount: 20 }
       ])
@@ -270,32 +260,32 @@
       id: "pb_wallsit_squats",
       level: "standard",
       category: "lower",
-      name: "Wall Sit & Squat Grinder",
-      desc: "Hold the wall sit with thighs parallel, then stand straight up and knock out air squats.",
+      name: "Wall Sit & Air Squats",
+      desc: "Isometric leg endurance (hold thighs parallel against a wall) followed straight into crisp air squats.",
       sets: Array.from({ length: 4 }, () => [
         { name: "Wall Sit", category: "legs", unit: "sec", amount: 45 },
         { name: "Air Squats", category: "legs", unit: "reps", amount: 20 }
       ])
     },
     {
-      id: "pb_std_planks_situps",
+      id: "pb_std_planks_bridges",
       level: "standard",
       category: "core",
-      name: "Front & Side Planks + Sit-Ups",
-      desc: "Tight front plank, side planks on both sides, and controlled sit-ups. Tap ⏱ on any timed row if you want a countdown.",
+      name: "Front & Side Planks + Glute Bridges",
+      desc: "Back-safe core stability (front plank, both side planks, and glute bridges) to armor your spine and hips for life.",
       sets: Array.from({ length: 3 }, () => [
         { name: "Front Plank", category: "core", unit: "sec", amount: 45 },
         { name: "Side Plank (Left)", category: "core", unit: "sec", amount: 30 },
         { name: "Side Plank (Right)", category: "core", unit: "sec", amount: 30 },
-        { name: "Sit-Ups", category: "core", unit: "reps", amount: 20 }
+        { name: "Glute Bridges", category: "legs", unit: "reps", amount: 15 }
       ])
     },
     {
       id: "pb_hang_plank",
       level: "standard",
       category: "core",
-      name: "Dead Hang & Plank Toughness",
-      desc: "Hang on the bar to open shoulders and build grip strength, then drop straight into a strict front plank.",
+      name: "Dead Hang & Front Plank",
+      desc: "Dead hangs build grip strength and decompress your shoulders and spine — two major longevity markers — paired with a strict front plank.",
       sets: Array.from({ length: 4 }, () => [
         { name: "Dead Hang", category: "pull", unit: "sec", amount: 30 },
         { name: "Front Plank", category: "core", unit: "sec", amount: 45 }
@@ -2003,8 +1993,29 @@
   }
 
   // ==================== TAB 3: SETTINGS ====================
+  window._selectProfileRole = (role) => {
+    const r = role === "hers" ? "hers" : "his";
+    if ($("setProfileRole")) $("setProfileRole").value = r;
+    document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === r));
+    if (r === "hers") {
+      if ($("setUserLevel")) $("setUserLevel").value = "beginner";
+      if ($("setDailyMove") && $("setDailyMove").value === "pushups") $("setDailyMove").value = "knee_pushups";
+      if ($("setDailyGoal") && Number($("setDailyGoal").value) === 100) $("setDailyGoal").value = "30";
+    } else {
+      if ($("setUserLevel")) $("setUserLevel").value = "standard";
+      if ($("setDailyMove") && $("setDailyMove").value === "knee_pushups") $("setDailyMove").value = "pushups";
+      if ($("setDailyGoal") && Number($("setDailyGoal").value) === 30) $("setDailyGoal").value = "100";
+    }
+  };
+
   function renderSettings() {
     const s = STATE.settings || {};
+    const role = s.profile_role === "hers" ? "hers" : "his";
+    const avatarSrc = role === "hers" ? "./btl-hers.png?v=22.1" : "./btl-his.png?v=22.1";
+    if ($("profileChipImg")) $("profileChipImg").src = avatarSrc;
+    if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Her" : "Joshua");
+    if ($("setProfileRole")) $("setProfileRole").value = role;
+    document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === role));
     if ($("setAthleteName")) $("setAthleteName").value = s.athlete_name || "Joshua";
     if ($("setUserLevel")) $("setUserLevel").value = s.user_level === "beginner" ? "beginner" : "standard";
     if ($("setDailyMove")) $("setDailyMove").value = s.daily_move || "pushups";
@@ -2134,10 +2145,12 @@
     // Settings Profile & Daily Goal Form
     $("settingsProfileForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const role = $("setProfileRole")?.value === "hers" ? "hers" : "his";
       const lvl = $("setUserLevel")?.value === "beginner" ? "beginner" : "standard";
       BW_PREBUILT_LEVEL = lvl;
       const res = await api("/api/settings", "POST", {
-        athlete_name: $("setAthleteName").value.trim() || "Joshua",
+        profile_role: role,
+        athlete_name: $("setAthleteName").value.trim() || (role === "hers" ? "Her" : "Joshua"),
         user_level: lvl,
         daily_move: $("setDailyMove")?.value || "pushups",
         daily_100_goal: Math.max(5, Math.min(500, Number($("setDailyGoal")?.value || 100))),

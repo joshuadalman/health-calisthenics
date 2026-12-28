@@ -4641,5 +4641,83 @@ html[data-theme="light"] .wr-block-row {
   text-align: center;
 }
 
+/* ==================== HIS / HERS SKELETON PROFILE PICKER ==================== */
+.btl-profile-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btl-profile-chip img {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid rgba(224, 62, 79, 0.55);
+  background: #0e0e12;
+}
+.btl-profile-chip:hover {
+  border-color: var(--crimson-bright);
+}
+html[data-theme="light"] .btl-profile-chip {
+  background: #ffffff;
+}
+
+.btl-role-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.btl-role-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--hairline-strong);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.btl-role-card.active {
+  border-color: var(--crimson-bright);
+  background: var(--crimson-soft);
+}
+html[data-theme="light"] .btl-role-card {
+  background: #f5f2eb;
+}
+html[data-theme="light"] .btl-role-card.active {
+  background: rgba(200, 45, 62, 0.10);
+}
+.btl-role-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1.5px solid rgba(224, 62, 79, 0.55);
+  background: #0e0e12;
+  flex-shrink: 0;
+}
+.btl-role-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+}
+.btl-role-sub {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
 
 
