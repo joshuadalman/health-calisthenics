@@ -1,14 +1,14 @@
 /* Health & Calisthenics — Network-First Offline Service Worker
  * Pulls fresh updates automatically whenever online, and serves cached app shell in Airplane Mode.
  */
-const CACHE_NAME = "hc-pwa-v20.0";
+const CACHE_NAME = "hc-pwa-v21.0";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=20.0",
-  "./offline_seed.js?v=20.0",
-  "./offline_api.js?v=20.0",
-  "./app.js?v=20.0",
+  "./styles.css?v=21.0",
+  "./offline_seed.js?v=21.0",
+  "./offline_api.js?v=21.0",
+  "./app.js?v=21.0",
   "./manifest.json",
   "./dp-fist-bolt.png",
   "./apple-touch-icon.png"
@@ -32,7 +32,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.endsWith("/sw.js")) return;
 
   event.respondWith(
     fetch(req)

@@ -83,7 +83,7 @@
     db.run_logs = Array.isArray(db.run_logs) ? db.run_logs : [];
 
     let dirty = false;
-    const TARGET_TPL_VER = 200;
+    const TARGET_TPL_VER = 210;
     const shouldRefreshDefaults = Number(db.template_version || 0) < TARGET_TPL_VER;
     // Remove retired legacy 10-round custom circuit and migrate any saved schedule references
     const beforeLen = db.templates.length;
