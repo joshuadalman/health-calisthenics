@@ -134,7 +134,7 @@
 
   function computeStats(db) {
     const s = db.settings || {};
-    const goal = Math.max(10, Number(s.daily_pushup_goal || 100));
+    const goal = Math.max(5, Number(s.daily_100_goal || s.daily_pushup_goal || 100));
     const tIso = todayIso();
     const nowD = new Date(`${tIso}T12:00:00`);
     const todayWd = (nowD.getDay() + 6) % 7; // Mon=0..Sun=6
@@ -498,10 +498,11 @@
       stats: computeStats(db),
       today_logs: db.rep_logs.filter((r) => r.log_date === tIso).slice().reverse(),
       templates: db.templates,
-      sessions: db.sessions.slice(0, 40),
+      sessions: db.sessions,
       checkins: db.checkins.slice(0, 30),
       run_presets: db.run_presets,
-      run_logs: db.run_logs.slice(0, 40)
+      run_logs: db.run_logs,
+      daily_challenge_logs: db.daily_challenge_logs
     };
   }
 

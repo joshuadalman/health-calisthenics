@@ -5,15 +5,14 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
 
   let STATE = null;
+  let ACTIVE_TAB = "today";
   let SELECTED_DAY_IDX = null;
-  let DC_LOG_DATE = null;
   const FS_DRAFT_KEY = "dp_freestyle_draft_v21";
 
   // Build Workout UI State
   let BW_UNIT = "reps"; // reps | sec | mi
-  let BW_PREBUILT_CAT = "full";
-  let BW_PREBUILT_SELECTED = "";
-  let BW_OPEN_ADD_SET = null; // set index whose inline "+ Exercise" bar is open
+  let BW_SAVED_SELECTED = "";
+  let BW_OPEN_ADD_SET = null;
 
   // Walk / Run Builder UI State
   let WR_BUILDER_MODE = "simple"; // simple | blocks | intervals
@@ -28,466 +27,17 @@
   let WR_INT_WALK = "2:00";
   let WR_INT_SETS = 10;
 
-  // ==================== PRE-BUILT WORKOUTS (EQUIPMENT-AWARE, SIMPLE & SCIENCE-BACKED) ====================
-  const PREBUILT_WORKOUTS = [
-    // ---------- BEGINNER (KNEE PUSH-UPS) ----------
-    {
-      id: "pb_beg_step_burpee",
-      level: "beginner",
-      category: "full",
-      needs: [],
-      name: "Step-Back Burpees (No Push-Up, No Jump)",
-      desc: "Hands to floor, step one foot back at a time to plank, step back in, stand tall. Easy on knees and back while building heart health.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Step-Back Burpees", category: "push", unit: "reps", amount: 10 }
-      ])
-    },
-    {
-      id: "pb_beg_full_basics",
-      level: "beginner",
-      category: "full",
-      needs: [],
-      name: "Everyday Strength Basics",
-      desc: "Sit-to-stand leg strength (Air Squats), upper-body push (Knee Push-Ups), and spine bracing (Front Plank).",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Air Squats", category: "legs", unit: "reps", amount: 10 },
-        { name: "Knee Push-Ups", category: "push", unit: "reps", amount: 8 },
-        { name: "Front Plank", category: "core", unit: "sec", amount: 20 }
-      ])
-    },
-    {
-      id: "pb_beg_2mi_walk",
-      level: "beginner",
-      category: "full",
-      needs: [],
-      name: "2-Mile Brisk Walk",
-      desc: "Consistent walking is one of the strongest predictors of living longer. Tap ▶ GPS on the row to track your 2 miles live.",
-      sets: [[{ name: "Walk", category: "legs", unit: "mi", amount: 2 }]]
-    },
-    {
-      id: "pb_beg_knee_push_bw",
-      level: "beginner",
-      category: "upper",
-      needs: [],
-      name: "Knee Push-Ups (3 × 10)",
-      desc: "Simple floor push-ups from your knees. Keep your body straight from knees to head and press smoothly.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Knee Push-Ups", category: "push", unit: "reps", amount: 10 }
-      ])
-    },
-    {
-      id: "pb_beg_wall_push",
-      level: "beginner",
-      category: "upper",
-      needs: [],
-      name: "Wall Push-Ups",
-      desc: "Hands on a sturdy wall or kitchen counter, body straight, press smoothly. Best joint-friendly starting point.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Wall Push-Ups", category: "push", unit: "reps", amount: 12 }
-      ])
-    },
-    {
-      id: "pb_beg_knee_push_rows",
-      level: "beginner",
-      category: "upper",
-      needs: ["bands"],
-      name: "Knee Push-Ups & Band Rows",
-      desc: "Pairs pushing with pulling (1:1 balance) to build upper-body strength while keeping shoulders healthy and posture upright.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Knee Push-Ups", category: "push", unit: "reps", amount: 10 },
-        { name: "Band Rows", category: "pull", unit: "reps", amount: 12 }
-      ])
-    },
-    {
-      id: "pb_beg_band_arms",
-      level: "beginner",
-      category: "upper",
-      needs: ["bands"],
-      name: "Band Hammer Curls & Face Pulls",
-      desc: "Light band hammer curls for arm and grip strength paired with band face pulls to protect shoulders and undo slouching.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Band Hammer Curls", category: "arms", unit: "reps", amount: 12 },
-        { name: "Band Face Pulls", category: "pull", unit: "reps", amount: 12 }
-      ])
-    },
-    {
-      id: "pb_beg_air_squats",
-      level: "beginner",
-      category: "lower",
-      needs: [],
-      name: "Air Squats (Sit-to-Stand Strength)",
-      desc: "Stand shoulder-width, sit hips back like sitting in a chair, stand tall. Builds leg strength for getting up easily for life.",
-      sets: Array.from({ length: 4 }, () => [
-        { name: "Air Squats", category: "legs", unit: "reps", amount: 15 }
-      ])
-    },
-    {
-      id: "pb_beg_squat_bridge",
-      level: "beginner",
-      category: "lower",
-      needs: [],
-      name: "Air Squats & Glute Bridges",
-      desc: "Air squats for leg strength paired with floor glute bridges to strengthen hips and support a pain-free lower back.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Air Squats", category: "legs", unit: "reps", amount: 12 },
-        { name: "Glute Bridges", category: "legs", unit: "reps", amount: 15 }
-      ])
-    },
-    {
-      id: "pb_beg_planks",
-      level: "beginner",
-      category: "core",
-      needs: [],
-      name: "Front & Side Planks (Back-Safe Core)",
-      desc: "Physical-therapy gold standard for lower-back protection: front plank (knees or toes) plus a quick side plank on each side.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Front Plank", category: "core", unit: "sec", amount: 20 },
-        { name: "Side Plank (Left)", category: "core", unit: "sec", amount: 15 },
-        { name: "Side Plank (Right)", category: "core", unit: "sec", amount: 15 }
-      ])
-    },
-    {
-      id: "pb_beg_core_easy",
-      level: "beginner",
-      category: "core",
-      needs: [],
-      name: "Plank & Glute Bridge Core",
-      desc: "Zero-crunch core and hip brace on the floor — strengthens abs and glutes without straining your neck or lower back.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Front Plank", category: "core", unit: "sec", amount: 20 },
-        { name: "Glute Bridges", category: "legs", unit: "reps", amount: 15 }
-      ])
-    },
+  // Us Tab (Forest + Month Calendar) State
+  const _now = new Date();
+  let CAL_YEAR = _now.getFullYear();
+  let CAL_MONTH = _now.getMonth(); // 0..11
+  let CAL_SELECTED_ISO = null;
+  let FOREST_FRAME = 0;
+  let FOREST_TIMER = null;
 
-    // ---------- STANDARD (REGULAR PUSH-UPS) ----------
-    {
-      id: "pb_navy_seal_burpees",
-      level: "standard",
-      category: "full",
-      needs: [],
-      name: "Navy Seal Burpees (3-Push-Up)",
-      desc: "Squat down, kick back, do 3 push-ups with a knee drive after push-up 1 & 2, stand up = 1 rep. Counts 3× push-ups toward your daily goal!",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Navy Seal Burpees", category: "push", unit: "reps", amount: 10 }
-      ])
-    },
-    {
-      id: "pb_basic_burpees",
-      level: "standard",
-      category: "full",
-      needs: [],
-      name: "Basic Burpees (With Push-Up)",
-      desc: "Squat down, kick back, 1 crisp push-up, bring feet back in, stand tall. Straightforward full-body conditioning.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Burpees", category: "push", unit: "reps", amount: 10 }
-      ])
-    },
-    {
-      id: "pb_bw_squat_push",
-      level: "standard",
-      category: "full",
-      needs: [],
-      name: "Squat & Push-Up Basics (No Gear)",
-      desc: "Zero-equipment strength circuit: air squats and push-ups back to back. Tap Duplicate to scale up to 10 sets.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
-        { name: "Push-Ups", category: "push", unit: "reps", amount: 20 }
-      ])
-    },
-    {
-      id: "pb_prison_basics_3",
-      level: "standard",
-      category: "full",
-      needs: ["pullup_bar", "bands"],
-      name: "Basics Circuit (Squat · Push · Pull)",
-      desc: "Covers all 3 foundational patterns — legs, push, and pull — in one simple circuit. Tap Duplicate to scale up to 10 sets.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
-        { name: "Push-Ups", category: "push", unit: "reps", amount: 20 },
-        { name: "Band Pull-Ups", category: "pull", unit: "reps", amount: 5 }
-      ])
-    },
-    {
-      id: "pb_run_then_basics",
-      level: "standard",
-      category: "full",
-      needs: [],
-      name: "2-Mile Run + Squat & Push-Ups",
-      desc: "Heart health + strength in one session. Tap ▶ GPS on Set 1 to log your 2-mile run, then knock out your bodyweight sets right after.",
-      sets: [
-        [{ name: "Run", category: "legs", unit: "mi", amount: 2 }],
-        ...Array.from({ length: 3 }, () => [
-          { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
-          { name: "Push-Ups", category: "push", unit: "reps", amount: 20 }
-        ])
-      ]
-    },
-    {
-      id: "pb_pushup_pyramid",
-      level: "standard",
-      category: "upper",
-      needs: [],
-      name: "Push-Up Pyramid (10-15-20-15-10)",
-      desc: "Classic bodyweight chest and triceps ladder. Climb to 20, work back down — adjust any set's reps to match how you feel.",
-      sets: [
-        [{ name: "Push-Ups", category: "push", unit: "reps", amount: 10 }],
-        [{ name: "Push-Ups", category: "push", unit: "reps", amount: 15 }],
-        [{ name: "Push-Ups", category: "push", unit: "reps", amount: 20 }],
-        [{ name: "Push-Ups", category: "push", unit: "reps", amount: 15 }],
-        [{ name: "Push-Ups", category: "push", unit: "reps", amount: 10 }]
-      ]
-    },
-    {
-      id: "pb_band_arms_facepulls",
-      level: "standard",
-      category: "upper",
-      needs: ["bands"],
-      name: "Band Hammer Curls & Face Pulls",
-      desc: "Band hammer curls for arms and grip, band face pulls for rear delts and shoulder health, plus band tricep pushdowns.",
-      sets: Array.from({ length: 4 }, () => [
-        { name: "Band Hammer Curls", category: "arms", unit: "reps", amount: 15 },
-        { name: "Band Face Pulls", category: "pull", unit: "reps", amount: 15 },
-        { name: "Band Tricep Pushdowns", category: "arms", unit: "reps", amount: 15 }
-      ])
-    },
-    {
-      id: "pb_band_push_rows",
-      level: "standard",
-      category: "upper",
-      needs: ["bands"],
-      name: "Band Push-Ups & Band Rows",
-      desc: "Balanced chest and upper-back superset using just resistance bands — no pull-up bar required.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Band Push-Ups", category: "push", unit: "reps", amount: 20 },
-        { name: "Band Rows", category: "pull", unit: "reps", amount: 15 }
-      ])
-    },
-    {
-      id: "pb_prison_push_pull",
-      level: "standard",
-      category: "upper",
-      needs: ["pullup_bar", "bands"],
-      name: "Push & Pull Superset (Bar + Bands)",
-      desc: "Pairs band push-ups with wide-arm band pull-ups to keep chest, back, and shoulders balanced and injury-resistant.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Band Push-Ups", category: "push", unit: "reps", amount: 20 },
-        { name: "Wide-Arm Band Pull-Ups", category: "pull", unit: "reps", amount: 5 }
-      ])
-    },
-    {
-      id: "pb_back_chin_rows",
-      level: "standard",
-      category: "upper",
-      needs: ["pullup_bar", "bands"],
-      name: "Bar & Band Back Builder",
-      desc: "Band chin-ups paired with band rows for upper back strength, posture, and pulling power.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Band Chin-Ups", category: "pull", unit: "reps", amount: 5 },
-        { name: "Band Rows", category: "pull", unit: "reps", amount: 15 }
-      ])
-    },
-    {
-      id: "pb_squat_lunge_burner",
-      level: "standard",
-      category: "lower",
-      needs: [],
-      name: "Air Squats & Reverse Lunges",
-      desc: "Controlled air squats paired with reverse lunges (stepping backward is gentler on knees than forward lunges).",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
-        { name: "Reverse Lunges", category: "legs", unit: "reps", amount: 20 }
-      ])
-    },
-    {
-      id: "pb_100_air_squats",
-      level: "standard",
-      category: "lower",
-      needs: [],
-      name: "100 Air Squats (5 × 20)",
-      desc: "Simple, high-value leg endurance and mobility flush. Five clean sets of 20 squats.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Air Squats", category: "legs", unit: "reps", amount: 20 }
-      ])
-    },
-    {
-      id: "pb_wallsit_squats",
-      level: "standard",
-      category: "lower",
-      needs: [],
-      name: "Wall Sit & Air Squats",
-      desc: "Isometric leg endurance (hold thighs parallel against a wall) followed straight into crisp air squats.",
-      sets: Array.from({ length: 4 }, () => [
-        { name: "Wall Sit", category: "legs", unit: "sec", amount: 45 },
-        { name: "Air Squats", category: "legs", unit: "reps", amount: 20 }
-      ])
-    },
-    {
-      id: "pb_std_planks_bridges",
-      level: "standard",
-      category: "core",
-      needs: [],
-      name: "Front & Side Planks + Glute Bridges",
-      desc: "Back-safe core stability (front plank, both side planks, and glute bridges) to armor your spine and hips for life.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Front Plank", category: "core", unit: "sec", amount: 45 },
-        { name: "Side Plank (Left)", category: "core", unit: "sec", amount: 30 },
-        { name: "Side Plank (Right)", category: "core", unit: "sec", amount: 30 },
-        { name: "Glute Bridges", category: "legs", unit: "reps", amount: 15 }
-      ])
-    },
-    {
-      id: "pb_hang_plank",
-      level: "standard",
-      category: "core",
-      needs: ["pullup_bar"],
-      name: "Dead Hang & Front Plank",
-      desc: "Hang from the bar with straight arms to open shoulders and build grip, then drop to forearms for a straight-body front plank.",
-      sets: Array.from({ length: 4 }, () => [
-        { name: "Dead Hang", category: "pull", unit: "sec", amount: 30 },
-        { name: "Front Plank", category: "core", unit: "sec", amount: 45 }
-      ])
-    },
-    // ---------- EXTRA HOME CALISTHENICS EQUIPMENT WORKOUTS ----------
-    {
-      id: "pb_std_dips_knees",
-      level: "standard",
-      category: "upper",
-      needs: ["dip_bars"],
-      name: "Dip Bars: Dips & Knee Raises",
-      desc: "On parallel dip bars, lower until elbows reach 90 degrees and press up. Follow with hanging knee raises by tucking knees to chest.",
-      sets: Array.from({ length: 4 }, () => [
-        { name: "Parallel Bar Dips", category: "push", unit: "reps", amount: 10 },
-        { name: "Dip Bar Knee Raises", category: "core", unit: "reps", amount: 12 }
-      ])
-    },
-    {
-      id: "pb_beg_dips_support",
-      level: "beginner",
-      category: "upper",
-      needs: ["dip_bars"],
-      name: "Dip Bars: Supported Dips & Holds",
-      desc: "Keep toes lightly on the floor for support while bending elbows and pressing up on dip bars, then hold straight arms at the top.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Supported Bar Dips", category: "push", unit: "reps", amount: 8 },
-        { name: "Dip Bar Support Hold", category: "push", unit: "sec", amount: 20 }
-      ])
-    },
-    {
-      id: "pb_std_pushup_bars",
-      level: "standard",
-      category: "upper",
-      needs: ["pushup_bars"],
-      name: "Deep Push-Ups (Push-Up Bars)",
-      desc: "Grip push-up handles with neutral wrists, lower chest slightly past the handles for a deeper stretch, and press back up cleanly.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Push-Up Bar Push-Ups", category: "push", unit: "reps", amount: 15 }
-      ])
-    },
-    {
-      id: "pb_beg_pushup_bars",
-      level: "beginner",
-      category: "upper",
-      needs: ["pushup_bars"],
-      name: "Knee Push-Ups (Push-Up Bars)",
-      desc: "Grip push-up handles to keep wrists straight and comfortable, lower from knees with a straight body, and press up.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Knee Push-Ups (Bars)", category: "push", unit: "reps", amount: 10 }
-      ])
-    },
-    {
-      id: "pb_std_rings",
-      level: "standard",
-      category: "upper",
-      needs: ["rings"],
-      name: "Ring Rows & Push-Ups",
-      desc: "Lean back holding gymnastic rings and pull chest to hands for rows, then drop straight into push-ups.",
-      sets: Array.from({ length: 4 }, () => [
-        { name: "Ring Rows", category: "pull", unit: "reps", amount: 12 },
-        { name: "Push-Ups", category: "push", unit: "reps", amount: 15 }
-      ])
-    },
-    {
-      id: "pb_beg_rings",
-      level: "beginner",
-      category: "upper",
-      needs: ["rings"],
-      name: "Easy Ring Rows & Knee Push-Ups",
-      desc: "Stand mostly upright holding rings, lean back slightly and pull chest toward hands (easier the more upright you stand), then knee push-ups.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Ring Rows", category: "pull", unit: "reps", amount: 10 },
-        { name: "Knee Push-Ups", category: "push", unit: "reps", amount: 8 }
-      ])
-    },
-    {
-      id: "pb_std_ab_wheel",
-      level: "standard",
-      category: "core",
-      needs: ["ab_wheel"],
-      name: "Ab Wheel Rollouts & Planks",
-      desc: "Kneel gripping the ab wheel, tighten abs so lower back stays flat, roll forward under control and pull back. Follow with a front plank.",
-      sets: Array.from({ length: 4 }, () => [
-        { name: "Ab Wheel Rollouts", category: "core", unit: "reps", amount: 10 },
-        { name: "Front Plank", category: "core", unit: "sec", amount: 30 }
-      ])
-    },
-    {
-      id: "pb_std_jump_rope",
-      level: "standard",
-      category: "full",
-      needs: ["jump_rope"],
-      name: "Jump Rope Conditioning (5 × 60s)",
-      desc: "Stay light on the balls of your feet with relaxed wrists. Jump steady for 60 seconds, catch your breath, check it off, repeat.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Jump Rope", category: "legs", unit: "sec", amount: 60 }
-      ])
-    },
-    {
-      id: "pb_beg_jump_rope",
-      level: "beginner",
-      category: "full",
-      needs: ["jump_rope"],
-      name: "Easy Jump Rope & Air Squats",
-      desc: "Light 30-second jump rope rounds (or step-over skips) followed by slow controlled air squats.",
-      sets: Array.from({ length: 4 }, () => [
-        { name: "Jump Rope", category: "legs", unit: "sec", amount: 30 },
-        { name: "Air Squats", category: "legs", unit: "reps", amount: 12 }
-      ])
-    },
-    {
-      id: "pb_std_vest_walk",
-      level: "standard",
-      category: "full",
-      needs: ["vest"],
-      name: "Weighted Vest Walk (2 Miles)",
-      desc: "Strap on your weighted vest for a brisk 2-mile walk — builds bone density, posture, and heart health. Tap ▶ GPS to track it live.",
-      sets: [[{ name: "Weighted Vest Walk", category: "legs", unit: "mi", amount: 2 }]]
-    },
-    {
-      id: "pb_beg_vest_walk",
-      level: "beginner",
-      category: "full",
-      needs: ["vest"],
-      name: "Light Weighted Vest Walk (1.5 Miles)",
-      desc: "Easy brisk walk with a light vest for leg and bone strength. Tap ▶ GPS to track your distance live.",
-      sets: [[{ name: "Weighted Vest Walk", category: "legs", unit: "mi", amount: 1.5 }]]
-    },
-    {
-      id: "pb_std_vest_basics",
-      level: "standard",
-      category: "full",
-      needs: ["vest"],
-      name: "Weighted Vest Squats & Push-Ups",
-      desc: "Wear your vest for strict air squats and push-ups. Keep reps smooth and controlled.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Vest Air Squats", category: "legs", unit: "reps", amount: 15 },
-        { name: "Vest Push-Ups", category: "push", unit: "reps", amount: 12 }
-      ])
-    }
-  ];
-
-  const PREBUILT_CAT_LABELS = { full: "Full", upper: "Upper", lower: "Lower", core: "Core", saved: "My Saved" };
   const DAY_SHORTS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
   const DAY_LONGS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+  const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
   // ==================== HELPERS ====================
   function todayISO() {
@@ -553,6 +103,18 @@
     if (l.includes("plank") || l.includes("sit-up") || l.includes("situp") || l.includes("crunch") || l.includes("core") || l.includes("ab") || l.includes("hollow")) return "core";
     if (l.includes("curl") || l.includes("tricep") || l.includes("bicep")) return "arms";
     return "push";
+  }
+
+  function calcDailyCreditForMove(exName, reps, dailyMove) {
+    const l = String(exName || "").toLowerCase();
+    if (dailyMove === "squats") return l.includes("squat") ? reps : 0;
+    if (dailyMove === "pullups") return (l.includes("pull-up") || l.includes("pullup") || l.includes("chin-up") || l.includes("chinup")) ? reps : 0;
+    if (dailyMove === "situps") return (l.includes("sit-up") || l.includes("situp") || l.includes("crunch")) ? reps : 0;
+    if (l.includes("step-back burpee") || l.includes("step back burpee") || l.includes("no push-up") || l.includes("no pushup") || l.includes("half burpee")) return 0;
+    if (l.includes("navy seal") || l.includes("3-push-up") || l.includes("3 push-up") || l.includes("3-pushup") || l.includes("3-pump") || l.includes("3 pump")) return reps * 3;
+    if (l.includes("2-push-up") || l.includes("2 push-up") || l.includes("2-pushup") || l.includes("2-pump") || l.includes("2 pump")) return reps * 2;
+    if (l.includes("push-up") || l.includes("pushup") || l.includes("burpee") || l.includes("bodybuilder")) return reps;
+    return 0;
   }
 
   let toastTimer = null;
@@ -623,13 +185,20 @@
   }
 
   function switchTab(tab) {
-    const main = tab === "run" ? "run" : tab === "settings" ? "settings" : "today";
+    const main = tab === "run" ? "run" : tab === "us" ? "us" : tab === "settings" ? "settings" : "today";
+    ACTIVE_TAB = main;
     document.querySelectorAll(".nav-btn, .dock-btn, .settings-gear-btn").forEach((x) => {
       x.classList.toggle("active", x.dataset.tab === main);
     });
     document.querySelectorAll(".tab-panel").forEach((p) => {
       p.classList.toggle("active", p.id === `tab-${main}`);
     });
+    if (main === "us") {
+      renderUsTab();
+      startForestAnim();
+    } else {
+      stopForestAnim();
+    }
   }
   window.switchTab = switchTab;
 
@@ -902,6 +471,7 @@
   // ==================== TAB 1: WORKOUT (WEEK STRIP + BUILD WORKOUT) ====================
   window._selectMissionDay = (dayIdx) => {
     SELECTED_DAY_IDX = Number(dayIdx);
+    BW_OPEN_ADD_SET = null;
     renderToday();
   };
 
@@ -991,8 +561,6 @@
     if (checkedSecs > 0) summaryParts.push(`${checkedSecs}s`);
     if (checkedMiles > 0) summaryParts.push(`${checkedMiles.toFixed(1)} mi`);
 
-    const lastSetIdx = Math.max(0, draft.sets.length - 1);
-
     const loggedHtml = (loggedSessions.length || loggedRuns.length) ? `
       <div class="fs-logged-box">
         <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--green);">Logged on ${esc(dayLabel)} ✓</div>
@@ -1008,53 +576,28 @@
           </div>`).join("")}
       </div>` : "";
 
-    const activeLevel = STATE.settings?.user_level === "beginner" ? "beginner" : "standard";
-    const ownedEquip = new Set(Array.isArray(STATE.settings?.equipment) ? STATE.settings.equipment : ["pullup_bar", "bands"]);
-    const isSavedCat = BW_PREBUILT_CAT === "saved";
-    const prebuiltList = isSavedCat
-      ? savedWorkouts.map((w) => ({
-          id: w.id,
-          name: w.name,
-          desc: w.description || "Your saved custom workout.",
-          setCount: Array.isArray(w.sets) ? w.sets.length : 1,
-          _saved: true
-        }))
-      : PREBUILT_WORKOUTS.filter((w) =>
-          w.level === activeLevel &&
-          w.category === BW_PREBUILT_CAT &&
-          (w.needs || []).every((req) => ownedEquip.has(req))
-        ).map((w) => ({
-          id: w.id,
-          name: w.name,
-          desc: w.desc,
-          setCount: w.sets.length,
-          _saved: false
-        }));
-    const selectedPb = prebuiltList.find((w) => w.id === BW_PREBUILT_SELECTED) || prebuiltList[0] || null;
-    if (selectedPb) BW_PREBUILT_SELECTED = selectedPb.id;
+    // Saved Workouts Dropdown (your own saved builds — works for Home OR Gym!)
+    const selectedSaved = savedWorkouts.find((w) => w.id === BW_SAVED_SELECTED) || savedWorkouts[0] || null;
+    if (selectedSaved) BW_SAVED_SELECTED = selectedSaved.id;
 
-    const prebuiltHtml = `
+    const savedDropdownHtml = savedWorkouts.length ? `
       <div class="bw-prebuilt-picker">
         <div class="row-between" style="align-items:center;">
-          <span style="font-size:0.72rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Pre-Built Workouts</span>
-          <span style="font-size:0.72rem;color:var(--muted);">${isSavedCat ? `${savedWorkouts.length} saved` : (activeLevel === "beginner" ? "Knee Push-Ups" : "Regular Push-Ups")}</span>
+          <span style="font-size:0.72rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">My Saved Workouts</span>
+          <span style="font-size:0.72rem;color:var(--muted);">${savedWorkouts.length} saved</span>
         </div>
-        <div class="bw-cat-pills" role="tablist">
-          ${["full", "upper", "lower", "core", "saved"].map((cat) => `
-            <button type="button" class="bw-cat-pill ${BW_PREBUILT_CAT === cat ? "active" : ""}" onclick="window._bwSelectPrebuiltCat('${cat}')">${esc(PREBUILT_CAT_LABELS[cat])}</button>
-          `).join("")}
+        <div class="bw-prebuilt-row">
+          <select id="bwSavedSelect" class="bw-prebuilt-select" aria-label="Pick a saved workout" onchange="window._bwPickSaved(this.value)">
+            ${savedWorkouts.map((w) => {
+              const cnt = Array.isArray(w.sets) ? w.sets.length : 1;
+              return `<option value="${esc(w.id)}" ${selectedSaved?.id === w.id ? "selected" : ""}>${esc(w.name)} (${cnt} ${cnt === 1 ? "set" : "sets"})</option>`;
+            }).join("")}
+          </select>
+          <button class="btn btn-green btn-sm" type="button" onclick="window._fsLoadSavedWorkout('${esc(chosenIso)}','${esc(selectedSaved.id)}')">Load</button>
+          <button class="btn btn-ghost btn-sm" type="button" title="Delete saved workout" onclick="window._fsDeleteSavedWorkout('${esc(selectedSaved.id)}')">✕</button>
         </div>
-        ${prebuiltList.length ? `
-          <div class="bw-prebuilt-row">
-            <select id="bwPrebuiltSelect" class="bw-prebuilt-select" aria-label="Pick a pre-built workout" onchange="window._bwPickPrebuilt(this.value)">
-              ${prebuiltList.map((w) => `<option value="${esc(w.id)}" ${selectedPb?.id === w.id ? "selected" : ""}>${esc(w.name)} (${w.setCount} ${w.setCount === 1 ? "set" : "sets"})</option>`).join("")}
-            </select>
-            <button class="btn btn-green btn-sm" type="button" onclick="${selectedPb._saved ? `window._fsLoadSavedWorkout('${esc(chosenIso)}','${esc(selectedPb.id)}')` : `window._bwLoadPrebuilt('${esc(chosenIso)}','${esc(selectedPb.id)}')`}">Load</button>
-            ${selectedPb._saved ? `<button class="btn btn-ghost btn-sm" type="button" title="Delete saved workout" onclick="window._fsDeleteSavedWorkout('${esc(selectedPb.id)}')">✕</button>` : ""}
-          </div>
-          ${selectedPb?.desc ? `<p class="bw-prebuilt-desc">${esc(selectedPb.desc)}</p>` : ""}
-        ` : `<p class="bw-prebuilt-desc">${isSavedCat ? "No saved workouts yet — build a workout below and tap Save to Pre-Built." : "No workouts in this category match your checked equipment — check Settings to add gear."}</p>`}
-      </div>`;
+        ${selectedSaved?.description ? `<p class="bw-prebuilt-desc">${esc(selectedSaved.description)}</p>` : ""}
+      </div>` : "";
 
     const renderExRow = (ex, sIdx, eIdx) => {
       const u = getItemUnit(ex);
@@ -1079,7 +622,7 @@
 
     const renderInlineAddForm = (sIdx) => `
       <div class="bw-inline-add">
-        <input type="text" id="bwExName" class="bw-input-full" placeholder="Exercise name (e.g. Air Squats, Push-Ups, Band Curls)" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwAddExerciseToSet('${esc(chosenIso)}',${sIdx});}" />
+        <input type="text" id="bwExName" class="bw-input-full" placeholder="Any exercise (e.g. Air Squats, Bench 135lb, Plank, Walk)" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwAddExerciseToSet('${esc(chosenIso)}',${sIdx});}" />
         <div class="bw-simple-add-row">
           <input type="number" id="bwExAmt" class="num" min="${BW_UNIT === "mi" ? "0.1" : "1"}" max="600" step="${BW_UNIT === "mi" ? "0.25" : "1"}" value="${BW_UNIT === "sec" ? 30 : BW_UNIT === "mi" ? 2 : 10}" aria-label="Amount" />
           <div class="bw-unit-seg" id="bwUnitSeg">
@@ -1108,7 +651,7 @@
                   </div>
                   <div class="bw-set-actions">
                     <button class="btn btn-sm ${isAddOpen ? "btn-green" : ""}" type="button" onclick="window._bwToggleInlineAdd(${sIdx})">${isAddOpen ? "Done" : "+ Exercise"}</button>
-                    ${items.length ? `<button class="btn btn-sm" type="button" onclick="window._bwDuplicateSet('${esc(chosenIso)}',${sIdx})" title="Duplicate right below Set ${sIdx + 1}">Duplicate</button>` : ""}
+                    ${items.length ? `<button class="btn btn-sm" type="button" onclick="window._bwDuplicateSet('${esc(chosenIso)}',${sIdx})" title="Insert copy right below Set ${sIdx + 1}">Duplicate</button>` : ""}
                     <button class="btn btn-ghost btn-sm" type="button" onclick="window._bwDeleteSet('${esc(chosenIso)}',${sIdx})" title="Delete Set ${sIdx + 1}">✕</button>
                   </div>
                 </div>
@@ -1116,14 +659,14 @@
                 ${isAddOpen ? renderInlineAddForm(sIdx) : ""}
               </div>`;
           }).join("")}
-        </div>` : ""}
+        </div>` : `<p style="margin:0;font-size:0.86rem;color:var(--muted);">Tap <strong>+ Add Set 1</strong> to build a workout (home, gym, or walk/run) — or load one from My Saved Workouts.</p>`}
       <button class="btn" style="width:100%;" type="button" onclick="window._bwAddSet('${esc(chosenIso)}')">+ Add Set ${draft.sets.length + 1}</button>`;
 
     const footerHtml = hasBuiltExercises ? `
       <div class="fs-summary-footer">
         <div class="num" style="font-size:0.88rem;font-weight:800;"><span style="color:var(--green);">${esc(summaryParts.join(" · "))}</span></div>
         <div class="row" style="gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm" type="button" onclick="window._fsSaveWorkoutTemplate('${esc(chosenIso)}')">Save to Pre-Built</button>
+          <button class="btn btn-sm" type="button" onclick="window._fsSaveWorkoutTemplate('${esc(chosenIso)}')">Save Workout</button>
           <button class="btn btn-ghost btn-sm" type="button" onclick="window._fsClearDay('${esc(chosenIso)}')">Clear</button>
           <button class="btn btn-green" type="button" ${checkedCount <= 0 ? "disabled" : ""} onclick="window._fsSaveDay('${esc(chosenIso)}')">Finish &amp; Save to ${esc(dayShort)} ✓</button>
         </div>
@@ -1140,7 +683,7 @@
         </div>
         ${draft.description ? `<p class="bw-active-desc">${esc(draft.description)}</p>` : ""}
         ${loggedHtml}
-        ${prebuiltHtml}
+        ${savedDropdownHtml}
         ${setsHtml}
         ${footerHtml}
       </div>`;
@@ -1151,8 +694,6 @@
     BW_UNIT = unit === "sec" ? "sec" : unit === "mi" ? "mi" : "reps";
     const seg = $("bwUnitSeg");
     if (seg) seg.querySelectorAll(".bw-unit-seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.u === BW_UNIT));
-    const lbl = $("bwExAmtLabel");
-    if (lbl) lbl.textContent = BW_UNIT === "sec" ? "Secs" : BW_UNIT === "mi" ? "Miles" : "Reps";
     const amt = $("bwExAmt");
     if (amt) {
       amt.step = BW_UNIT === "mi" ? "0.25" : "1";
@@ -1162,51 +703,15 @@
       else amt.value = "10";
     }
   };
-  window._bwSelectPrebuiltCat = (cat) => {
-    BW_PREBUILT_CAT = PREBUILT_CAT_LABELS[cat] ? cat : "full";
-    BW_PREBUILT_SELECTED = "";
+  window._bwPickSaved = (id) => {
+    BW_SAVED_SELECTED = id || "";
     renderToday();
   };
-  window._bwPickPrebuilt = (id) => {
-    BW_PREBUILT_SELECTED = id || "";
-    renderToday();
-  };
-
-  window._bwLoadPrebuilt = (iso, pbId) => {
-    const w = PREBUILT_WORKOUTS.find((x) => x.id === pbId);
-    if (!w) return;
-    const cur = getDraft(iso);
-    const hasChecked = cur.sets.some((st) => st.items.some((it) => it.done));
-    if (hasChecked && !confirm(`Replace your current workout build with "${w.name}"?`)) return;
-    const loadedSets = (w.sets || []).map((items, idx) => ({
-      id: bwUid(`pb${idx}`),
-      items: items.map((m) => ({
-        id: bwUid("ex"),
-        name: m.name,
-        category: m.category || guessMoveCategory(m.name),
-        unit: getItemUnit(m),
-        amount: Number(m.amount || 10),
-        done: false
-      }))
-    }));
-    const draft = {
-      title: w.name,
-      description: w.desc || "",
-      startedAt: cur.startedAt || Date.now(),
-      sets: loadedSets.length ? loadedSets : [{ id: bwUid("set"), items: [] }]
-    };
-    BW_OPEN_ADD_SET = null;
-    setDraft(iso, draft);
-    renderToday();
-    showToast(`Loaded "${w.name}"`);
-  };
-
   window._bwToggleInlineAdd = (setIdx) => {
     BW_OPEN_ADD_SET = BW_OPEN_ADD_SET === setIdx ? null : setIdx;
     renderToday();
     if (BW_OPEN_ADD_SET !== null) setTimeout(() => $("bwExName")?.focus(), 20);
   };
-
   window._bwAddSet = (iso) => {
     const draft = getDraft(iso);
     if (!draft.startedAt) draft.startedAt = Date.now();
@@ -1216,16 +721,11 @@
     renderToday();
     setTimeout(() => $("bwExName")?.focus(), 20);
   };
-
   window._bwAddExerciseToSet = (iso, setIdx) => {
     const nameEl = $("bwExName");
     const amtEl = $("bwExAmt");
     const name = (nameEl?.value || "").trim();
-    if (!name) {
-      showToast("Enter an exercise name first.");
-      nameEl?.focus();
-      return;
-    }
+    if (!name) { showToast("Enter an exercise name first."); nameEl?.focus(); return; }
     const unit = BW_UNIT;
     const rawAmt = Number(amtEl?.value || (unit === "sec" ? 30 : unit === "mi" ? 2 : 10));
     const amount = unit === "mi" ? Math.max(0.1, Math.min(100, Number(rawAmt.toFixed(2)))) : Math.max(1, Math.min(600, Math.round(rawAmt)));
@@ -1240,7 +740,6 @@
     setTimeout(() => $("bwExName")?.focus(), 20);
     showToast(`Added ${name} to Set ${idx + 1}`);
   };
-
   window._bwDuplicateSet = (iso, setIdx) => {
     const draft = getDraft(iso);
     const src = draft.sets[setIdx];
@@ -1256,14 +755,12 @@
         done: false
       }))
     };
-    // Insert right after the set being duplicated (e.g. Set 6 -> Set 7!)
     draft.sets.splice(setIdx + 1, 0, copy);
     if (BW_OPEN_ADD_SET !== null && BW_OPEN_ADD_SET > setIdx) BW_OPEN_ADD_SET += 1;
     setDraft(iso, draft);
     renderToday();
     showToast(`Duplicated Set ${setIdx + 1} → Set ${setIdx + 2}`);
   };
-
   window._bwDeleteSet = (iso, setIdx) => {
     const draft = getDraft(iso);
     draft.sets.splice(setIdx, 1);
@@ -1272,7 +769,6 @@
     setDraft(iso, draft);
     renderToday();
   };
-
   window._bwToggleEx = (iso, setIdx, exIdx) => {
     const draft = getDraft(iso);
     const ex = draft.sets[setIdx]?.items?.[exIdx];
@@ -1282,7 +778,6 @@
     setDraft(iso, draft);
     renderToday();
   };
-
   window._bwSetAmount = (iso, setIdx, exIdx, val) => {
     const draft = getDraft(iso);
     const ex = draft.sets[setIdx]?.items?.[exIdx];
@@ -1292,7 +787,6 @@
     setDraft(iso, draft);
     renderToday();
   };
-
   window._bwCycleUnit = (iso, setIdx, exIdx) => {
     const draft = getDraft(iso);
     const ex = draft.sets[setIdx]?.items?.[exIdx];
@@ -1303,7 +797,6 @@
     setDraft(iso, draft);
     renderToday();
   };
-
   window._bwRemoveEx = (iso, setIdx, exIdx) => {
     const draft = getDraft(iso);
     if (draft.sets[setIdx]) draft.sets[setIdx].items.splice(exIdx, 1);
@@ -1311,7 +804,6 @@
     renderToday();
   };
 
-  // Launch GPS Walk / Run directly from a Miles row in Build Workout!
   window._bwLaunchGps = (iso, setIdx, exIdx) => {
     const draft = getDraft(iso);
     const ex = draft.sets[setIdx]?.items?.[exIdx];
@@ -1336,10 +828,10 @@
     if (!nonEmptySets.length) { showToast("Add at least one exercise first."); return; }
     const firstNames = nonEmptySets[0].items.map((x) => x.name).slice(0, 2).join(" + ");
     const defName = draft.title || firstNames;
-    const rawName = prompt("Name this workout for Pre-Built → My Saved:", defName);
+    const rawName = prompt("Name this workout to save it:", defName);
     if (rawName === null) return;
     const name = rawName.trim() || defName;
-    const rawDesc = prompt("Optional short description (how to do it):", draft.description || "");
+    const rawDesc = prompt("Optional short note (how to do it):", draft.description || "");
     const desc = rawDesc === null ? (draft.description || "") : rawDesc.trim();
     const existing = Array.isArray(STATE.settings?.freestyle_workouts) ? STATE.settings.freestyle_workouts.slice() : [];
     const entry = {
@@ -1361,12 +853,11 @@
     draft.title = name;
     draft.description = desc;
     setDraft(iso, draft);
-    BW_PREBUILT_CAT = "saved";
-    BW_PREBUILT_SELECTED = entry.id;
+    BW_SAVED_SELECTED = entry.id;
     const res = await api("/api/settings", "POST", { freestyle_workouts: existing });
     STATE = res.state;
     renderToday();
-    showToast(`Saved "${name}" to Pre-Built → My Saved ✓`);
+    showToast(`Saved "${name}" to My Saved Workouts ✓`);
   };
 
   window._fsLoadSavedWorkout = (iso, wid) => {
@@ -1409,7 +900,7 @@
       title: w.name,
       description: w.description || "",
       startedAt: cur.startedAt || Date.now(),
-      sets: loadedSets.length ? loadedSets : [{ id: bwUid("set"), items: [] }]
+      sets: loadedSets
     };
     BW_OPEN_ADD_SET = null;
     setDraft(iso, draft);
@@ -1423,6 +914,7 @@
     if (!target || !confirm(`Delete saved workout "${target.name}"?`)) return;
     const res = await api("/api/settings", "POST", { freestyle_workouts: list.filter((x) => x.id !== wid) });
     STATE = res.state;
+    BW_SAVED_SELECTED = "";
     renderToday();
     showToast(`Removed "${target.name}".`);
   };
@@ -1453,6 +945,7 @@
           return {
             exercise: it.name,
             category: it.category || guessMoveCategory(it.name),
+            unit: getItemUnit(it),
             target: Number(it.amount || 1),
             actual: Number(it.amount || 1)
           };
@@ -1483,7 +976,6 @@
       STATE = res.state;
     }
 
-    // If user manually checked off a Miles row (without using ▶ GPS), log it to Walk/Run if not already logged
     for (const mi of mileItems) {
       const alreadyHas = (STATE.run_logs || []).some((r) => r.run_date === iso && Math.abs(Number(r.miles) - Number(mi.amount)) < 0.05 && String(r.preset_name).toLowerCase().includes(String(mi.name).toLowerCase()));
       if (!alreadyHas) {
@@ -1498,6 +990,7 @@
       }
     }
 
+    BW_OPEN_ADD_SET = null;
     setDraft(iso, null);
     renderAll();
     showToast(`Saved to ${fmtLongDate(iso)} ✓`);
@@ -1519,43 +1012,7 @@
     showToast("Removed.");
   };
 
-  // ==================== CUSTOMIZABLE DAILY MOVEMENT TRACKER ====================
-  function getDcLogDate() {
-    const today = STATE.stats?.today || todayISO();
-    const last30 = STATE.stats?.daily_challenge?.last30 || [];
-    if (!DC_LOG_DATE || DC_LOG_DATE > today || (last30.length && !last30.some((d) => d.date === DC_LOG_DATE))) {
-      DC_LOG_DATE = null;
-      return today;
-    }
-    return DC_LOG_DATE;
-  }
-
-  function getDcDayEntry(iso) {
-    const last30 = STATE.stats?.daily_challenge?.last30 || [];
-    return last30.find((d) => d.date === iso) || { date: iso, workout: 0, bonus: 0, total: 0, hit: false };
-  }
-
-  function fmtDcDay(iso, long = false) {
-    const today = STATE.stats?.today || todayISO();
-    if (iso === today) return "Today";
-    if (iso === addDaysIso(today, -1)) return "Yesterday";
-    const d = new Date(`${iso}T12:00:00`);
-    return d.toLocaleDateString(undefined, long ? { weekday: "long", month: "short", day: "numeric" } : { weekday: "short", month: "numeric", day: "numeric" });
-  }
-
-  window._selectDcDay = (iso) => {
-    const today = STATE.stats?.today || todayISO();
-    DC_LOG_DATE = iso && iso !== today ? iso : null;
-    renderDailyChallenge();
-  };
-
-  window._jumpToDcDay = (iso) => {
-    const today = STATE.stats?.today || todayISO();
-    DC_LOG_DATE = iso && iso !== today ? iso : null;
-    renderDailyChallenge();
-    $("dailyChallengeCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  };
-
+  // ==================== CLEAN MINIMAL DAILY MOVEMENT TRACKER ====================
   function renderDailyChallenge() {
     const card = $("dailyChallengeCard");
     if (!card) return;
@@ -1568,13 +1025,9 @@
     const dc = STATE.stats?.daily_challenge || {};
     const goal = Math.max(5, Number(dc.goal || STATE.settings?.daily_100_goal || 100));
     const moveLabel = dc.move_label || "Push-Ups";
-    const today = STATE.stats?.today || todayISO();
-    const logDate = getDcLogDate();
-    const isPastDay = logDate !== today;
-    const dayEntry = getDcDayEntry(logDate);
-    const total = Number(dayEntry.total || 0);
-    const fromWorkout = Number(dayEntry.workout || 0);
-    const bonus = Number(dayEntry.bonus || 0);
+    const fromWorkout = Number(dc.today_workout || 0);
+    const bonus = Number(dc.today_bonus || 0);
+    const total = fromWorkout + bonus;
     const pct = Math.min(100, Math.round((total / goal) * 100));
     const hit = total >= goal;
     const quickSteps = goal >= 80 ? [5, 10, 20, 25] : goal >= 40 ? [5, 10, 15, 20] : [5, 10, 15];
@@ -1584,9 +1037,7 @@
         <div>
           <span class="eyebrow">Daily ${goal} ${esc(moveLabel)}</span>
           <div class="daily-100-sub">
-            ${isPastDay
-              ? `${esc(fmtDcDay(logDate, true))} · <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:0.72rem;" onclick="window._selectDcDay('')">Back to Today</button>`
-              : (fromWorkout > 0 ? `<span class="num">${fromWorkout}</span> from workout + <span class="num">${bonus}</span> today` : `Counts for today`)}
+            ${fromWorkout > 0 ? `<span class="num">${fromWorkout}</span> from workout + <span class="num">${bonus}</span> today` : `Counts for today`}
           </div>
         </div>
         <div class="daily-100-counter num ${hit ? "is-hit" : ""}">${total}<span> / ${goal}${hit ? " ✓" : ""}</span></div>
@@ -1606,84 +1057,41 @@
       </div>`;
   }
 
-  window._addDailyChallenge = async (kind, reps) => {
+  window._addDailyChallenge = async (kind, reps, overrideDate = null) => {
     const n = Math.max(1, Math.min(500, Number(reps || 0)));
-    const logDate = getDcLogDate();
+    const logDate = overrideDate || STATE.stats?.today || todayISO();
     const res = await api("/api/daily_challenge", "POST", { kind, reps: n, log_date: logDate });
     STATE = res.state;
     playTone(880, 90, 1);
     renderAll();
-    const entry = getDcDayEntry(logDate);
     const goal = Number(STATE.stats?.daily_challenge?.goal || 100);
     const moveLbl = STATE.stats?.daily_challenge?.move_short || "reps";
-    if (entry.total >= goal && entry.total - n < goal) {
-      playTone(1046, 160, 2);
-      showToast(`Daily ${goal} ${moveLbl} complete for ${fmtDcDay(logDate)} ✓`);
-    } else {
-      showToast(`+${n} ${moveLbl} (${entry.total}/${goal})`);
-    }
+    showToast(`+${n} ${moveLbl} logged ✓`);
   };
-  window._addDailyChallengeCustom = () => {
-    const el = $("dcCustomReps");
+  window._addDailyChallengeCustom = (overrideDate = null, inputId = "dcCustomReps") => {
+    const el = $(inputId);
     const n = Number(el?.value || 0);
     if (!Number.isFinite(n) || n < 1) { showToast("Enter a number first."); return; }
     el.value = "";
-    window._addDailyChallenge("pushups", Math.round(n));
+    window._addDailyChallenge("pushups", Math.round(n), overrideDate);
   };
-  window._undoDailyChallenge = async (kind) => {
-    const logDate = getDcLogDate();
+  window._undoDailyChallenge = async (kind, overrideDate = null) => {
+    const logDate = overrideDate || STATE.stats?.today || todayISO();
     const res = await api("/api/daily_challenge", "POST", { action: "undo", kind, log_date: logDate });
     STATE = res.state;
     renderAll();
     showToast("Undid last daily log.");
   };
 
-  function renderRecentHistory() {
-    const dc = STATE.stats?.daily_challenge || {};
-    const last30 = dc.last30 || [];
-    if ($("dc30Title")) $("dc30Title").textContent = `Last 30 Days · Daily ${dc.goal || 100} ${dc.move_label || "Push-Ups"}`;
-    if ($("dc30SummaryBadge")) {
-      $("dc30SummaryBadge").textContent = `${dc.days_hit_30 || 0} / 30 DAYS · ${(dc.total_30 || 0).toLocaleString()} TOTAL`;
-    }
-    if ($("dc30Grid")) {
-      $("dc30Grid").innerHTML = last30.map((d) => `
-        <div class="dc-day-cell ${d.hit ? "hit" : d.total > 0 ? "partial" : ""}" role="button" tabindex="0" style="cursor:pointer;" onclick="window._jumpToDcDay('${esc(d.date)}')" title="${d.date}: ${d.total} (${d.workout} workout + ${d.bonus} daily)">
-          <div style="font-size:0.62rem;color:var(--muted);">${d.date.slice(5)}</div>
-          <div class="num" style="font-size:0.78rem;font-weight:800;margin-top:2px;color:${d.hit ? "var(--green)" : "var(--ink)"};">${d.hit ? "✓" : d.total}</div>
-        </div>`).join("");
-    }
-
-    const listEl = $("recentSessionsList");
-    if (!listEl) return;
-    const combined = [
-      ...(STATE.sessions || []).map((x) => ({ type: "session", date: x.session_date, id: x.id, title: x.template_name, detail: `${x.total_reps || 0} total · ${fmtClock(x.duration_sec)}` })),
-      ...(STATE.run_logs || []).map((x) => ({ type: "run", date: x.run_date, id: x.id, title: x.preset_name || "Walk / Run", detail: `${Number(x.miles || 0).toFixed(2)} mi · ${fmtClock(x.duration_sec)}` }))
-    ].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 14);
-
-    listEl.innerHTML = combined.length
-      ? combined.map((item) => `
-          <div class="row-between" style="padding:8px 10px;background:var(--bg);border:1px solid var(--hairline);border-radius:4px;">
-            <div>
-              <strong style="font-size:0.88rem;">${esc(item.title)}</strong>
-              <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">${esc(item.date)} · <span class="num">${esc(item.detail)}</span></div>
-            </div>
-            <button class="btn btn-sm btn-ghost" type="button" onclick="window._deleteItem('${item.type === "run" ? "run_logs" : "sessions"}','${esc(item.id)}')">✕</button>
-          </div>`).join("")
-      : `<div style="font-size:0.84rem;color:var(--muted);">No workouts or walks logged yet.</div>`;
-  }
-
   // ==================== TAB 2: WALK / RUN (3 MODES + LIVE GPS + VOICE CUES) ====================
   const RUN_STATE = {
     plan: { id: "default_walk", name: "2 mi Walk", kind: "simple", blocks: [{ kind: "walk", miles: 2.0 }], notes: "" },
     running: false,
-    // For simple / blocks:
     blockIdx: 0,
     blockStartMiles: 0,
-    // For intervals:
     intSet: 1,
-    intPhase: "run", // run | walk
+    intPhase: "run",
     secLeft: 300,
-    // Shared telemetry:
     elapsedSec: 0,
     gpsMiles: 0,
     lastPos: null,
@@ -1691,7 +1099,7 @@
     timerId: null,
     wakeLock: null,
     goalAnnounced: false,
-    linkedWorkout: null // { iso, setIdx, exIdx }
+    linkedWorkout: null
   };
 
   function normalizeRunPlan(p) {
@@ -1699,28 +1107,17 @@
     if (p.kind === "simple" || p.kind === "blocks") {
       return { ...p, blocks: Array.isArray(p.blocks) && p.blocks.length ? p.blocks : [{ kind: "walk", miles: 0 }] };
     }
-    if (p.kind === "intervals" && p.intervals) {
-      return p;
-    }
-    // Convert legacy seed presets cleanly into intervals or simple
+    if (p.kind === "intervals" && p.intervals) return p;
     const ph = p.phases?.[0];
     if (ph && Number(ph.run_sec || 0) > 0 && Number(ph.walk_sec || 0) > 0) {
       return {
-        id: p.id,
-        name: p.name,
-        notes: p.notes || "",
-        kind: "intervals",
+        id: p.id, name: p.name, notes: p.notes || "", kind: "intervals",
         intervals: { run_sec: Number(ph.run_sec), walk_sec: Number(ph.walk_sec), sets: Math.max(1, Number(ph.target_rounds || 8)) }
       };
     }
-    const targetMi = Number(ph?.target_miles || 0);
-    const isWalk = Number(ph?.run_sec || 0) <= 0;
     return {
-      id: p.id,
-      name: p.name,
-      notes: p.notes || "",
-      kind: "simple",
-      blocks: [{ kind: isWalk ? "walk" : "run", miles: targetMi }]
+      id: p.id, name: p.name, notes: p.notes || "", kind: "simple",
+      blocks: [{ kind: Number(ph?.run_sec || 0) <= 0 ? "walk" : "run", miles: Number(ph?.target_miles || 0) }]
     };
   }
 
@@ -1744,7 +1141,6 @@
     if (!RUN_STATE.plan) return;
     RUN_STATE.running = true;
     playTone(880, 140, 2);
-
     if (RUN_STATE.plan.kind === "intervals") {
       speakCue(RUN_STATE.intPhase === "run" ? `Set ${RUN_STATE.intSet}, Run` : "Walk");
     } else {
@@ -1810,8 +1206,7 @@
     const blocks = RUN_STATE.plan.blocks || [];
     const cur = blocks[RUN_STATE.blockIdx];
     if (!cur || !cur.miles || cur.miles <= 0) return;
-    const blockDoneMiles = RUN_STATE.gpsMiles - RUN_STATE.blockStartMiles;
-    if (blockDoneMiles >= cur.miles) {
+    if (RUN_STATE.gpsMiles - RUN_STATE.blockStartMiles >= cur.miles) {
       if (RUN_STATE.blockIdx + 1 < blocks.length) {
         advanceRunBlock(true);
       } else if (!RUN_STATE.goalAnnounced) {
@@ -1825,10 +1220,7 @@
   }
 
   function advanceRunBlock(auto = false) {
-    if (RUN_STATE.plan.kind === "intervals") {
-      stepIntervalPhase();
-      return;
-    }
+    if (RUN_STATE.plan.kind === "intervals") { stepIntervalPhase(); return; }
     const blocks = RUN_STATE.plan.blocks || [];
     if (RUN_STATE.blockIdx + 1 < blocks.length) {
       RUN_STATE.blockIdx += 1;
@@ -1877,9 +1269,7 @@
       } else {
         const blk = p?.blocks?.[RUN_STATE.blockIdx];
         const blockMi = Math.max(0, RUN_STATE.gpsMiles - RUN_STATE.blockStartMiles);
-        $("runClock").textContent = blk?.miles > 0
-          ? `${blockMi.toFixed(2)} / ${Number(blk.miles).toFixed(1)} mi`
-          : fmtClock(RUN_STATE.elapsedSec);
+        $("runClock").textContent = blk?.miles > 0 ? `${blockMi.toFixed(2)} / ${Number(blk.miles).toFixed(1)} mi` : fmtClock(RUN_STATE.elapsedSec);
       }
     }
     if ($("runElapsed")) $("runElapsed").textContent = fmtClock(RUN_STATE.elapsedSec);
@@ -1893,9 +1283,7 @@
   function renderRunBuilder() {
     const body = $("wrBuilderBody");
     if (!body) return;
-    document.querySelectorAll(".wr-mode-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.wrmode === WR_BUILDER_MODE);
-    });
+    document.querySelectorAll(".wr-mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.wrmode === WR_BUILDER_MODE));
 
     if (WR_BUILDER_MODE === "simple") {
       body.innerHTML = `
@@ -1934,18 +1322,9 @@
 
     body.innerHTML = `
       <div class="wr-interval-grid">
-        <div>
-          <label class="bw-field-label" for="wrIntRun">Run (m:s)</label>
-          <input type="text" id="wrIntRun" value="${esc(WR_INT_RUN)}" placeholder="5:00" />
-        </div>
-        <div>
-          <label class="bw-field-label" for="wrIntWalk">Walk (m:s)</label>
-          <input type="text" id="wrIntWalk" value="${esc(WR_INT_WALK)}" placeholder="2:00" />
-        </div>
-        <div>
-          <label class="bw-field-label" for="wrIntSets">Sets</label>
-          <input type="number" id="wrIntSets" min="1" max="50" value="${Number(WR_INT_SETS || 10)}" />
-        </div>
+        <div><label class="bw-field-label" for="wrIntRun">Run (m:s)</label><input type="text" id="wrIntRun" value="${esc(WR_INT_RUN)}" placeholder="5:00" /></div>
+        <div><label class="bw-field-label" for="wrIntWalk">Walk (m:s)</label><input type="text" id="wrIntWalk" value="${esc(WR_INT_WALK)}" placeholder="2:00" /></div>
+        <div><label class="bw-field-label" for="wrIntSets">Sets</label><input type="number" id="wrIntSets" min="1" max="50" value="${Number(WR_INT_SETS || 10)}" /></div>
       </div>
       <div class="row" style="gap:8px;">
         <button class="btn btn-green" style="flex:1;" type="button" onclick="window._wrApplyIntervals(false)">Load Into Tracker</button>
@@ -1958,16 +1337,9 @@
   window._wrApplySimple = () => {
     const mi = Math.max(0, Number(WR_SIMPLE_MILES || 0));
     const lbl = WR_SIMPLE_KIND === "run" ? "Run" : "Walk";
-    loadRunPlan({
-      id: `simple_${Date.now()}`,
-      name: mi > 0 ? `${mi} mi ${lbl}` : `Open ${lbl}`,
-      kind: "simple",
-      blocks: [{ kind: WR_SIMPLE_KIND, miles: mi }],
-      notes: mi > 0 ? `GPS target: ${mi} miles` : "Open GPS session"
-    });
+    loadRunPlan({ id: `simple_${Date.now()}`, name: mi > 0 ? `${mi} mi ${lbl}` : `Open ${lbl}`, kind: "simple", blocks: [{ kind: WR_SIMPLE_KIND, miles: mi }], notes: mi > 0 ? `GPS target: ${mi} miles` : "Open GPS session" });
     showToast(`Loaded ${RUN_STATE.plan.name}`);
   };
-
   window._wrAddBlock = () => {
     const last = WR_BLOCKS_DRAFT[WR_BLOCKS_DRAFT.length - 1];
     WR_BLOCKS_DRAFT.push({ kind: last?.kind === "run" ? "walk" : "run", miles: 1.0 });
@@ -1998,7 +1370,6 @@
     loadRunPlan({ id: `blk_${Date.now()}`, name, kind: "blocks", blocks, notes: `${totalMi.toFixed(1)} mi total · ${summary}` });
     if (!save) showToast("Loaded distance blocks into tracker!");
   };
-
   window._wrApplyIntervals = async (save = false) => {
     WR_INT_RUN = ($("wrIntRun")?.value || "5:00").trim();
     WR_INT_WALK = ($("wrIntWalk")?.value || "2:00").trim();
@@ -2011,25 +1382,13 @@
       const entered = prompt("Name this interval plan:", desc);
       if (entered === null) return;
       name = entered.trim() || desc;
-      const res = await api("/api/run_presets", "POST", {
-        name,
-        kind: "intervals",
-        intervals: { run_sec: runSec, walk_sec: walkSec, sets: WR_INT_SETS },
-        notes: desc
-      });
+      const res = await api("/api/run_presets", "POST", { name, kind: "intervals", intervals: { run_sec: runSec, walk_sec: walkSec, sets: WR_INT_SETS }, notes: desc });
       STATE = res.state;
       showToast(`Saved "${name}" ✓`);
     }
-    loadRunPlan({
-      id: `int_${Date.now()}`,
-      name,
-      kind: "intervals",
-      intervals: { run_sec: runSec, walk_sec: walkSec, sets: WR_INT_SETS },
-      notes: desc
-    });
+    loadRunPlan({ id: `int_${Date.now()}`, name, kind: "intervals", intervals: { run_sec: runSec, walk_sec: walkSec, sets: WR_INT_SETS }, notes: desc });
     if (!save) showToast("Loaded intervals into tracker!");
   };
-
   window._selectRunPreset = (pid) => {
     const p = (STATE.run_presets || []).find((x) => x.id === pid);
     if (!p) return;
@@ -2042,34 +1401,23 @@
     if (p) {
       $("runActiveTitle").textContent = p.name;
       $("runActiveSub").textContent = p.notes || "Live GPS distance and voice cues over music.";
-
       const isIntervals = p.kind === "intervals";
       const isBlocks = p.kind === "blocks" && (p.blocks || []).length > 1;
       const curBlk = p.blocks?.[RUN_STATE.blockIdx];
       const activeMode = isIntervals ? RUN_STATE.intPhase : (curBlk?.kind || "walk");
-
-      if ($("runActionBadge")) {
-        $("runActionBadge").textContent = RUN_STATE.running ? (activeMode === "run" ? "RUN" : "WALK") : "READY";
-      }
+      if ($("runActionBadge")) $("runActionBadge").textContent = RUN_STATE.running ? (activeMode === "run" ? "RUN" : "WALK") : "READY";
       if ($("runStageLabel")) {
-        if (isIntervals) {
-          $("runStageLabel").textContent = `Set ${RUN_STATE.intSet} of ${p.intervals?.sets || 1} · ${RUN_STATE.intPhase === "run" ? "Run" : "Walk"}`;
-        } else if (isBlocks) {
-          $("runStageLabel").textContent = `Block ${RUN_STATE.blockIdx + 1} of ${p.blocks.length} · ${curBlk.kind === "run" ? "Run" : "Walk"} ${curBlk.miles} mi`;
-        } else {
-          $("runStageLabel").textContent = curBlk?.miles > 0 ? `Goal: ${curBlk.miles} mi ${curBlk.kind === "run" ? "Run" : "Walk"}` : `Open ${curBlk?.kind === "run" ? "Run" : "Walk"}`;
-        }
+        if (isIntervals) $("runStageLabel").textContent = `Set ${RUN_STATE.intSet} of ${p.intervals?.sets || 1} · ${RUN_STATE.intPhase === "run" ? "Run" : "Walk"}`;
+        else if (isBlocks) $("runStageLabel").textContent = `Block ${RUN_STATE.blockIdx + 1} of ${p.blocks.length} · ${curBlk.kind === "run" ? "Run" : "Walk"} ${curBlk.miles} mi`;
+        else $("runStageLabel").textContent = curBlk?.miles > 0 ? `Goal: ${curBlk.miles} mi ${curBlk.kind === "run" ? "Run" : "Walk"}` : `Open ${curBlk?.kind === "run" ? "Run" : "Walk"}`;
       }
-      if ($("runConsole")) {
-        $("runConsole").className = `run-console ${RUN_STATE.running ? (activeMode === "run" ? "state-run" : "state-walk") : ""}`;
-      }
+      if ($("runConsole")) $("runConsole").className = `run-console ${RUN_STATE.running ? (activeMode === "run" ? "state-run" : "state-walk") : ""}`;
       if ($("btnRunStartPause")) $("btnRunStartPause").textContent = RUN_STATE.running ? "Pause" : (RUN_STATE.elapsedSec > 0 ? "Resume" : "Start");
       if ($("btnRunNextStage")) {
         $("btnRunNextStage").style.display = (isBlocks || isIntervals) ? "inline-flex" : "none";
         $("btnRunNextStage").textContent = isIntervals ? "Skip →" : "Next Block →";
       }
       if ($("runStepStatWrap")) $("runStepStatWrap").style.display = isIntervals ? "inline" : "none";
-
       if ($("runPhasePreview")) {
         if (isIntervals) {
           const iv = p.intervals;
@@ -2082,7 +1430,6 @@
         }
       }
     }
-
     renderRunClockOnly();
     renderRunBuilder();
 
@@ -2105,7 +1452,7 @@
 
     if ($("runHistoryList")) {
       $("runHistorySub").textContent = `${STATE.stats?.total_miles || 0} total miles · ${STATE.stats?.week_miles || 0} mi this week`;
-      const logs = STATE.run_logs || [];
+      const logs = (STATE.run_logs || []).slice(0, 25);
       $("runHistoryList").innerHTML = logs.length
         ? logs.map((rl) => `
             <div class="row-between" style="padding:10px 12px;background:var(--bg);border:1px solid var(--hairline);border-radius:4px;">
@@ -2119,23 +1466,469 @@
     }
   }
 
-  // ==================== TAB 3: SETTINGS ====================
+  // ==================== TAB 3: US (BUCK & DOE LIVING PIXEL FOREST + INTERACTIVE MONTH CALENDAR) ====================
+  function computeSevenDayVitality() {
+    const today = STATE.stats?.today || todayISO();
+    const activeSet = new Set();
+    const cut = addDaysIso(today, -6);
+    for (const s of (STATE.sessions || [])) {
+      if (s.session_date >= cut && s.session_date <= today) activeSet.add(s.session_date);
+    }
+    for (const r of (STATE.run_logs || [])) {
+      if (r.run_date >= cut && r.run_date <= today) activeSet.add(r.run_date);
+    }
+    for (const d of (STATE.stats?.daily_challenge?.last30 || [])) {
+      if (d.date >= cut && d.date <= today && d.hit) activeSet.add(d.date);
+    }
+    const days = activeSet.size;
+    // Stage 0..4
+    const stage = days === 0 ? 0 : days === 1 ? 1 : days === 2 ? 2 : days === 3 ? 3 : 4;
+    return { days, stage };
+  }
+
+  function drawPixelSprite(ctx, rows, x0, y0, ps, palette) {
+    for (let r = 0; r < rows.length; r++) {
+      const line = rows[r];
+      for (let c = 0; c < line.length; c++) {
+        const ch = line[c];
+        if (ch === "." || !palette[ch]) continue;
+        ctx.fillStyle = palette[ch];
+        ctx.fillRect(x0 + c * ps, y0 + r * ps, ps, ps);
+      }
+    }
+  }
+
+  const PIXEL_BUCK = [
+    "....G..G..G...",
+    ".....G.G.G....",
+    "......GG......",
+    "....KK..KK....",
+    "...KWWKKKK....",
+    "....KKWWKWWK..",
+    ".....KKWKKWWK.",
+    ".K....KKWWKK..",
+    ".KK...KKKK....",
+    "..KKKKKKKK....",
+    "..KKKKKKKK....",
+    "...KK..KK.....",
+    "...K....K....."
+  ];
+
+  const PIXEL_DOE = [
+    "..............",
+    "..............",
+    "..............",
+    "....KK..KK....",
+    "...KKKKWWK....",
+    ".KWWKKWWKK....",
+    ".KWWKKWKK.....",
+    "..KKWWKK....K.",
+    "....KKKK...KK.",
+    "....KKGGKKK...",
+    "....KGGKKKK...",
+    ".....KK..KK...",
+    ".....K....K..."
+  ];
+
+  function drawUsForest() {
+    const canvas = $("usForestCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    const W = canvas.width;
+    const H = canvas.height;
+    const { stage } = computeSevenDayVitality();
+    const f = FOREST_FRAME;
+
+    // Sky palette shifts from faded gray (stage 0) → lush deep starry twilight (stage 4)
+    const skyColors = ["#1c1e1d", "#182019", "#132219", "#0f2018", "#0c1b15"];
+    const hillBack = ["#242624", "#212b1f", "#1e301d", "#1b361c", "#183d1b"];
+    const hillFront = ["#2a2c29", "#263322", "#223b20", "#1f4520", "#1c5021"];
+    const groundCol = ["#262724", "#23301f", "#1f391d", "#1d441d", "#1b4e1e"];
+
+    ctx.fillStyle = skyColors[stage];
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle pixel stars (appear stage 2+)
+    if (stage >= 2) {
+      const stars = [[28, 16], [70, 24], [118, 14], [210, 18], [260, 26], [295, 14], [48, 36], [244, 38]];
+      stars.forEach(([sx, sy], i) => {
+        const twinkle = (f + i) % 4 === 0 ? "#c4aa78" : "#f3efe4";
+        ctx.fillStyle = twinkle;
+        ctx.fillRect(sx, sy, 2, 2);
+      });
+    }
+
+    // Center Pixel Star above Buck & Doe (bright gold at stage 3+, glowing pulse at stage 4!)
+    if (stage >= 3) {
+      const starCol = stage === 4 && f % 2 === 0 ? "#f5d78e" : "#c4aa78";
+      const sx = 158, sy = 20;
+      ctx.fillStyle = starCol;
+      ctx.fillRect(sx + 2, sy, 2, 10);
+      ctx.fillRect(sx - 2, sy + 4, 10, 2);
+      ctx.fillRect(sx, sy + 2, 6, 6);
+    }
+
+    // Distant rolling hills (contour feel)
+    ctx.fillStyle = hillBack[stage];
+    for (let x = 0; x < W; x += 4) {
+      const y = 78 + Math.round(Math.sin(x * 0.025) * 10);
+      ctx.fillRect(x, y, 4, H - y);
+    }
+    ctx.fillStyle = hillFront[stage];
+    for (let x = 0; x < W; x += 4) {
+      const y = 94 + Math.round(Math.cos(x * 0.03 + 1) * 7);
+      ctx.fillRect(x, y, 4, H - y);
+    }
+
+    // Meadow ground
+    ctx.fillStyle = groundCol[stage];
+    ctx.fillRect(0, 106, W, H - 106);
+
+    // Flowing brook (stage 3+)
+    if (stage >= 3) {
+      ctx.fillStyle = "#2b6b7a";
+      ctx.fillRect(0, 126, W, 8);
+      ctx.fillStyle = "#62b5c9";
+      for (let x = ((f * 6) % 24) - 24; x < W; x += 24) {
+        ctx.fillRect(x, 128, 10, 2);
+        ctx.fillRect(x + 12, 131, 6, 2);
+      }
+    }
+
+    // Pine trees (bare dark trunks at stage 0, full vibrant pines at stage 2-4!)
+    const trees = [22, 54, 86, 234, 266, 296];
+    const leafCol = stage === 0 ? "#363834" : stage === 1 ? "#2b4227" : stage === 2 ? "#275225" : "#226b2a";
+    const hiCol = stage >= 3 ? "#348a3b" : leafCol;
+    trees.forEach((tx, idx) => {
+      const th = idx % 2 === 0 ? 34 : 26;
+      const base = 108;
+      ctx.fillStyle = "#4a3828";
+      ctx.fillRect(tx - 2, base - 8, 4, 8);
+      if (stage === 0) {
+        // Bare winter branches
+        ctx.fillStyle = "#474a45";
+        ctx.fillRect(tx - 1, base - th, 2, th - 6);
+        ctx.fillRect(tx - 6, base - th + 8, 12, 2);
+        ctx.fillRect(tx - 8, base - th + 16, 16, 2);
+      } else {
+        ctx.fillStyle = leafCol;
+        ctx.fillRect(tx - 4, base - th, 8, 6);
+        ctx.fillRect(tx - 8, base - th + 6, 16, 8);
+        ctx.fillRect(tx - 12, base - th + 14, 24, 10);
+        ctx.fillStyle = hiCol;
+        ctx.fillRect(tx - 2, base - th + 2, 4, 4);
+        ctx.fillRect(tx - 6, base - th + 8, 6, 4);
+      }
+    });
+
+    // Wildflowers (stage 3+)
+    if (stage >= 3) {
+      const flowers = [[40, 114], [76, 118], [108, 116], [216, 116], [250, 119], [282, 114]];
+      flowers.forEach(([fx, fy], i) => {
+        ctx.fillStyle = i % 2 === 0 ? "#e8c670" : "#f3efe4";
+        ctx.fillRect(fx, fy, 3, 3);
+      });
+    }
+
+    // Campfire between Buck & Doe
+    const cx = 156, cy = 112;
+    ctx.fillStyle = "#5c4a38";
+    ctx.fillRect(cx - 4, cy + 2, 14, 3);
+    ctx.fillStyle = "#6e6a62";
+    ctx.fillRect(cx - 6, cy + 4, 4, 3);
+    ctx.fillRect(cx + 8, cy + 4, 4, 3);
+    if (stage >= 1) {
+      const flicker = f % 2 === 0;
+      ctx.fillStyle = "#d95b26";
+      ctx.fillRect(cx, cy - (stage >= 2 ? 4 : 1), 6, stage >= 2 ? 6 : 3);
+      ctx.fillStyle = "#f5b841";
+      ctx.fillRect(cx + (flicker ? 1 : 2), cy - (stage >= 2 ? 7 : 2), 3, stage >= 2 ? 5 : 2);
+    }
+
+    // Draw Buck (left) and Doe (right) — closer together as vitality rises!
+    const sep = stage === 0 ? 34 : stage <= 2 ? 22 : 14;
+    const bob = f % 4 === 0 ? -1 : 0;
+    const pal = { K: "#0a0a0a", W: "#f3f1eb", G: "#c49a52" };
+    drawPixelSprite(ctx, PIXEL_BUCK, 152 - sep - 28, 82 + bob, 2, pal);
+    drawPixelSprite(ctx, PIXEL_DOE, 168 + sep, 82 + (f % 4 === 2 ? -1 : 0), 2, pal);
+
+    // Fireflies (stage 4!)
+    if (stage === 4) {
+      const flies = [
+        [100 + ((f * 3) % 16), 66 + (f % 2) * 3],
+        [205 - ((f * 2) % 14), 60 + ((f + 1) % 2) * 4],
+        [145 + (f % 3) * 4, 48 - (f % 2) * 2],
+        [178 - (f % 3) * 3, 54 + (f % 2) * 2]
+      ];
+      ctx.fillStyle = "#f5d78e";
+      flies.forEach(([fx, fy]) => ctx.fillRect(fx, fy, 2, 2));
+    }
+  }
+
+  function startForestAnim() {
+    stopForestAnim();
+    drawUsForest();
+    FOREST_TIMER = setInterval(() => {
+      FOREST_FRAME = (FOREST_FRAME + 1) % 24;
+      drawUsForest();
+    }, 550);
+  }
+  function stopForestAnim() {
+    if (FOREST_TIMER) { clearInterval(FOREST_TIMER); FOREST_TIMER = null; }
+  }
+
+  function getAllDailyByDate() {
+    const map = {};
+    const dailyMove = STATE.settings?.daily_move || "pushups";
+    for (const s of (STATE.sessions || [])) {
+      const iso = s.session_date;
+      if (!iso) continue;
+      let credit = 0;
+      let sawMoves = false;
+      for (const rd of (s.rounds || [])) {
+        if (rd.done === false) continue;
+        for (const mv of (rd.moves || [])) {
+          sawMoves = true;
+          const r = Math.max(0, Number(mv.actual ?? mv.target ?? 0));
+          if (r > 0) credit += calcDailyCreditForMove(mv.exercise, r, dailyMove);
+        }
+      }
+      if (!sawMoves && (dailyMove === "pushups" || dailyMove === "knee_pushups")) {
+        credit = Number(s.pushups || 0);
+      }
+      if (!map[iso]) map[iso] = { workout: 0, bonus: 0, total: 0 };
+      map[iso].workout += credit;
+      map[iso].total = map[iso].workout + map[iso].bonus;
+    }
+    for (const c of (STATE.daily_challenge_logs || [])) {
+      if (c.kind === "band_pulls") continue;
+      const iso = c.log_date;
+      if (!iso) continue;
+      if (!map[iso]) map[iso] = { workout: 0, bonus: 0, total: 0 };
+      map[iso].bonus += Number(c.reps || 0);
+      map[iso].total = map[iso].workout + map[iso].bonus;
+    }
+    return map;
+  }
+
+  function renderUsTab() {
+    if (!STATE) return;
+    const { days, stage } = computeSevenDayVitality();
+    const stageMeta = [
+      { badge: "FADING", sub: "The woods are quiet — log a workout or walk to light the fire." },
+      { badge: "SPARK LIT", sub: "A spark is lit — keep showing up to grow the meadow." },
+      { badge: "GROWING", sub: "The meadow is waking up — steady progress!" },
+      { badge: "ALIVE", sub: "Strong & steady — your forest is alive!" },
+      { badge: "THRIVING", sub: "Built to Last — your forest is thriving!" }
+    ][stage];
+
+    if ($("usForestBadge")) {
+      $("usForestBadge").textContent = stageMeta.badge;
+      $("usForestBadge").className = `badge num ${stage >= 3 ? "green" : ""}`;
+    }
+    if ($("usForestSub")) $("usForestSub").textContent = stageMeta.sub;
+    if ($("usForestCaption")) $("usForestCaption").textContent = `${days} of last 7 days active`;
+
+    drawUsForest();
+
+    // Partner Cards (Your live card + Partner card ready for live sync)
+    const grid = $("usPartnerGrid");
+    if (grid) {
+      const s = STATE.settings || {};
+      const myRole = s.profile_role === "hers" ? "hers" : "his";
+      const myName = s.athlete_name || (myRole === "hers" ? "Her" : "Joshua");
+      const today = STATE.stats?.today || todayISO();
+      const todaySessions = (STATE.sessions || []).filter((x) => x.session_date === today);
+      const todayRuns = (STATE.run_logs || []).filter((x) => x.run_date === today);
+      const dc = STATE.stats?.daily_challenge || {};
+      const didToday = todaySessions.length > 0 || todayRuns.length > 0 || Number(dc.today_total || 0) >= Number(dc.goal || 100);
+
+      const parts = [];
+      if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
+      if (todaySessions.length) parts.push(todaySessions[0].template_name);
+      if (Number(dc.today_total || 0) > 0) parts.push(`${dc.today_total}/${dc.goal} ${dc.move_short || "Daily"}`);
+      const myStatus = parts.length ? parts.join(" · ") : "Nothing logged yet today";
+
+      const myCard = `
+        <div class="us-partner-card ${didToday ? "is-active-today" : ""}">
+          <img src="./btl-${myRole}.png?v=23.0" alt="${esc(myName)}" />
+          <div style="min-width:0;flex:1;">
+            <div class="row-between" style="gap:6px;">
+              <strong style="font-size:0.94rem;">${esc(myName)} (You)</strong>
+              <span class="badge num ${didToday ? "green" : ""}">${STATE.stats?.weekly_sessions_count || 0}/${STATE.stats?.weekly_goal || 4} wk</span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">${esc(myStatus)}</div>
+          </div>
+        </div>`;
+
+      const partnerRole = myRole === "his" ? "hers" : "his";
+      const partnerTitle = partnerRole === "hers" ? "Her (Doe)" : "Him (Buck)";
+      const partnerCard = `
+        <div class="us-partner-card">
+          <img src="./btl-${partnerRole}.png?v=23.0" alt="${esc(partnerTitle)}" />
+          <div style="min-width:0;flex:1;">
+            <div class="row-between" style="gap:6px;">
+              <strong style="font-size:0.94rem;">${esc(partnerTitle)}</strong>
+              <span class="badge">Not Linked</span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">Ready for Couple Sync whenever you want to link both phones.</div>
+          </div>
+        </div>`;
+
+      grid.innerHTML = myRole === "his" ? myCard + partnerCard : partnerCard + myCard;
+    }
+
+    renderUsCalendar();
+  }
+
+  function renderUsCalendar() {
+    const today = STATE.stats?.today || todayISO();
+    if (!CAL_SELECTED_ISO) CAL_SELECTED_ISO = today;
+
+    if ($("calMonthTitle")) $("calMonthTitle").textContent = `${MONTH_NAMES[CAL_MONTH]} ${CAL_YEAR}`;
+
+    const monthPrefix = `${CAL_YEAR}-${String(CAL_MONTH + 1).padStart(2, "0")}`;
+    const dailyMap = getAllDailyByDate();
+    const goal = Math.max(5, Number(STATE.stats?.daily_challenge?.goal || STATE.settings?.daily_100_goal || 100));
+    const moveLabel = STATE.stats?.daily_challenge?.move_short || "Daily";
+
+    const sessByDate = {};
+    let monthWorkouts = 0;
+    for (const s of (STATE.sessions || [])) {
+      if (!s.session_date) continue;
+      if (!sessByDate[s.session_date]) sessByDate[s.session_date] = [];
+      sessByDate[s.session_date].push(s);
+      if (s.session_date.startsWith(monthPrefix)) monthWorkouts += 1;
+    }
+
+    const runsByDate = {};
+    let monthMiles = 0;
+    for (const r of (STATE.run_logs || [])) {
+      if (!r.run_date) continue;
+      if (!runsByDate[r.run_date]) runsByDate[r.run_date] = [];
+      runsByDate[r.run_date].push(r);
+      if (r.run_date.startsWith(monthPrefix)) monthMiles += Number(r.miles || 0);
+    }
+
+    let monthDailyTotal = 0;
+    let monthDailyHits = 0;
+    for (const [iso, d] of Object.entries(dailyMap)) {
+      if (iso.startsWith(monthPrefix)) {
+        monthDailyTotal += Number(d.total || 0);
+        if (d.total >= goal) monthDailyHits += 1;
+      }
+    }
+
+    if ($("calTallies")) {
+      $("calTallies").innerHTML = `
+        <div class="cal-tally-box">
+          <div class="cal-tally-val num">${monthWorkouts}</div>
+          <div class="cal-tally-lbl">Workouts</div>
+        </div>
+        <div class="cal-tally-box">
+          <div class="cal-tally-val num">${monthMiles.toFixed(1)} mi</div>
+          <div class="cal-tally-lbl">Walk / Run</div>
+        </div>
+        <div class="cal-tally-box">
+          <div class="cal-tally-val num">${monthDailyTotal.toLocaleString()}</div>
+          <div class="cal-tally-lbl">${esc(moveLabel)} (${monthDailyHits}d✓)</div>
+        </div>`;
+    }
+
+    const firstDow = new Date(CAL_YEAR, CAL_MONTH, 1).getDay(); // 0=Sun..6=Sat
+    const daysInMonth = new Date(CAL_YEAR, CAL_MONTH + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) cells.push(`<div class="cal-cell is-empty"></div>`);
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${monthPrefix}-${String(day).padStart(2, "0")}`;
+      const hasWo = Boolean(sessByDate[iso]?.length);
+      const hasWr = Boolean(runsByDate[iso]?.length);
+      const dEntry = dailyMap[iso];
+      const dTot = Number(dEntry?.total || 0);
+      const dHit = dTot >= goal;
+      const hasAny = hasWo || hasWr || dHit;
+      const isToday = iso === today;
+      const isSel = iso === CAL_SELECTED_ISO;
+
+      cells.push(`
+        <button type="button" class="cal-cell ${hasAny ? "has-activity" : ""} ${isToday ? "is-today" : ""} ${isSel ? "is-selected" : ""}" onclick="window._selectCalDay('${iso}')">
+          <span class="cal-day-num num">${day}</span>
+          <div class="cal-badges">
+            ${(hasWo || hasWr) ? `<span class="cal-dot-row">${hasWo ? `<span class="cal-dot wo"></span>` : ""}${hasWr ? `<span class="cal-dot wr"></span>` : ""}</span>` : ""}
+            ${dTot > 0 ? `<span class="cal-daily-tag num ${dHit ? "hit" : ""}">${dTot}${dHit ? "✓" : ""}</span>` : ""}
+          </div>
+        </button>`);
+    }
+
+    if ($("calGrid")) $("calGrid").innerHTML = cells.join("");
+
+    // Render Selected Day Detail Box
+    const detailEl = $("calDayDetail");
+    if (!detailEl) return;
+    const selIso = CAL_SELECTED_ISO;
+    const selSess = sessByDate[selIso] || [];
+    const selRuns = runsByDate[selIso] || [];
+    const selDaily = dailyMap[selIso] || { workout: 0, bonus: 0, total: 0 };
+
+    const sessHtml = selSess.map((ls) => {
+      const moveLines = (ls.rounds || []).map((rd, idx) => {
+        const mvTxt = (rd.moves || []).map((m) => `${m.actual ?? m.target}${m.unit === "sec" ? "s" : ""} ${m.exercise}`).join(" · ");
+        return `<div style="font-size:0.76rem;color:var(--muted);">Set ${idx + 1}: ${esc(mvTxt)}</div>`;
+      }).join("");
+      return `
+        <div class="cal-detail-item">
+          <div class="row-between" style="gap:8px;">
+            <strong style="font-size:0.9rem;">${esc(ls.template_name)}</strong>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="window._deleteFreestyleSession('${esc(ls.id)}')">Undo</button>
+          </div>
+          <div style="font-size:0.76rem;color:var(--green);" class="num">${ls.total_reps || 0} total · ${fmtClock(ls.duration_sec)}</div>
+          ${moveLines}
+        </div>`;
+    }).join("");
+
+    const runHtml = selRuns.map((rl) => `
+      <div class="cal-detail-item">
+        <div class="row-between" style="gap:8px;">
+          <strong style="font-size:0.9rem;">${esc(rl.preset_name || "Walk / Run")}</strong>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="window._deleteItem('run_logs','${esc(rl.id)}')">Undo</button>
+        </div>
+        <div style="font-size:0.78rem;color:var(--ocp-tan);" class="num">${Number(rl.miles || 0).toFixed(2)} mi · ${fmtClock(rl.duration_sec)} (${fmtPace(rl.miles, rl.duration_sec)})</div>
+      </div>`).join("");
+
+    detailEl.innerHTML = `
+      <div class="row-between" style="align-items:center;gap:8px;">
+        <strong style="font-size:0.94rem;">${esc(fmtLongDate(selIso))}</strong>
+        <span class="num" style="font-size:0.82rem;color:${selDaily.total >= goal ? "var(--green)" : "var(--muted)"};font-weight:800;">
+          ${esc(moveLabel)}: ${selDaily.total} / ${goal}${selDaily.total >= goal ? " ✓" : ""}
+        </span>
+      </div>
+      ${runHtml}
+      ${sessHtml}
+      ${(!selSess.length && !selRuns.length && selDaily.total === 0) ? `<div style="font-size:0.82rem;color:var(--muted);">Nothing logged on this day.</div>` : ""}
+      <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--hairline);">
+        <span style="font-size:0.76rem;color:var(--muted);">Add ${esc(moveLabel)} for this day:</span>
+        <input type="number" id="calDailyQty" class="dc-custom-input num" min="1" max="500" placeholder="Qty" />
+        <button class="btn btn-sm btn-green" type="button" onclick="window._addDailyChallengeCustom('${esc(selIso)}','calDailyQty')">+ Add</button>
+        ${selDaily.bonus > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDailyChallenge('pushups','${esc(selIso)}')">Undo</button>` : ""}
+      </div>`;
+  }
+
+  window._selectCalDay = (iso) => {
+    CAL_SELECTED_ISO = iso;
+    renderUsCalendar();
+  };
+
+  // ==================== TAB 4: SETTINGS ====================
   window._selectProfileRole = (role) => {
     const r = role === "hers" ? "hers" : "his";
     if ($("setProfileRole")) $("setProfileRole").value = r;
     document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === r));
     if (r === "hers") {
-      if ($("setUserLevel")) $("setUserLevel").value = "beginner";
-      document.querySelectorAll("[data-equip]").forEach((cb) => {
-        cb.checked = cb.dataset.equip === "bands";
-      });
       if ($("setDailyMove") && $("setDailyMove").value === "pushups") $("setDailyMove").value = "knee_pushups";
       if ($("setDailyGoal") && Number($("setDailyGoal").value) === 100) $("setDailyGoal").value = "30";
     } else {
-      if ($("setUserLevel")) $("setUserLevel").value = "standard";
-      document.querySelectorAll("[data-equip]").forEach((cb) => {
-        if (cb.dataset.equip === "pullup_bar" || cb.dataset.equip === "bands") cb.checked = true;
-      });
       if ($("setDailyMove") && $("setDailyMove").value === "knee_pushups") $("setDailyMove").value = "pushups";
       if ($("setDailyGoal") && Number($("setDailyGoal").value) === 30) $("setDailyGoal").value = "100";
     }
@@ -2144,17 +1937,12 @@
   function renderSettings() {
     const s = STATE.settings || {};
     const role = s.profile_role === "hers" ? "hers" : "his";
-    const avatarSrc = role === "hers" ? "./btl-hers.png?v=22.4" : "./btl-his.png?v=22.4";
-    const eq = new Set(Array.isArray(s.equipment) ? s.equipment : ["pullup_bar", "bands"]);
+    const avatarSrc = role === "hers" ? "./btl-hers.png?v=23.0" : "./btl-his.png?v=23.0";
     if ($("profileChipImg")) $("profileChipImg").src = avatarSrc;
     if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Her" : "Joshua");
     if ($("setProfileRole")) $("setProfileRole").value = role;
     document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === role));
     if ($("setAthleteName")) $("setAthleteName").value = s.athlete_name || "Joshua";
-    if ($("setUserLevel")) $("setUserLevel").value = s.user_level === "beginner" ? "beginner" : "standard";
-    document.querySelectorAll("[data-equip]").forEach((cb) => {
-      cb.checked = eq.has(cb.dataset.equip);
-    });
     if ($("setDailyMove")) $("setDailyMove").value = s.daily_move || "pushups";
     if ($("setDailyGoal")) $("setDailyGoal").value = Number(s.daily_100_goal || 100);
     if ($("setWeeklyGoal")) $("setWeeklyGoal").value = String(s.weekly_goal || 4);
@@ -2167,9 +1955,9 @@
     renderToday();
     renderHoldTimerStrip();
     renderDailyChallenge();
-    renderRecentHistory();
     renderRunUI();
     renderSettings();
+    if (ACTIVE_TAB === "us") renderUsTab();
   }
 
   async function loadState() {
@@ -2179,7 +1967,6 @@
 
   // ==================== EVENTS ====================
   function bindEvents() {
-    // Dark / Light Mode
     function applyTheme(theme) {
       const t = theme === "light" ? "light" : "dark";
       document.documentElement.dataset.theme = t;
@@ -2192,12 +1979,23 @@
     $("btnThemeDark")?.addEventListener("click", () => applyTheme("dark"));
     $("btnThemeLight")?.addEventListener("click", () => applyTheme("light"));
 
-    // Navigation Tabs + Settings Gear
     document.querySelectorAll(".nav-btn, .dock-btn, .settings-gear-btn").forEach((b) => {
       b.addEventListener("click", () => {
         switchTab(b.dataset.tab);
         window.scrollTo({ top: 0, behavior: "instant" });
       });
+    });
+
+    // Calendar month navigation
+    $("btnCalPrev")?.addEventListener("click", () => {
+      CAL_MONTH -= 1;
+      if (CAL_MONTH < 0) { CAL_MONTH = 11; CAL_YEAR -= 1; }
+      renderUsCalendar();
+    });
+    $("btnCalNext")?.addEventListener("click", () => {
+      CAL_MONTH += 1;
+      if (CAL_MONTH > 11) { CAL_MONTH = 0; CAL_YEAR += 1; }
+      renderUsCalendar();
     });
 
     // Walk / Run Mode Tabs
@@ -2234,7 +2032,6 @@
       });
       STATE = res.state;
 
-      // Auto-check off the linked Miles row in Build Workout if launched from there!
       if (linked && linked.iso) {
         const draft = getDraft(linked.iso);
         const ex = draft.sets[linked.setIdx]?.items?.[linked.exIdx];
@@ -2279,23 +2076,17 @@
       showToast("Walk / Run logged ✓");
     });
 
-    // Settings Profile & Daily Goal Form
+    // Settings Form
     $("settingsProfileForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const role = $("setProfileRole")?.value === "hers" ? "hers" : "his";
-      const lvl = $("setUserLevel")?.value === "beginner" ? "beginner" : "standard";
-      const equipment = [];
-      document.querySelectorAll("[data-equip]").forEach((cb) => {
-        if (cb.checked) equipment.push(cb.dataset.equip);
-      });
-      BW_PREBUILT_SELECTED = "";
+      const dailyGoalVal = Math.max(5, Math.min(500, Number($("setDailyGoal")?.value || 100)));
       const res = await api("/api/settings", "POST", {
         profile_role: role,
         athlete_name: $("setAthleteName").value.trim() || (role === "hers" ? "Her" : "Joshua"),
-        user_level: lvl,
-        equipment,
         daily_move: $("setDailyMove")?.value || "pushups",
-        daily_100_goal: Math.max(5, Math.min(500, Number($("setDailyGoal")?.value || 100))),
+        daily_100_goal: dailyGoalVal,
+        daily_pushup_goal: dailyGoalVal,
         weekly_goal: Math.max(1, Number($("setWeeklyGoal").value || 4)),
         daily_100_enabled: $("setDaily100Enabled") ? $("setDaily100Enabled").checked : true,
         audio_cues: $("setAudioCues") ? $("setAudioCues").checked : true,
@@ -2349,7 +2140,6 @@
       }
     });
 
-    // Modals
     document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
     document.querySelectorAll(".modal-backdrop").forEach((bd) => bd.addEventListener("click", (e) => {
       if (e.target === bd) bd.classList.remove("open");
