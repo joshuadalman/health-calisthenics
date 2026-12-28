@@ -327,12 +327,59 @@
       };
     }
 
-    // Daily 100 Challenge (separate table + automatic workout credit)
+    const DAILY_MOVE_META = {
+      pushups: { label: "Push-Ups", short: "Push-Ups" },
+      knee_pushups: { label: "Knee Push-Ups", short: "Knee Push-Ups" },
+      squats: { label: "Air Squats", short: "Air Squats" },
+      pullups: { label: "Pull-Ups / Chin-Ups", short: "Pull-Ups" },
+      situps: { label: "Sit-Ups", short: "Sit-Ups" }
+    };
+
+    function calcPushupCredit(exName, reps) {
+      const l = String(exName || "").toLowerCase();
+      if (l.includes("step-back burpee") || l.includes("step back burpee") || l.includes("no push-up") || l.includes("no pushup") || l.includes("half burpee")) return 0;
+      if (l.includes("navy seal") || l.includes("3-push-up") || l.includes("3 push-up") || l.includes("3-pushup") || l.includes("3-pump") || l.includes("3 pump")) return reps * 3;
+      if (l.includes("2-push-up") || l.includes("2 push-up") || l.includes("2-pushup") || l.includes("2-pump") || l.includes("2 pump")) return reps * 2;
+      if (l.includes("push-up") || l.includes("pushup") || l.includes("burpee") || l.includes("bodybuilder")) return reps;
+      return 0;
+    }
+
+    function calcDailyMoveCredit(exName, reps, dailyMove) {
+      const l = String(exName || "").toLowerCase();
+      if (dailyMove === "squats") {
+        return l.includes("squat") ? reps : 0;
+      }
+      if (dailyMove === "pullups") {
+        return (l.includes("pull-up") || l.includes("pullup") || l.includes("chin-up") || l.includes("chinup")) ? reps : 0;
+      }
+      if (dailyMove === "situps") {
+        return (l.includes("sit-up") || l.includes("situp") || l.includes("crunch")) ? reps : 0;
+      }
+      return calcPushupCredit(exName, reps);
+    }
+
+    // Daily Challenge (auto-credits matching exercises from workouts, including 3x push-ups for Navy Seal Burpees!)
+    const dailyMove = DAILY_MOVE_META[s.daily_move] ? s.daily_move : "pushups";
+    const dailyMoveMeta = DAILY_MOVE_META[dailyMove];
     const dcCut = isoDaysAgo(29);
     const dcWorkoutPush = {};
     for (const ws of db.sessions) {
-      if (ws.session_date >= dcCut) {
-        dcWorkoutPush[ws.session_date] = (dcWorkoutPush[ws.session_date] || 0) + Number(ws.pushups || 0);
+      if (ws.session_date < dcCut) continue;
+      let credit = 0;
+      let sawMoves = false;
+      for (const rd of (ws.rounds || [])) {
+        if (rd.done === false) continue;
+        for (const mv of (rd.moves || [])) {
+          sawMoves = true;
+          const r = Math.max(0, Number(mv.actual ?? mv.target ?? 0));
+          if (r > 0) credit += calcDailyMoveCredit(mv.exercise, r, dailyMove);
+        }
+      }
+      if (!sawMoves && (dailyMove === "pushups" || dailyMove === "knee_pushups")) {
+        credit = Number(ws.pushups || 0);
+      }
+      if (credit > 0) {
+        dcWorkoutPush[ws.session_date] = (dcWorkoutPush[ws.session_date] || 0) + credit;
       }
     }
     const dcBonusPush = {};
@@ -396,6 +443,9 @@
       muscle_recovery: muscleRecovery,
       daily_challenge: {
         goal,
+        move: dailyMove,
+        move_label: dailyMoveMeta.label,
+        move_short: dailyMoveMeta.short,
         today_workout: dcWorkoutPush[tIso] || 0,
         today_bonus: dcBonusPush[tIso] || 0,
         today_total: (dcWorkoutPush[tIso] || 0) + (dcBonusPush[tIso] || 0),
@@ -574,7 +624,15 @@
           const exL = ex.toLowerCase();
           const cat = String(mv.category || "push").toLowerCase();
           totalReps += reps;
-          if (exL.includes("push-up") || exL.includes("pushup") || exL.includes("burpee") || exL.includes("bodybuilder")) pushSum += reps;
+          if (exL.includes("step-back burpee") || exL.includes("step back burpee") || exL.includes("no push-up") || exL.includes("half burpee")) {
+            // beginner no-push-up burpee: 0 push-ups
+          } else if (exL.includes("navy seal") || exL.includes("3-push-up") || exL.includes("3 push-up") || exL.includes("3-pump") || exL.includes("3 pump")) {
+            pushSum += reps * 3;
+          } else if (exL.includes("2-push-up") || exL.includes("2 push-up") || exL.includes("2-pump") || exL.includes("2 pump")) {
+            pushSum += reps * 2;
+          } else if (exL.includes("push-up") || exL.includes("pushup") || exL.includes("burpee") || exL.includes("bodybuilder")) {
+            pushSum += reps;
+          }
           if (exL.includes("pull-up") || exL.includes("pullup") || exL.includes("chin-up")) pullSum += reps;
           if (exL.includes("squat") || exL.includes("lunge")) squatSum += reps;
           if (exL.includes("band") || exL.includes("tricep") || exL.includes("bicep")) bandSum += reps;
@@ -671,9 +729,12 @@
       const pid = body?.id || uid("runp");
       const item = {
         id: pid,
-        name: String(body?.name || "Custom Run / Walk").trim(),
+        name: String(body?.name || "Custom Walk / Run").trim(),
         notes: String(body?.notes || ""),
-        phases: Array.isArray(body?.phases) ? body.phases : []
+        kind: String(body?.kind || "phases"),
+        phases: Array.isArray(body?.phases) ? body.phases : [],
+        blocks: Array.isArray(body?.blocks) ? body.blocks : undefined,
+        intervals: body?.intervals && typeof body.intervals === "object" ? body.intervals : undefined
       };
       const idx = db.run_presets.findIndex((p) => p.id === pid);
       if (idx >= 0) db.run_presets[idx] = item;

@@ -1,16 +1,16 @@
-/* Health & Calisthenics — Network-First Offline Service Worker
- * Pulls fresh updates automatically whenever online, and serves cached app shell in Airplane Mode.
+/* Built to Last — Network-First Offline Service Worker
+ * Pulls fresh updates automatically whenever online, and serves cached app shell offline.
  */
-const CACHE_NAME = "hc-pwa-v21.4";
+const CACHE_NAME = "btl-pwa-v22.0";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=21.4",
-  "./offline_seed.js?v=21.4",
-  "./offline_api.js?v=21.4",
-  "./app.js?v=21.4",
+  "./styles.css?v=22.0",
+  "./offline_seed.js?v=22.0",
+  "./offline_api.js?v=22.0",
+  "./app.js?v=22.0",
   "./manifest.json",
-  "./dp-fist-bolt.png",
+  "./btl-icon.png",
   "./apple-touch-icon.png"
 ];
 
