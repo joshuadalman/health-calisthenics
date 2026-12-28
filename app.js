@@ -11,10 +11,8 @@
 
   // Build Workout UI State
   let BW_UNIT = "reps"; // reps | sec | mi
-  let BW_TARGET_SET = "last";
-  let BW_PREBUILT_LEVEL = null; // null = follow STATE.settings.user_level
   let BW_PREBUILT_CAT = "full";
-  let BW_PREBUILT_OPEN = false;
+  let BW_PREBUILT_SELECTED = "";
 
   // Walk / Run Builder UI State
   let WR_BUILDER_MODE = "simple"; // simple | blocks | intervals
@@ -29,13 +27,14 @@
   let WR_INT_WALK = "2:00";
   let WR_INT_SETS = 10;
 
-  // ==================== PRE-BUILT WORKOUTS (SIMPLE, UNAMBIGUOUS & SCIENCE-BACKED) ====================
+  // ==================== PRE-BUILT WORKOUTS (EQUIPMENT-AWARE, SIMPLE & SCIENCE-BACKED) ====================
   const PREBUILT_WORKOUTS = [
-    // ---------- BEGINNER ----------
+    // ---------- BEGINNER (KNEE PUSH-UPS) ----------
     {
       id: "pb_beg_step_burpee",
       level: "beginner",
       category: "full",
+      needs: [],
       name: "Step-Back Burpees (No Push-Up, No Jump)",
       desc: "Hands to floor, step one foot back at a time to plank, step back in, stand tall. Easy on knees and back while building heart health.",
       sets: Array.from({ length: 3 }, () => [
@@ -46,8 +45,9 @@
       id: "pb_beg_full_basics",
       level: "beginner",
       category: "full",
+      needs: [],
       name: "Everyday Strength Basics",
-      desc: "Covers the 3 core movements for staying independent: sit-to-stand leg strength (Air Squats), push strength (Knee Push-Ups), and spine bracing (Front Plank).",
+      desc: "Sit-to-stand leg strength (Air Squats), upper-body push (Knee Push-Ups), and spine bracing (Front Plank).",
       sets: Array.from({ length: 3 }, () => [
         { name: "Air Squats", category: "legs", unit: "reps", amount: 10 },
         { name: "Knee Push-Ups", category: "push", unit: "reps", amount: 8 },
@@ -58,14 +58,38 @@
       id: "pb_beg_2mi_walk",
       level: "beginner",
       category: "full",
+      needs: [],
       name: "2-Mile Brisk Walk",
-      desc: "Consistent walking is one of the strongest predictors of living longer. Tap ▶ GPS on the row to track your 2 miles live and auto-check it off.",
+      desc: "Consistent walking is one of the strongest predictors of living longer. Tap ▶ GPS on the row to track your 2 miles live.",
       sets: [[{ name: "Walk", category: "legs", unit: "mi", amount: 2 }]]
+    },
+    {
+      id: "pb_beg_knee_push_bw",
+      level: "beginner",
+      category: "upper",
+      needs: [],
+      name: "Knee Push-Ups (3 × 10)",
+      desc: "Simple floor push-ups from your knees. Keep your body straight from knees to head and press smoothly.",
+      sets: Array.from({ length: 3 }, () => [
+        { name: "Knee Push-Ups", category: "push", unit: "reps", amount: 10 }
+      ])
+    },
+    {
+      id: "pb_beg_wall_push",
+      level: "beginner",
+      category: "upper",
+      needs: [],
+      name: "Wall Push-Ups",
+      desc: "Hands on a sturdy wall or kitchen counter, body straight, press smoothly. Best joint-friendly starting point.",
+      sets: Array.from({ length: 3 }, () => [
+        { name: "Wall Push-Ups", category: "push", unit: "reps", amount: 12 }
+      ])
     },
     {
       id: "pb_beg_knee_push_rows",
       level: "beginner",
       category: "upper",
+      needs: ["bands"],
       name: "Knee Push-Ups & Band Rows",
       desc: "Pairs pushing with pulling (1:1 balance) to build upper-body strength while keeping shoulders healthy and posture upright.",
       sets: Array.from({ length: 3 }, () => [
@@ -77,6 +101,7 @@
       id: "pb_beg_band_arms",
       level: "beginner",
       category: "upper",
+      needs: ["bands"],
       name: "Band Hammer Curls & Face Pulls",
       desc: "Light band hammer curls for arm and grip strength paired with band face pulls to protect shoulders and undo slouching.",
       sets: Array.from({ length: 3 }, () => [
@@ -85,21 +110,12 @@
       ])
     },
     {
-      id: "pb_beg_wall_push",
-      level: "beginner",
-      category: "upper",
-      name: "Wall Push-Ups",
-      desc: "Hands on a sturdy wall or kitchen counter, body straight, press smoothly. Best joint-friendly starting point for push-up strength.",
-      sets: Array.from({ length: 3 }, () => [
-        { name: "Wall Push-Ups", category: "push", unit: "reps", amount: 12 }
-      ])
-    },
-    {
       id: "pb_beg_air_squats",
       level: "beginner",
       category: "lower",
+      needs: [],
       name: "Air Squats (Sit-to-Stand Strength)",
-      desc: "Stand shoulder-width, sit hips back like sitting in a chair, stand tall. Builds the leg strength needed to get up and down easily for life.",
+      desc: "Stand shoulder-width, sit hips back like sitting in a chair, stand tall. Builds leg strength for getting up easily for life.",
       sets: Array.from({ length: 4 }, () => [
         { name: "Air Squats", category: "legs", unit: "reps", amount: 15 }
       ])
@@ -108,6 +124,7 @@
       id: "pb_beg_squat_bridge",
       level: "beginner",
       category: "lower",
+      needs: [],
       name: "Air Squats & Glute Bridges",
       desc: "Air squats for leg strength paired with floor glute bridges to strengthen hips and support a pain-free lower back.",
       sets: Array.from({ length: 3 }, () => [
@@ -119,6 +136,7 @@
       id: "pb_beg_planks",
       level: "beginner",
       category: "core",
+      needs: [],
       name: "Front & Side Planks (Back-Safe Core)",
       desc: "Physical-therapy gold standard for lower-back protection: front plank (knees or toes) plus a quick side plank on each side.",
       sets: Array.from({ length: 3 }, () => [
@@ -131,6 +149,7 @@
       id: "pb_beg_core_easy",
       level: "beginner",
       category: "core",
+      needs: [],
       name: "Plank & Glute Bridge Core",
       desc: "Zero-crunch core and hip brace on the floor — strengthens abs and glutes without straining your neck or lower back.",
       sets: Array.from({ length: 3 }, () => [
@@ -139,13 +158,14 @@
       ])
     },
 
-    // ---------- STANDARD ----------
+    // ---------- STANDARD (REGULAR PUSH-UPS) ----------
     {
       id: "pb_navy_seal_burpees",
       level: "standard",
       category: "full",
+      needs: [],
       name: "Navy Seal Burpees (3-Push-Up)",
-      desc: "Squat down, kick back, do 3 push-ups with a knee drive after push-up 1 & 2, stand up = 1 rep. Zero jumping — automatically counts 3× push-ups toward your daily goal!",
+      desc: "Squat down, kick back, do 3 push-ups with a knee drive after push-up 1 & 2, stand up = 1 rep. Counts 3× push-ups toward your daily goal!",
       sets: Array.from({ length: 5 }, () => [
         { name: "Navy Seal Burpees", category: "push", unit: "reps", amount: 10 }
       ])
@@ -154,18 +174,32 @@
       id: "pb_basic_burpees",
       level: "standard",
       category: "full",
+      needs: [],
       name: "Basic Burpees (With Push-Up)",
-      desc: "Squat down, kick back, 1 crisp push-up, bring feet back in, stand tall. Straightforward full-body conditioning with zero guesswork.",
+      desc: "Squat down, kick back, 1 crisp push-up, bring feet back in, stand tall. Straightforward full-body conditioning.",
       sets: Array.from({ length: 5 }, () => [
         { name: "Burpees", category: "push", unit: "reps", amount: 10 }
+      ])
+    },
+    {
+      id: "pb_bw_squat_push",
+      level: "standard",
+      category: "full",
+      needs: [],
+      name: "Squat & Push-Up Basics (No Gear)",
+      desc: "Zero-equipment strength circuit: air squats and push-ups back to back. Tap Duplicate to scale up to 10 sets.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
+        { name: "Push-Ups", category: "push", unit: "reps", amount: 20 }
       ])
     },
     {
       id: "pb_prison_basics_3",
       level: "standard",
       category: "full",
+      needs: ["pullup_bar", "bands"],
       name: "Basics Circuit (Squat · Push · Pull)",
-      desc: "Covers all 3 foundational human patterns — legs, push, and pull — in one simple circuit. Tap Duplicate to scale up to 10 sets.",
+      desc: "Covers all 3 foundational patterns — legs, push, and pull — in one simple circuit. Tap Duplicate to scale up to 10 sets.",
       sets: Array.from({ length: 5 }, () => [
         { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
         { name: "Push-Ups", category: "push", unit: "reps", amount: 20 },
@@ -176,55 +210,22 @@
       id: "pb_run_then_basics",
       level: "standard",
       category: "full",
-      name: "2-Mile Run + Basics",
+      needs: [],
+      name: "2-Mile Run + Squat & Push-Ups",
       desc: "Heart health + strength in one session. Tap ▶ GPS on Set 1 to log your 2-mile run, then knock out your bodyweight sets right after.",
       sets: [
         [{ name: "Run", category: "legs", unit: "mi", amount: 2 }],
         ...Array.from({ length: 3 }, () => [
           { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
-          { name: "Push-Ups", category: "push", unit: "reps", amount: 20 },
-          { name: "Band Pull-Ups", category: "pull", unit: "reps", amount: 5 }
+          { name: "Push-Ups", category: "push", unit: "reps", amount: 20 }
         ])
       ]
-    },
-    {
-      id: "pb_prison_push_pull",
-      level: "standard",
-      category: "upper",
-      name: "Push & Pull Superset",
-      desc: "Pairs band push-ups with wide-arm band pull-ups to keep chest, back, and shoulders balanced and injury-resistant.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Band Push-Ups", category: "push", unit: "reps", amount: 20 },
-        { name: "Wide-Arm Band Pull-Ups", category: "pull", unit: "reps", amount: 5 }
-      ])
-    },
-    {
-      id: "pb_band_arms_facepulls",
-      level: "standard",
-      category: "upper",
-      name: "Band Hammer Curls & Face Pulls",
-      desc: "Band hammer curls for arms and grip, band face pulls for rear delts and shoulder longevity, plus band tricep pushdowns.",
-      sets: Array.from({ length: 4 }, () => [
-        { name: "Band Hammer Curls", category: "arms", unit: "reps", amount: 15 },
-        { name: "Band Face Pulls", category: "pull", unit: "reps", amount: 15 },
-        { name: "Band Tricep Pushdowns", category: "arms", unit: "reps", amount: 15 }
-      ])
-    },
-    {
-      id: "pb_back_chin_rows",
-      level: "standard",
-      category: "upper",
-      name: "Bar & Band Back Builder",
-      desc: "Band chin-ups paired with band rows for upper back strength, posture, and pulling power.",
-      sets: Array.from({ length: 5 }, () => [
-        { name: "Band Chin-Ups", category: "pull", unit: "reps", amount: 5 },
-        { name: "Band Rows", category: "pull", unit: "reps", amount: 15 }
-      ])
     },
     {
       id: "pb_pushup_pyramid",
       level: "standard",
       category: "upper",
+      needs: [],
       name: "Push-Up Pyramid (10-15-20-15-10)",
       desc: "Classic bodyweight chest and triceps ladder. Climb to 20, work back down — adjust any set's reps to match how you feel.",
       sets: [
@@ -236,9 +237,59 @@
       ]
     },
     {
+      id: "pb_band_arms_facepulls",
+      level: "standard",
+      category: "upper",
+      needs: ["bands"],
+      name: "Band Hammer Curls & Face Pulls",
+      desc: "Band hammer curls for arms and grip, band face pulls for rear delts and shoulder health, plus band tricep pushdowns.",
+      sets: Array.from({ length: 4 }, () => [
+        { name: "Band Hammer Curls", category: "arms", unit: "reps", amount: 15 },
+        { name: "Band Face Pulls", category: "pull", unit: "reps", amount: 15 },
+        { name: "Band Tricep Pushdowns", category: "arms", unit: "reps", amount: 15 }
+      ])
+    },
+    {
+      id: "pb_band_push_rows",
+      level: "standard",
+      category: "upper",
+      needs: ["bands"],
+      name: "Band Push-Ups & Band Rows",
+      desc: "Balanced chest and upper-back superset using just resistance bands — no pull-up bar required.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Band Push-Ups", category: "push", unit: "reps", amount: 20 },
+        { name: "Band Rows", category: "pull", unit: "reps", amount: 15 }
+      ])
+    },
+    {
+      id: "pb_prison_push_pull",
+      level: "standard",
+      category: "upper",
+      needs: ["pullup_bar", "bands"],
+      name: "Push & Pull Superset (Bar + Bands)",
+      desc: "Pairs band push-ups with wide-arm band pull-ups to keep chest, back, and shoulders balanced and injury-resistant.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Band Push-Ups", category: "push", unit: "reps", amount: 20 },
+        { name: "Wide-Arm Band Pull-Ups", category: "pull", unit: "reps", amount: 5 }
+      ])
+    },
+    {
+      id: "pb_back_chin_rows",
+      level: "standard",
+      category: "upper",
+      needs: ["pullup_bar", "bands"],
+      name: "Bar & Band Back Builder",
+      desc: "Band chin-ups paired with band rows for upper back strength, posture, and pulling power.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Band Chin-Ups", category: "pull", unit: "reps", amount: 5 },
+        { name: "Band Rows", category: "pull", unit: "reps", amount: 15 }
+      ])
+    },
+    {
       id: "pb_squat_lunge_burner",
       level: "standard",
       category: "lower",
+      needs: [],
       name: "Air Squats & Reverse Lunges",
       desc: "Controlled air squats paired with reverse lunges (stepping backward is gentler on knees than forward lunges).",
       sets: Array.from({ length: 5 }, () => [
@@ -250,6 +301,7 @@
       id: "pb_100_air_squats",
       level: "standard",
       category: "lower",
+      needs: [],
       name: "100 Air Squats (5 × 20)",
       desc: "Simple, high-value leg endurance and mobility flush. Five clean sets of 20 squats.",
       sets: Array.from({ length: 5 }, () => [
@@ -260,6 +312,7 @@
       id: "pb_wallsit_squats",
       level: "standard",
       category: "lower",
+      needs: [],
       name: "Wall Sit & Air Squats",
       desc: "Isometric leg endurance (hold thighs parallel against a wall) followed straight into crisp air squats.",
       sets: Array.from({ length: 4 }, () => [
@@ -271,6 +324,7 @@
       id: "pb_std_planks_bridges",
       level: "standard",
       category: "core",
+      needs: [],
       name: "Front & Side Planks + Glute Bridges",
       desc: "Back-safe core stability (front plank, both side planks, and glute bridges) to armor your spine and hips for life.",
       sets: Array.from({ length: 3 }, () => [
@@ -284,6 +338,7 @@
       id: "pb_hang_plank",
       level: "standard",
       category: "core",
+      needs: ["pullup_bar"],
       name: "Dead Hang & Front Plank",
       desc: "Dead hangs build grip strength and decompress your shoulders and spine — two major longevity markers — paired with a strict front plank.",
       sets: Array.from({ length: 4 }, () => [
@@ -802,9 +857,6 @@
     if (checkedMiles > 0) summaryParts.push(`${checkedMiles.toFixed(1)} mi`);
 
     const lastSetIdx = Math.max(0, draft.sets.length - 1);
-    let selectedTarget = BW_TARGET_SET;
-    if (selectedTarget === "last") selectedTarget = String(lastSetIdx);
-    else if (selectedTarget !== "all" && Number(selectedTarget) >= draft.sets.length) selectedTarget = String(lastSetIdx);
 
     const loggedHtml = (loggedSessions.length || loggedRuns.length) ? `
       <div class="fs-logged-box">
@@ -833,40 +885,37 @@
         </div>
       </div>` : "";
 
-    const activeLevel = BW_PREBUILT_LEVEL || (STATE.settings?.user_level === "beginner" ? "beginner" : "standard");
-    const prebuiltList = PREBUILT_WORKOUTS.filter((w) => w.level === activeLevel && w.category === BW_PREBUILT_CAT);
+    const activeLevel = STATE.settings?.user_level === "beginner" ? "beginner" : "standard";
+    const ownedEquip = new Set(Array.isArray(STATE.settings?.equipment) ? STATE.settings.equipment : ["pullup_bar", "bands"]);
+    const prebuiltList = PREBUILT_WORKOUTS.filter((w) =>
+      w.level === activeLevel &&
+      w.category === BW_PREBUILT_CAT &&
+      (w.needs || []).every((req) => ownedEquip.has(req))
+    );
+    const selectedPb = prebuiltList.find((w) => w.id === BW_PREBUILT_SELECTED) || prebuiltList[0] || null;
+    if (selectedPb) BW_PREBUILT_SELECTED = selectedPb.id;
+
     const prebuiltHtml = `
-      <details class="today-preview-details bw-prebuilt-details" ${BW_PREBUILT_OPEN ? "open" : ""} ontoggle="window._bwTogglePrebuiltOpen(this.open)">
-        <summary>Pre-Built Workouts (${activeLevel === "beginner" ? "Beginner" : "Standard"} · Full · Upper · Lower · Core)</summary>
-        <div class="today-preview-inner stack" style="gap:10px;">
-          <div class="bw-level-bar">
-            <button type="button" class="bw-level-btn ${activeLevel === "standard" ? "active" : ""}" onclick="window._bwSelectPrebuiltLevel('standard')">Standard</button>
-            <button type="button" class="bw-level-btn ${activeLevel === "beginner" ? "active" : ""}" onclick="window._bwSelectPrebuiltLevel('beginner')">Beginner</button>
-          </div>
-          <div class="bw-cat-pills" role="tablist">
-            ${["full", "upper", "lower", "core"].map((cat) => `
-              <button type="button" class="bw-cat-pill ${BW_PREBUILT_CAT === cat ? "active" : ""}" onclick="window._bwSelectPrebuiltCat('${cat}')">${esc(PREBUILT_CAT_LABELS[cat])}</button>
-            `).join("")}
-          </div>
-          <div class="bw-prebuilt-list">
-            ${prebuiltList.map((w) => {
-              const firstSet = w.sets[0] || [];
-              const preview = firstSet.map((m) => `${m.amount}${m.unit === "sec" ? "s" : m.unit === "mi" ? " mi" : ""} ${m.name}`).join(" · ");
-              return `
-                <div class="bw-prebuilt-card">
-                  <div class="bw-prebuilt-head">
-                    <div>
-                      <div class="bw-prebuilt-title">${esc(w.name)}</div>
-                      <div class="bw-prebuilt-meta num">${w.sets.length} ${w.sets.length === 1 ? "set" : "sets"} · ${esc(preview)}</div>
-                    </div>
-                    <button class="btn btn-green btn-sm" type="button" onclick="window._bwLoadPrebuilt('${esc(chosenIso)}','${esc(w.id)}')">Load</button>
-                  </div>
-                  <p class="bw-prebuilt-desc">${esc(w.desc)}</p>
-                </div>`;
-            }).join("")}
-          </div>
+      <div class="bw-prebuilt-picker">
+        <div class="row-between" style="align-items:center;">
+          <span style="font-size:0.72rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Pre-Built Workouts</span>
+          <span style="font-size:0.72rem;color:var(--muted);">${activeLevel === "beginner" ? "Knee Push-Ups" : "Regular Push-Ups"}</span>
         </div>
-      </details>`;
+        <div class="bw-cat-pills" role="tablist">
+          ${["full", "upper", "lower", "core"].map((cat) => `
+            <button type="button" class="bw-cat-pill ${BW_PREBUILT_CAT === cat ? "active" : ""}" onclick="window._bwSelectPrebuiltCat('${cat}')">${esc(PREBUILT_CAT_LABELS[cat])}</button>
+          `).join("")}
+        </div>
+        ${prebuiltList.length ? `
+          <div class="bw-prebuilt-row">
+            <select id="bwPrebuiltSelect" class="bw-prebuilt-select" aria-label="Pick a pre-built workout" onchange="window._bwPickPrebuilt(this.value)">
+              ${prebuiltList.map((w) => `<option value="${esc(w.id)}" ${selectedPb?.id === w.id ? "selected" : ""}>${esc(w.name)} (${w.sets.length} ${w.sets.length === 1 ? "set" : "sets"})</option>`).join("")}
+            </select>
+            <button class="btn btn-green btn-sm" type="button" onclick="window._bwLoadPrebuilt('${esc(chosenIso)}','${esc(selectedPb.id)}')">Load</button>
+          </div>
+          ${selectedPb ? `<p class="bw-prebuilt-desc">${esc(selectedPb.desc)}</p>` : ""}
+        ` : `<p class="bw-prebuilt-desc">No workouts in this category match your equipment — check Settings to add gear.</p>`}
+      </div>`;
 
     const renderExRow = (ex, sIdx, eIdx) => {
       const u = getItemUnit(ex);
@@ -925,33 +974,17 @@
 
     const addBoxHtml = `
       <div class="bw-add-box">
-        <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Add Exercise</div>
-        <div>
-          <label class="bw-field-label" for="bwExName">Exercise Name</label>
-          <input type="text" id="bwExName" class="bw-input-full" placeholder="e.g. Air Squats, Knee Push-Ups, Band Curls, Walk" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwAddExercise('${esc(chosenIso)}');}" />
+        <div style="font-size:0.72rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Add Exercise to Set ${draft.sets.length}</div>
+        <input type="text" id="bwExName" class="bw-input-full" placeholder="Exercise name (e.g. Air Squats, Push-Ups, Band Curls)" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwAddExercise('${esc(chosenIso)}');}" />
+        <div class="bw-simple-add-row">
+          <input type="number" id="bwExAmt" class="num" min="${BW_UNIT === "mi" ? "0.1" : "1"}" max="600" step="${BW_UNIT === "mi" ? "0.25" : "1"}" value="${BW_UNIT === "sec" ? 30 : BW_UNIT === "mi" ? 2 : 10}" aria-label="Amount" />
+          <div class="bw-unit-seg" id="bwUnitSeg">
+            <button type="button" class="bw-unit-seg-btn ${BW_UNIT === "reps" ? "active" : ""}" data-u="reps" onclick="window._bwSetUnit('reps')">Reps</button>
+            <button type="button" class="bw-unit-seg-btn ${BW_UNIT === "sec" ? "active" : ""}" data-u="sec" onclick="window._bwSetUnit('sec')">Secs</button>
+            <button type="button" class="bw-unit-seg-btn ${BW_UNIT === "mi" ? "active" : ""}" data-u="mi" onclick="window._bwSetUnit('mi')">Miles</button>
+          </div>
+          <button class="btn btn-green bw-add-go-btn" type="button" onclick="window._bwAddExercise('${esc(chosenIso)}')">+ Add</button>
         </div>
-        <div class="bw-add-grid">
-          <div>
-            <label class="bw-field-label" for="bwExAmt" id="bwExAmtLabel">${BW_UNIT === "sec" ? "Secs" : BW_UNIT === "mi" ? "Miles" : "Reps"}</label>
-            <input type="number" id="bwExAmt" class="num" min="${BW_UNIT === "mi" ? "0.1" : "1"}" max="600" step="${BW_UNIT === "mi" ? "0.25" : "1"}" value="${BW_UNIT === "sec" ? 30 : BW_UNIT === "mi" ? 2 : 10}" />
-          </div>
-          <div>
-            <span class="bw-field-label">Unit</span>
-            <div class="bw-unit-seg" id="bwUnitSeg">
-              <button type="button" class="bw-unit-seg-btn ${BW_UNIT === "reps" ? "active" : ""}" data-u="reps" onclick="window._bwSetUnit('reps')">Reps</button>
-              <button type="button" class="bw-unit-seg-btn ${BW_UNIT === "sec" ? "active" : ""}" data-u="sec" onclick="window._bwSetUnit('sec')">Secs</button>
-              <button type="button" class="bw-unit-seg-btn ${BW_UNIT === "mi" ? "active" : ""}" data-u="mi" onclick="window._bwSetUnit('mi')">Miles</button>
-            </div>
-          </div>
-          <div class="bw-target-col">
-            <label class="bw-field-label" for="bwTargetSet">Add To</label>
-            <select id="bwTargetSet" onchange="window._bwSetTarget(this.value)">
-              ${draft.sets.map((_, i) => `<option value="${i}" ${selectedTarget === String(i) ? "selected" : ""}>Set ${i + 1}</option>`).join("")}
-              ${draft.sets.length > 1 ? `<option value="all" ${selectedTarget === "all" ? "selected" : ""}>All Sets (${draft.sets.length})</option>` : ""}
-            </select>
-          </div>
-        </div>
-        <button class="btn btn-green" style="width:100%;" type="button" onclick="window._bwAddExercise('${esc(chosenIso)}')">+ Add Exercise</button>
       </div>`;
 
     const footerHtml = hasBuiltExercises ? `
@@ -999,16 +1032,13 @@
       else amt.value = "10";
     }
   };
-  window._bwSetTarget = (val) => { BW_TARGET_SET = val || "last"; };
-  window._bwTogglePrebuiltOpen = (isOpen) => { BW_PREBUILT_OPEN = Boolean(isOpen); };
-  window._bwSelectPrebuiltLevel = (lvl) => {
-    BW_PREBUILT_LEVEL = lvl === "beginner" ? "beginner" : "standard";
-    BW_PREBUILT_OPEN = true;
-    renderToday();
-  };
   window._bwSelectPrebuiltCat = (cat) => {
     BW_PREBUILT_CAT = PREBUILT_CAT_LABELS[cat] ? cat : "full";
-    BW_PREBUILT_OPEN = true;
+    BW_PREBUILT_SELECTED = "";
+    renderToday();
+  };
+  window._bwPickPrebuilt = (id) => {
+    BW_PREBUILT_SELECTED = id || "";
     renderToday();
   };
 
@@ -1035,8 +1065,6 @@
       startedAt: cur.startedAt || Date.now(),
       sets: loadedSets.length ? loadedSets : [{ id: bwUid("set"), items: [] }]
     };
-    BW_PREBUILT_OPEN = false;
-    BW_TARGET_SET = String(draft.sets.length - 1);
     setDraft(iso, draft);
     renderToday();
     showToast(`Loaded "${w.name}"`);
@@ -1045,7 +1073,6 @@
   window._bwAddExercise = (iso) => {
     const nameEl = $("bwExName");
     const amtEl = $("bwExAmt");
-    const targetEl = $("bwTargetSet");
     const name = (nameEl?.value || "").trim();
     if (!name) {
       showToast("Enter an exercise name first.");
@@ -1057,19 +1084,11 @@
     const amount = unit === "mi" ? Math.max(0.1, Math.min(100, Number(rawAmt.toFixed(2)))) : Math.max(1, Math.min(600, Math.round(rawAmt)));
     const draft = getDraft(iso);
     if (!draft.startedAt) draft.startedAt = Date.now();
-    const targetVal = targetEl ? targetEl.value : String(draft.sets.length - 1);
-    BW_TARGET_SET = targetVal;
-    const cat = guessMoveCategory(name);
-    if (targetVal === "all") {
-      for (const st of draft.sets) st.items.push({ id: bwUid("ex"), name, category: cat, unit, amount, done: false });
-      showToast(`Added ${name} to all ${draft.sets.length} sets`);
-    } else {
-      const idx = Math.max(0, Math.min(draft.sets.length - 1, Number(targetVal) || 0));
-      draft.sets[idx].items.push({ id: bwUid("ex"), name, category: cat, unit, amount, done: false });
-      showToast(`Added ${name} to Set ${idx + 1}`);
-    }
+    const idx = Math.max(0, draft.sets.length - 1);
+    draft.sets[idx].items.push({ id: bwUid("ex"), name, category: guessMoveCategory(name), unit, amount, done: false });
     setDraft(iso, draft);
     renderToday();
+    showToast(`Added ${name} to Set ${idx + 1}`);
   };
 
   window._bwDuplicateSet = (iso, setIdx) => {
@@ -1087,7 +1106,6 @@
         done: false
       }))
     });
-    BW_TARGET_SET = String(draft.sets.length - 1);
     setDraft(iso, draft);
     renderToday();
     showToast(`Duplicated Set ${setIdx + 1} → Set ${draft.sets.length}`);
@@ -1096,7 +1114,6 @@
   window._bwAddEmptySet = (iso) => {
     const draft = getDraft(iso);
     draft.sets.push({ id: bwUid("set"), items: [] });
-    BW_TARGET_SET = String(draft.sets.length - 1);
     setDraft(iso, draft);
     renderToday();
     showToast(`Added Set ${draft.sets.length}`);
@@ -1106,7 +1123,6 @@
     const draft = getDraft(iso);
     if (draft.sets.length <= 1) return;
     draft.sets.splice(setIdx, 1);
-    BW_TARGET_SET = String(Math.max(0, draft.sets.length - 1));
     setDraft(iso, draft);
     renderToday();
   };
@@ -1255,7 +1271,6 @@
       startedAt: cur.startedAt || Date.now(),
       sets: loadedSets.length ? loadedSets : [{ id: bwUid("set"), items: [] }]
     };
-    BW_TARGET_SET = String(draft.sets.length - 1);
     setDraft(iso, draft);
     renderToday();
     showToast(`Loaded "${w.name}"`);
@@ -1273,7 +1288,6 @@
 
   window._fsClearDay = (iso) => {
     if (!confirm("Clear your workout build for this day?")) return;
-    BW_TARGET_SET = "last";
     setDraft(iso, null);
     renderToday();
   };
@@ -1342,7 +1356,6 @@
       }
     }
 
-    BW_TARGET_SET = "last";
     setDraft(iso, null);
     renderAll();
     showToast(`Saved to ${fmtLongDate(iso)} ✓`);
@@ -1422,35 +1435,19 @@
     const bonus = Number(dayEntry.bonus || 0);
     const pct = Math.min(100, Math.round((total / goal) * 100));
     const hit = total >= goal;
-    const rem = Math.max(0, goal - total);
-    const streak = Number(dc.streak || 0);
-
-    const last30 = dc.last30 || [];
-    const recent7 = last30.slice(-7);
-    const dayOpts = last30.slice().reverse().map((d) =>
-      `<option value="${esc(d.date)}" ${d.date === logDate ? "selected" : ""}>${esc(fmtDcDay(d.date, true))}${d.hit ? " ✓" : d.total > 0 ? ` (${d.total})` : ""}</option>`
-    ).join("");
-
     const quickSteps = goal >= 80 ? [5, 10, 20, 25] : goal >= 40 ? [5, 10, 15, 20] : [5, 10, 15];
 
     card.innerHTML = `
       <div class="daily-100-head">
         <div>
-          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
-            <span class="eyebrow">Daily ${goal} ${esc(moveLabel)}</span>
-            ${streak > 0 ? `<span class="badge green num">${streak}d Streak</span>` : ""}
-            ${hit ? `<span class="badge green">DONE ✓</span>` : `<span class="badge num">${rem} left</span>`}
-          </div>
+          <span class="eyebrow">Daily ${goal} ${esc(moveLabel)}</span>
           <div class="daily-100-sub">
             ${isPastDay
-              ? `Logging for <strong style="color:var(--ink);">${esc(fmtDcDay(logDate, true))}</strong> · <span class="num">${fromWorkout}</span> from workout + <span class="num">${bonus}</span> daily`
-              : `Auto-counts matching moves from your workouts · <span class="num">${fromWorkout}</span> workout + <span class="num">${bonus}</span> daily`}
+              ? `${esc(fmtDcDay(logDate, true))} · <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:0.72rem;" onclick="window._selectDcDay('')">Back to Today</button>`
+              : (fromWorkout > 0 ? `<span class="num">${fromWorkout}</span> from workout + <span class="num">${bonus}</span> today` : `Counts for today`)}
           </div>
         </div>
-        <div class="daily-100-right">
-          <select class="track-select dc-day-select" aria-label="Choose day" onchange="window._selectDcDay(this.value)">${dayOpts}</select>
-          <div class="daily-100-counter num ${hit ? "is-hit" : ""}">${total}<span> / ${goal}</span></div>
-        </div>
+        <div class="daily-100-counter num ${hit ? "is-hit" : ""}">${total}<span> / ${goal}${hit ? " ✓" : ""}</span></div>
       </div>
 
       <div class="daily-100-bar-track">
@@ -1464,19 +1461,7 @@
           <button class="btn btn-sm" type="button" onclick="window._addDailyChallengeCustom()">Add</button>
           ${bonus > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDailyChallenge('pushups')">Undo</button>` : ""}
         </div>
-      </div>
-
-      ${recent7.length ? `
-        <div class="dc-week-dots" title="Tap any day to log missed reps">
-          ${recent7.map((d) => {
-            const wd = new Date(`${d.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
-            const isSel = d.date === logDate;
-            return `<button type="button" class="dc-dot ${d.hit ? "hit" : d.total > 0 ? "partial" : ""} ${isSel ? "selected" : ""}" onclick="window._selectDcDay('${esc(d.date)}')">
-              <span class="dc-dot-day">${esc(wd)}</span>
-              <span class="dc-dot-val num">${d.hit ? "✓" : d.total}</span>
-            </button>`;
-          }).join("")}
-        </div>` : ""}`;
+      </div>`;
   }
 
   window._addDailyChallenge = async (kind, reps) => {
@@ -1999,10 +1984,14 @@
     document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === r));
     if (r === "hers") {
       if ($("setUserLevel")) $("setUserLevel").value = "beginner";
+      if ($("setEquipBar")) $("setEquipBar").checked = false;
+      if ($("setEquipBands")) $("setEquipBands").checked = true;
       if ($("setDailyMove") && $("setDailyMove").value === "pushups") $("setDailyMove").value = "knee_pushups";
       if ($("setDailyGoal") && Number($("setDailyGoal").value) === 100) $("setDailyGoal").value = "30";
     } else {
       if ($("setUserLevel")) $("setUserLevel").value = "standard";
+      if ($("setEquipBar")) $("setEquipBar").checked = true;
+      if ($("setEquipBands")) $("setEquipBands").checked = true;
       if ($("setDailyMove") && $("setDailyMove").value === "knee_pushups") $("setDailyMove").value = "pushups";
       if ($("setDailyGoal") && Number($("setDailyGoal").value) === 30) $("setDailyGoal").value = "100";
     }
@@ -2011,13 +2000,16 @@
   function renderSettings() {
     const s = STATE.settings || {};
     const role = s.profile_role === "hers" ? "hers" : "his";
-    const avatarSrc = role === "hers" ? "./btl-hers.png?v=22.1" : "./btl-his.png?v=22.1";
+    const avatarSrc = role === "hers" ? "./btl-hers.png?v=22.2" : "./btl-his.png?v=22.2";
+    const eq = new Set(Array.isArray(s.equipment) ? s.equipment : ["pullup_bar", "bands"]);
     if ($("profileChipImg")) $("profileChipImg").src = avatarSrc;
     if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Her" : "Joshua");
     if ($("setProfileRole")) $("setProfileRole").value = role;
     document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === role));
     if ($("setAthleteName")) $("setAthleteName").value = s.athlete_name || "Joshua";
     if ($("setUserLevel")) $("setUserLevel").value = s.user_level === "beginner" ? "beginner" : "standard";
+    if ($("setEquipBar")) $("setEquipBar").checked = eq.has("pullup_bar");
+    if ($("setEquipBands")) $("setEquipBands").checked = eq.has("bands");
     if ($("setDailyMove")) $("setDailyMove").value = s.daily_move || "pushups";
     if ($("setDailyGoal")) $("setDailyGoal").value = Number(s.daily_100_goal || 100);
     if ($("setWeeklyGoal")) $("setWeeklyGoal").value = String(s.weekly_goal || 4);
@@ -2147,11 +2139,15 @@
       e.preventDefault();
       const role = $("setProfileRole")?.value === "hers" ? "hers" : "his";
       const lvl = $("setUserLevel")?.value === "beginner" ? "beginner" : "standard";
-      BW_PREBUILT_LEVEL = lvl;
+      const equipment = [];
+      if ($("setEquipBar")?.checked) equipment.push("pullup_bar");
+      if ($("setEquipBands")?.checked) equipment.push("bands");
+      BW_PREBUILT_SELECTED = "";
       const res = await api("/api/settings", "POST", {
         profile_role: role,
         athlete_name: $("setAthleteName").value.trim() || (role === "hers" ? "Her" : "Joshua"),
         user_level: lvl,
+        equipment,
         daily_move: $("setDailyMove")?.value || "pushups",
         daily_100_goal: Math.max(5, Math.min(500, Number($("setDailyGoal")?.value || 100))),
         weekly_goal: Math.max(1, Number($("setWeeklyGoal").value || 4)),
