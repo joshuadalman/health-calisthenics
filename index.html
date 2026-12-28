@@ -20,16 +20,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=24.0" />
-  <link rel="icon" href="./btl-icon.png?v=24.0" type="image/png" />
-  <link rel="stylesheet" href="./styles.css?v=24.0" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=24.1" />
+  <link rel="icon" href="./btl-icon.png?v=24.1" type="image/png" />
+  <link rel="stylesheet" href="./styles.css?v=24.1" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-lockup" aria-label="Built to Last">
-          <img src="./btl-icon.png?v=24.0" alt="Built to Last" class="brand-emblem-img" />
+          <img src="./btl-icon.png?v=24.1" alt="Built to Last" class="brand-emblem-img" />
           <div class="brand-wordmark">
             <span class="brand-title">BUILT TO LAST</span>
           </div>
@@ -59,7 +59,7 @@
         <div class="row-between" id="freestyleTopRow" style="margin-bottom:10px;align-items:center;">
           <div class="row" style="gap:8px;align-items:center;">
             <button type="button" class="btl-profile-chip" id="btnProfileChip" onclick="window.switchTab('settings')" title="Profile &amp; Settings">
-              <img src="./btl-his.png?v=24.0" alt="Profile" id="profileChipImg" />
+              <img src="./btl-his.png?v=24.1" alt="Profile" id="profileChipImg" />
               <span id="profileChipName">Joshua</span>
             </button>
             <span class="eyebrow">This Week</span>
@@ -75,79 +75,78 @@
       <section class="card daily-100-card" id="dailyChallengeCard"></section>
     </section>
 
-    <!-- ==================== TAB 2: WALK / RUN (GPS + INTERVALS) ==================== -->
+    <!-- ==================== TAB 2: WALK / RUN (SIMPLE TIMER + GPS ON TOP, BUILDER BELOW) ==================== -->
     <section class="tab-panel" id="tab-run">
-      <div class="grid-2">
-        <div class="card stack">
-          <div class="card-head" style="margin-bottom:0;">
+      <div class="stack" style="gap:16px;">
+        <!-- TOP: SIMPLE TIMER & LIVE GPS TRACKER -->
+        <div class="card stack" style="gap:12px;">
+          <div class="row-between" style="align-items:center;gap:8px;flex-wrap:wrap;">
             <div>
               <h2 class="card-title" id="runActiveTitle">Walk / Run</h2>
-              <p class="card-sub" id="runActiveSub">Live GPS distance and voice cues over music.</p>
+              <p class="card-sub" id="runActiveSub">Simple timer &amp; live GPS tracker — tap Start and go.</p>
             </div>
-            <div class="row" style="gap:12px;">
+            <div class="row" style="gap:10px;align-items:center;">
+              <button class="btn btn-ghost btn-sm" id="btnRunClearPlan" type="button" style="display:none;">Clear Plan</button>
               <label style="font-size:0.8rem;color:var(--muted);display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-                <input type="checkbox" id="chkRunGps" checked /> Live GPS
-              </label>
-              <label style="font-size:0.8rem;color:var(--muted);display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-                <input type="checkbox" id="chkRunVoice" checked /> Voice Cues
+                <input type="checkbox" id="chkRunGps" checked /> GPS
               </label>
             </div>
           </div>
 
           <div class="run-console" id="runConsole">
             <div class="run-phase-badge" id="runActionBadge">READY</div>
-            <div style="font-size:0.88rem;font-weight:700;color:var(--muted);" id="runStageLabel">Ready to go</div>
+            <div style="font-size:0.86rem;font-weight:700;color:var(--muted);" id="runStageLabel">Open Walk / Run</div>
             <div class="run-clock num" id="runClock">00:00</div>
-            <div class="row" style="justify-content:center;gap:14px;font-size:0.84rem;color:var(--muted);flex-wrap:wrap;">
-              <span class="num">Time: <strong style="color:var(--ink);" id="runElapsed">00:00</strong></span>
+            <div class="row" style="justify-content:center;gap:16px;font-size:0.86rem;color:var(--muted);flex-wrap:wrap;">
               <span class="num">Miles: <strong style="color:var(--green);" id="runGpsMiles">0.00 mi</strong></span>
               <span class="num">Pace: <strong style="color:var(--ink);" id="runPaceLive">--:--</strong></span>
+              <span class="num" id="runElapsedWrap" style="display:none;">Time: <strong style="color:var(--ink);" id="runElapsed">00:00</strong></span>
               <span class="num" id="runStepStatWrap" style="display:none;">Set: <strong style="color:var(--amber);" id="runIntervalsDone">0</strong></span>
             </div>
           </div>
 
-          <div class="row-between" style="gap:8px;flex-wrap:wrap;">
-            <div class="row" style="gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-green btn-lg" id="btnRunStartPause" type="button">Start</button>
-              <button class="btn btn-amber" id="btnRunNextStage" type="button" style="display:none;">Next Block →</button>
-            </div>
-            <div class="row" style="gap:8px;">
-              <button class="btn btn-ghost btn-sm" id="btnRunReset" type="button">Reset</button>
-              <button class="btn btn-red" id="btnRunFinishLog" type="button">Finish &amp; Save</button>
+          <div class="bw-footer-clean" style="border-top:none;padding-top:0;">
+            <button class="btn btn-green bw-footer-primary" id="btnRunStartPause" type="button">Start</button>
+            <div class="bw-footer-secondary">
+              <div class="row" style="gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-amber btn-sm" id="btnRunNextStage" type="button" style="display:none;">Next Block →</button>
+                <button class="btn btn-ghost btn-sm" id="btnRunReset" type="button">Reset</button>
+                <button class="btn btn-sm" id="btnManualLogRun" type="button">+ Log Manually</button>
+              </div>
+              <button class="btn btn-red btn-sm" id="btnRunFinishLog" type="button">Finish &amp; Save</button>
             </div>
           </div>
-          <div class="card-soft stack" id="runPhasePreview" style="font-size:0.84rem;gap:4px;"></div>
+
+          <div class="card-soft stack" id="runPhasePreview" style="display:none;font-size:0.84rem;gap:4px;"></div>
         </div>
 
-        <div class="card stack">
+        <!-- UNDERNEATH: OPTIONAL PLAN BUILDER -->
+        <div class="card stack" style="gap:12px;">
           <div class="card-head" style="margin-bottom:0;">
             <div>
-              <h2 class="card-title">Set Up Walk / Run</h2>
-              <p class="card-sub">Simple distance, distance blocks (e.g. 2 mi / 1 mi / 2 mi), or timed intervals.</p>
+              <h2 class="card-title">Build a Plan <span style="font-size:0.76rem;font-weight:600;color:var(--muted);">(Optional)</span></h2>
+              <p class="card-sub">Set a distance goal, distance blocks (e.g. 2 mi / 1 mi / 2 mi), or timed intervals.</p>
             </div>
           </div>
+          <div id="runPresetsWrap" style="display:none;"></div>
           <div class="wr-mode-tabs" id="wrModeTabs">
-            <button type="button" class="wr-mode-btn active" data-wrmode="simple">Simple</button>
+            <button type="button" class="wr-mode-btn active" data-wrmode="simple">Goal</button>
             <button type="button" class="wr-mode-btn" data-wrmode="blocks">Distance Blocks</button>
             <button type="button" class="wr-mode-btn" data-wrmode="intervals">Time Intervals</button>
           </div>
           <div id="wrBuilderBody" class="stack" style="gap:10px;"></div>
-          <div class="stack" style="gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid var(--hairline);">
-            <span style="font-size:0.72rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Saved Walk / Run Plans</span>
-            <div class="stack" id="runPresetsList"></div>
-          </div>
         </div>
-      </div>
 
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Walk &amp; Run Log</h2>
-            <p class="card-sub" id="runHistorySub">0 total miles logged</p>
+        <!-- COMPACT RECENT LOGS -->
+        <div class="card" id="runHistoryCard">
+          <div class="card-head" style="margin-bottom:8px;">
+            <div>
+              <h2 class="card-title">Recent Walks &amp; Runs</h2>
+              <p class="card-sub" id="runHistorySub">0 total miles logged</p>
+            </div>
           </div>
-          <button class="btn btn-sm" id="btnManualLogRun" type="button">+ Log Manually</button>
+          <div class="stack" id="runHistoryList"></div>
         </div>
-        <div class="stack" id="runHistoryList"></div>
       </div>
     </section>
 
@@ -209,7 +208,7 @@
             <h2 class="section-heading">Settings</h2>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge num" id="appVersionBadge">v24.0</span>
+            <span class="badge num" id="appVersionBadge">v24.1</span>
             <button class="btn btn-green btn-sm" id="btnCheckPwaUpdate" type="button">Check for Update</button>
             <button class="btn btn-sm" id="btnExportBackup" type="button">Export Backup</button>
             <button class="btn btn-sm" id="btnImportBackup" type="button">Import Backup</button>
@@ -243,11 +242,11 @@
               <span class="bw-field-label">My Icon</span>
               <div class="btl-role-grid" id="profileRoleGrid">
                 <button type="button" class="btl-role-card active" data-role="his" onclick="window._selectProfileRole('his')">
-                  <img src="./btl-his.png?v=24.0" alt="Buck" class="btl-role-avatar" />
+                  <img src="./btl-his.png?v=24.1" alt="Buck" class="btl-role-avatar" />
                   <div class="btl-role-title">Buck</div>
                 </button>
                 <button type="button" class="btl-role-card" data-role="hers" onclick="window._selectProfileRole('hers')">
-                  <img src="./btl-hers.png?v=24.0" alt="Doe" class="btl-role-avatar" />
+                  <img src="./btl-hers.png?v=24.1" alt="Doe" class="btl-role-avatar" />
                   <div class="btl-role-title">Doe</div>
                 </button>
               </div>
@@ -437,9 +436,9 @@
     <button class="dock-btn" data-tab="us" type="button">Us</button>
   </nav>
 
-  <script src="./offline_seed.js?v=24.0"></script>
-  <script src="./offline_api.js?v=24.0"></script>
-  <script src="./couple_sync.js?v=24.0"></script>
-  <script src="./app.js?v=24.0"></script>
+  <script src="./offline_seed.js?v=24.1"></script>
+  <script src="./offline_api.js?v=24.1"></script>
+  <script src="./couple_sync.js?v=24.1"></script>
+  <script src="./app.js?v=24.1"></script>
 </body>
 </html>

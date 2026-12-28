@@ -151,7 +151,6 @@
   }
 
   function speakCue(text) {
-    if (!$("chkRunVoice")?.checked) return;
     if (STATE?.settings && STATE.settings.voice_cues === false) return;
     try {
       if ("speechSynthesis" in window) {
@@ -1121,15 +1120,17 @@
     showToast("Undid last daily log.");
   };
 
-  // ==================== TAB 2: WALK / RUN (3 MODES + LIVE GPS + VOICE CUES) ====================
+  // ==================== TAB 2: WALK / RUN (SIMPLE OPEN TIMER + GPS ON TOP, OPTIONAL BUILDER BELOW) ====================
+  const OPEN_RUN_PLAN = { id: "open_gps", name: "Walk / Run", kind: "simple", blocks: [{ kind: "walk", miles: 0 }], notes: "" };
+  let WR_SAVED_SELECTED = "";
   const RUN_STATE = {
-    plan: { id: "default_walk", name: "2 mi Walk", kind: "simple", blocks: [{ kind: "walk", miles: 2.0 }], notes: "" },
+    plan: { ...OPEN_RUN_PLAN, blocks: [{ kind: "walk", miles: 0 }] },
     running: false,
     blockIdx: 0,
     blockStartMiles: 0,
     intSet: 1,
     intPhase: "run",
-    secLeft: 300,
+    secLeft: 0,
     elapsedSec: 0,
     gpsMiles: 0,
     lastPos: null,
@@ -1427,80 +1428,105 @@
     loadRunPlan({ id: `int_${Date.now()}`, name, kind: "intervals", intervals: { run_sec: runSec, walk_sec: walkSec, sets: WR_INT_SETS }, notes: desc });
     if (!save) showToast("Loaded intervals into tracker!");
   };
+  window._wrPickSaved = (pid) => {
+    WR_SAVED_SELECTED = pid || "";
+    renderRunUI();
+  };
   window._selectRunPreset = (pid) => {
     const p = (STATE.run_presets || []).find((x) => x.id === pid);
     if (!p) return;
+    WR_SAVED_SELECTED = p.id;
     loadRunPlan(p);
     showToast(`Loaded "${p.name}"`);
   };
 
   function renderRunUI() {
-    const p = RUN_STATE.plan;
-    if (p) {
-      $("runActiveTitle").textContent = p.name;
-      $("runActiveSub").textContent = p.notes || "Live GPS distance and voice cues over music.";
-      const isIntervals = p.kind === "intervals";
-      const isBlocks = p.kind === "blocks" && (p.blocks || []).length > 1;
-      const curBlk = p.blocks?.[RUN_STATE.blockIdx];
-      const activeMode = isIntervals ? RUN_STATE.intPhase : (curBlk?.kind || "walk");
-      if ($("runActionBadge")) $("runActionBadge").textContent = RUN_STATE.running ? (activeMode === "run" ? "RUN" : "WALK") : "READY";
-      if ($("runStageLabel")) {
-        if (isIntervals) $("runStageLabel").textContent = `Set ${RUN_STATE.intSet} of ${p.intervals?.sets || 1} · ${RUN_STATE.intPhase === "run" ? "Run" : "Walk"}`;
-        else if (isBlocks) $("runStageLabel").textContent = `Block ${RUN_STATE.blockIdx + 1} of ${p.blocks.length} · ${curBlk.kind === "run" ? "Run" : "Walk"} ${curBlk.miles} mi`;
-        else $("runStageLabel").textContent = curBlk?.miles > 0 ? `Goal: ${curBlk.miles} mi ${curBlk.kind === "run" ? "Run" : "Walk"}` : `Open ${curBlk?.kind === "run" ? "Run" : "Walk"}`;
-      }
-      if ($("runConsole")) $("runConsole").className = `run-console ${RUN_STATE.running ? (activeMode === "run" ? "state-run" : "state-walk") : ""}`;
-      if ($("btnRunStartPause")) $("btnRunStartPause").textContent = RUN_STATE.running ? "Pause" : (RUN_STATE.elapsedSec > 0 ? "Resume" : "Start");
-      if ($("btnRunNextStage")) {
-        $("btnRunNextStage").style.display = (isBlocks || isIntervals) ? "inline-flex" : "none";
-        $("btnRunNextStage").textContent = isIntervals ? "Skip →" : "Next Block →";
-      }
-      if ($("runStepStatWrap")) $("runStepStatWrap").style.display = isIntervals ? "inline" : "none";
-      if ($("runPhasePreview")) {
-        if (isIntervals) {
-          const iv = p.intervals;
-          $("runPhasePreview").innerHTML = `<div><strong>Run ${fmtClock(iv.run_sec)}</strong> / <strong>Walk ${fmtClock(iv.walk_sec)}</strong> · ${iv.sets} sets</div>`;
-        } else {
-          $("runPhasePreview").innerHTML = (p.blocks || []).map((b, i) => `
-            <div style="${i === RUN_STATE.blockIdx ? "color:var(--ink);font-weight:700;" : "color:var(--muted);"}">
-              ${i === RUN_STATE.blockIdx ? "▶ " : ""}${b.kind === "run" ? "Run" : "Walk"}${b.miles > 0 ? ` ${b.miles} mi` : " (Open)"}
-            </div>`).join("");
-        }
+    const p = RUN_STATE.plan || OPEN_RUN_PLAN;
+    const isIntervals = p.kind === "intervals";
+    const isBlocks = p.kind === "blocks" && (p.blocks || []).length > 1;
+    const curBlk = p.blocks?.[RUN_STATE.blockIdx];
+    const hasGoal = !isIntervals && Number(curBlk?.miles || 0) > 0;
+    const isCustomPlan = p.id !== "open_gps" && (isIntervals || isBlocks || hasGoal);
+    const activeMode = isIntervals ? RUN_STATE.intPhase : (curBlk?.kind || "walk");
+
+    if ($("runActiveTitle")) $("runActiveTitle").textContent = isCustomPlan ? p.name : "Walk / Run";
+    if ($("runActiveSub")) $("runActiveSub").textContent = isCustomPlan ? (p.notes || "Custom plan loaded") : "Simple timer & live GPS tracker — tap Start and go.";
+    if ($("btnRunClearPlan")) $("btnRunClearPlan").style.display = isCustomPlan ? "inline-flex" : "none";
+    if ($("runActionBadge")) $("runActionBadge").textContent = RUN_STATE.running ? (isCustomPlan ? (activeMode === "run" ? "RUN" : "WALK") : "LIVE") : "READY";
+    if ($("runStageLabel")) {
+      if (isIntervals) $("runStageLabel").textContent = `Set ${RUN_STATE.intSet} of ${p.intervals?.sets || 1} · ${RUN_STATE.intPhase === "run" ? "Run" : "Walk"}`;
+      else if (isBlocks) $("runStageLabel").textContent = `Block ${RUN_STATE.blockIdx + 1} of ${p.blocks.length} · ${curBlk.kind === "run" ? "Run" : "Walk"} ${curBlk.miles} mi`;
+      else if (hasGoal) $("runStageLabel").textContent = `Goal: ${curBlk.miles} mi ${curBlk.kind === "run" ? "Run" : "Walk"}`;
+      else $("runStageLabel").textContent = RUN_STATE.running ? "Tracking time & GPS distance" : "Open Walk / Run";
+    }
+    if ($("runConsole")) $("runConsole").className = `run-console ${RUN_STATE.running ? (activeMode === "run" ? "state-run" : "state-walk") : ""}`;
+    if ($("btnRunStartPause")) $("btnRunStartPause").textContent = RUN_STATE.running ? "Pause" : (RUN_STATE.elapsedSec > 0 ? "Resume" : "Start");
+    if ($("btnRunNextStage")) {
+      $("btnRunNextStage").style.display = (isBlocks || isIntervals) ? "inline-flex" : "none";
+      $("btnRunNextStage").textContent = isIntervals ? "Skip →" : "Next Block →";
+    }
+    if ($("runElapsedWrap")) $("runElapsedWrap").style.display = (isIntervals || hasGoal || isBlocks) ? "inline" : "none";
+    if ($("runStepStatWrap")) $("runStepStatWrap").style.display = isIntervals ? "inline" : "none";
+    if ($("runPhasePreview")) {
+      if (isIntervals) {
+        const iv = p.intervals;
+        $("runPhasePreview").style.display = "flex";
+        $("runPhasePreview").innerHTML = `<div><strong>Run ${fmtClock(iv.run_sec)}</strong> / <strong>Walk ${fmtClock(iv.walk_sec)}</strong> · ${iv.sets} sets</div>`;
+      } else if (isBlocks) {
+        $("runPhasePreview").style.display = "flex";
+        $("runPhasePreview").innerHTML = (p.blocks || []).map((b, i) => `
+          <div style="${i === RUN_STATE.blockIdx ? "color:var(--ink);font-weight:700;" : "color:var(--muted);"}">
+            ${i === RUN_STATE.blockIdx ? "▶ " : ""}${b.kind === "run" ? "Run" : "Walk"} ${b.miles} mi
+          </div>`).join("");
+      } else {
+        $("runPhasePreview").style.display = "none";
+        $("runPhasePreview").innerHTML = "";
       }
     }
+
     renderRunClockOnly();
     renderRunBuilder();
 
-    if ($("runPresetsList")) {
+    // Compact Saved Plans Dropdown (matches My Saved Workouts!)
+    const presetsWrap = $("runPresetsWrap");
+    if (presetsWrap) {
       const presets = STATE.run_presets || [];
-      $("runPresetsList").innerHTML = presets.length
-        ? presets.map((rp) => `
-            <div class="row-between" style="padding:8px 10px;background:var(--bg);border:1px solid ${RUN_STATE.plan?.id === rp.id ? "var(--crimson-bright)" : "var(--hairline)"};border-radius:4px;gap:8px;">
-              <div style="cursor:pointer;flex:1;" onclick="window._selectRunPreset('${esc(rp.id)}')">
-                <strong style="font-size:0.88rem;">${esc(rp.name)}</strong>
-                ${rp.notes ? `<div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">${esc(rp.notes)}</div>` : ""}
-              </div>
-              <div class="row" style="gap:4px;">
-                <button class="btn btn-sm" type="button" onclick="window._selectRunPreset('${esc(rp.id)}')">Load</button>
-                <button class="btn btn-sm btn-ghost" type="button" onclick="window._deleteItem('run_presets','${esc(rp.id)}')">✕</button>
-              </div>
-            </div>`).join("")
-        : `<div style="font-size:0.82rem;color:var(--muted);">No saved plans yet.</div>`;
+      if (presets.length) {
+        const sel = presets.find((x) => x.id === WR_SAVED_SELECTED) || presets[0];
+        WR_SAVED_SELECTED = sel.id;
+        presetsWrap.style.display = "block";
+        presetsWrap.innerHTML = `
+          <div class="bw-prebuilt-picker">
+            <div class="row-between" style="align-items:center;">
+              <span style="font-size:0.72rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">My Saved Plans</span>
+              <span style="font-size:0.72rem;color:var(--muted);">${presets.length} saved</span>
+            </div>
+            <div class="bw-prebuilt-row">
+              <select id="wrSavedSelect" class="bw-prebuilt-select" aria-label="Pick a saved walk or run plan" onchange="window._wrPickSaved(this.value)">
+                ${presets.map((rp) => `<option value="${esc(rp.id)}" ${sel.id === rp.id ? "selected" : ""}>${esc(rp.name)}</option>`).join("")}
+              </select>
+              <button class="btn btn-green btn-sm" type="button" onclick="window._selectRunPreset('${esc(sel.id)}')">Load</button>
+              <button class="btn btn-ghost btn-sm" type="button" title="Delete saved plan" onclick="window._deleteItem('run_presets','${esc(sel.id)}')">✕</button>
+            </div>
+          </div>`;
+      } else {
+        presetsWrap.style.display = "none";
+        presetsWrap.innerHTML = "";
+      }
     }
 
     if ($("runHistoryList")) {
+      const logs = (STATE.run_logs || []).slice(0, 15);
+      if ($("runHistoryCard")) $("runHistoryCard").style.display = logs.length ? "block" : "none";
       $("runHistorySub").textContent = `${STATE.stats?.total_miles || 0} total miles · ${STATE.stats?.week_miles || 0} mi this week`;
-      const logs = (STATE.run_logs || []).slice(0, 25);
-      $("runHistoryList").innerHTML = logs.length
-        ? logs.map((rl) => `
-            <div class="row-between" style="padding:10px 12px;background:var(--bg);border:1px solid var(--hairline);border-radius:4px;">
-              <div>
-                <strong style="font-size:0.9rem;">${esc(rl.preset_name)}</strong>
-                <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">${esc(rl.run_date)} · <span class="num">${Number(rl.miles || 0).toFixed(2)} mi · ${fmtClock(rl.duration_sec)} (${fmtPace(rl.miles, rl.duration_sec)})</span></div>
-              </div>
-              <button class="btn btn-sm btn-ghost" type="button" onclick="window._deleteItem('run_logs','${esc(rl.id)}')">✕</button>
-            </div>`).join("")
-        : `<div style="font-size:0.85rem;color:var(--muted);">No walks or runs logged yet.</div>`;
+      $("runHistoryList").innerHTML = logs.map((rl) => `
+        <div class="row-between" style="padding:9px 11px;background:var(--bg);border:1px solid var(--hairline);border-radius:6px;">
+          <div>
+            <strong style="font-size:0.88rem;">${esc(rl.preset_name)}</strong>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">${esc(rl.run_date)} · <span class="num">${Number(rl.miles || 0).toFixed(2)} mi · ${fmtClock(rl.duration_sec)} (${fmtPace(rl.miles, rl.duration_sec)})</span></div>
+          </div>
+          <button class="btn btn-sm btn-ghost" type="button" onclick="window._deleteItem('run_logs','${esc(rl.id)}')">✕</button>
+        </div>`).join("");
     }
   }
 
@@ -2416,6 +2442,10 @@
     });
     $("btnRunNextStage")?.addEventListener("click", () => advanceRunBlock(false));
     $("btnRunReset")?.addEventListener("click", () => loadRunPlan(RUN_STATE.plan, RUN_STATE.linkedWorkout));
+    $("btnRunClearPlan")?.addEventListener("click", () => {
+      loadRunPlan({ ...OPEN_RUN_PLAN, blocks: [{ kind: "walk", miles: 0 }] });
+      showToast("Back to simple Open Walk / Run.");
+    });
     $("btnRunFinishLog")?.addEventListener("click", async () => {
       stopRunEngine(false);
       const linked = RUN_STATE.linkedWorkout;
