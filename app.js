@@ -13,6 +13,7 @@
   let BW_UNIT = "reps"; // reps | sec | mi
   let BW_PREBUILT_CAT = "full";
   let BW_PREBUILT_SELECTED = "";
+  let BW_OPEN_ADD_SET = null; // set index whose inline "+ Exercise" bar is open
 
   // Walk / Run Builder UI State
   let WR_BUILDER_MODE = "simple"; // simple | blocks | intervals
@@ -340,15 +341,151 @@
       category: "core",
       needs: ["pullup_bar"],
       name: "Dead Hang & Front Plank",
-      desc: "Dead hangs build grip strength and decompress your shoulders and spine — two major longevity markers — paired with a strict front plank.",
+      desc: "Hang from the bar with straight arms to open shoulders and build grip, then drop to forearms for a straight-body front plank.",
       sets: Array.from({ length: 4 }, () => [
         { name: "Dead Hang", category: "pull", unit: "sec", amount: 30 },
         { name: "Front Plank", category: "core", unit: "sec", amount: 45 }
       ])
+    },
+    // ---------- EXTRA HOME CALISTHENICS EQUIPMENT WORKOUTS ----------
+    {
+      id: "pb_std_dips_knees",
+      level: "standard",
+      category: "upper",
+      needs: ["dip_bars"],
+      name: "Dip Bars: Dips & Knee Raises",
+      desc: "On parallel dip bars, lower until elbows reach 90 degrees and press up. Follow with hanging knee raises by tucking knees to chest.",
+      sets: Array.from({ length: 4 }, () => [
+        { name: "Parallel Bar Dips", category: "push", unit: "reps", amount: 10 },
+        { name: "Dip Bar Knee Raises", category: "core", unit: "reps", amount: 12 }
+      ])
+    },
+    {
+      id: "pb_beg_dips_support",
+      level: "beginner",
+      category: "upper",
+      needs: ["dip_bars"],
+      name: "Dip Bars: Supported Dips & Holds",
+      desc: "Keep toes lightly on the floor for support while bending elbows and pressing up on dip bars, then hold straight arms at the top.",
+      sets: Array.from({ length: 3 }, () => [
+        { name: "Supported Bar Dips", category: "push", unit: "reps", amount: 8 },
+        { name: "Dip Bar Support Hold", category: "push", unit: "sec", amount: 20 }
+      ])
+    },
+    {
+      id: "pb_std_pushup_bars",
+      level: "standard",
+      category: "upper",
+      needs: ["pushup_bars"],
+      name: "Deep Push-Ups (Push-Up Bars)",
+      desc: "Grip push-up handles with neutral wrists, lower chest slightly past the handles for a deeper stretch, and press back up cleanly.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Push-Up Bar Push-Ups", category: "push", unit: "reps", amount: 15 }
+      ])
+    },
+    {
+      id: "pb_beg_pushup_bars",
+      level: "beginner",
+      category: "upper",
+      needs: ["pushup_bars"],
+      name: "Knee Push-Ups (Push-Up Bars)",
+      desc: "Grip push-up handles to keep wrists straight and comfortable, lower from knees with a straight body, and press up.",
+      sets: Array.from({ length: 3 }, () => [
+        { name: "Knee Push-Ups (Bars)", category: "push", unit: "reps", amount: 10 }
+      ])
+    },
+    {
+      id: "pb_std_rings",
+      level: "standard",
+      category: "upper",
+      needs: ["rings"],
+      name: "Ring Rows & Push-Ups",
+      desc: "Lean back holding gymnastic rings and pull chest to hands for rows, then drop straight into push-ups.",
+      sets: Array.from({ length: 4 }, () => [
+        { name: "Ring Rows", category: "pull", unit: "reps", amount: 12 },
+        { name: "Push-Ups", category: "push", unit: "reps", amount: 15 }
+      ])
+    },
+    {
+      id: "pb_beg_rings",
+      level: "beginner",
+      category: "upper",
+      needs: ["rings"],
+      name: "Easy Ring Rows & Knee Push-Ups",
+      desc: "Stand mostly upright holding rings, lean back slightly and pull chest toward hands (easier the more upright you stand), then knee push-ups.",
+      sets: Array.from({ length: 3 }, () => [
+        { name: "Ring Rows", category: "pull", unit: "reps", amount: 10 },
+        { name: "Knee Push-Ups", category: "push", unit: "reps", amount: 8 }
+      ])
+    },
+    {
+      id: "pb_std_ab_wheel",
+      level: "standard",
+      category: "core",
+      needs: ["ab_wheel"],
+      name: "Ab Wheel Rollouts & Planks",
+      desc: "Kneel gripping the ab wheel, tighten abs so lower back stays flat, roll forward under control and pull back. Follow with a front plank.",
+      sets: Array.from({ length: 4 }, () => [
+        { name: "Ab Wheel Rollouts", category: "core", unit: "reps", amount: 10 },
+        { name: "Front Plank", category: "core", unit: "sec", amount: 30 }
+      ])
+    },
+    {
+      id: "pb_std_jump_rope",
+      level: "standard",
+      category: "full",
+      needs: ["jump_rope"],
+      name: "Jump Rope Conditioning (5 × 60s)",
+      desc: "Stay light on the balls of your feet with relaxed wrists. Jump steady for 60 seconds, catch your breath, check it off, repeat.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Jump Rope", category: "legs", unit: "sec", amount: 60 }
+      ])
+    },
+    {
+      id: "pb_beg_jump_rope",
+      level: "beginner",
+      category: "full",
+      needs: ["jump_rope"],
+      name: "Easy Jump Rope & Air Squats",
+      desc: "Light 30-second jump rope rounds (or step-over skips) followed by slow controlled air squats.",
+      sets: Array.from({ length: 4 }, () => [
+        { name: "Jump Rope", category: "legs", unit: "sec", amount: 30 },
+        { name: "Air Squats", category: "legs", unit: "reps", amount: 12 }
+      ])
+    },
+    {
+      id: "pb_std_vest_walk",
+      level: "standard",
+      category: "full",
+      needs: ["vest"],
+      name: "Weighted Vest Walk (2 Miles)",
+      desc: "Strap on your weighted vest for a brisk 2-mile walk — builds bone density, posture, and heart health. Tap ▶ GPS to track it live.",
+      sets: [[{ name: "Weighted Vest Walk", category: "legs", unit: "mi", amount: 2 }]]
+    },
+    {
+      id: "pb_beg_vest_walk",
+      level: "beginner",
+      category: "full",
+      needs: ["vest"],
+      name: "Light Weighted Vest Walk (1.5 Miles)",
+      desc: "Easy brisk walk with a light vest for leg and bone strength. Tap ▶ GPS to track your distance live.",
+      sets: [[{ name: "Weighted Vest Walk", category: "legs", unit: "mi", amount: 1.5 }]]
+    },
+    {
+      id: "pb_std_vest_basics",
+      level: "standard",
+      category: "full",
+      needs: ["vest"],
+      name: "Weighted Vest Squats & Push-Ups",
+      desc: "Wear your vest for strict air squats and push-ups. Keep reps smooth and controlled.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Vest Air Squats", category: "legs", unit: "reps", amount: 15 },
+        { name: "Vest Push-Ups", category: "push", unit: "reps", amount: 12 }
+      ])
     }
   ];
 
-  const PREBUILT_CAT_LABELS = { full: "Full Body", upper: "Upper", lower: "Lower", core: "Core" };
+  const PREBUILT_CAT_LABELS = { full: "Full", upper: "Upper", lower: "Lower", core: "Core", saved: "My Saved" };
   const DAY_SHORTS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
   const DAY_LONGS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 
@@ -707,25 +844,23 @@
   }
   function normalizeDraft(d) {
     if (d && Array.isArray(d.sets)) {
-      const sets = d.sets.length
-        ? d.sets.map((st, idx) => ({
-            id: st.id || `set_${idx + 1}`,
-            items: Array.isArray(st.items)
-              ? st.items.map((it) => {
-                  const u = getItemUnit(it);
-                  const rawAmt = Number(it.amount || it.repsPerSet || (u === "mi" ? 1 : u === "sec" ? 30 : 10));
-                  return {
-                    id: it.id || bwUid("ex"),
-                    name: String(it.name || "Exercise"),
-                    category: it.category || guessMoveCategory(it.name),
-                    unit: u,
-                    amount: u === "mi" ? Math.max(0.1, Number(rawAmt.toFixed(2))) : Math.max(1, Math.round(rawAmt)),
-                    done: Boolean(it.done)
-                  };
-                })
-              : []
-          }))
-        : [{ id: "set_1", items: [] }];
+      const sets = d.sets.map((st, idx) => ({
+        id: st.id || `set_${idx + 1}`,
+        items: Array.isArray(st.items)
+          ? st.items.map((it) => {
+              const u = getItemUnit(it);
+              const rawAmt = Number(it.amount || it.repsPerSet || (u === "mi" ? 1 : u === "sec" ? 30 : 10));
+              return {
+                id: it.id || bwUid("ex"),
+                name: String(it.name || "Exercise"),
+                category: it.category || guessMoveCategory(it.name),
+                unit: u,
+                amount: u === "mi" ? Math.max(0.1, Number(rawAmt.toFixed(2))) : Math.max(1, Math.round(rawAmt)),
+                done: Boolean(it.done)
+              };
+            })
+          : []
+      }));
       return { title: String(d.title || ""), description: String(d.description || ""), startedAt: d.startedAt || null, sets };
     }
     if (d && Array.isArray(d.items) && d.items.length) {
@@ -746,7 +881,7 @@
         }]
       };
     }
-    return { title: "", description: "", startedAt: null, sets: [{ id: "set_1", items: [] }] };
+    return { title: "", description: "", startedAt: null, sets: [] };
   }
   function getDraft(iso) {
     return normalizeDraft(loadAllDrafts()[iso]);
@@ -757,7 +892,7 @@
       delete all[iso];
     } else {
       const norm = normalizeDraft(draft);
-      const hasAny = norm.title || norm.sets.length > 1 || norm.sets.some((s) => s.items.length > 0);
+      const hasAny = norm.title || norm.sets.length > 0;
       if (!hasAny) delete all[iso];
       else all[iso] = norm;
     }
@@ -873,25 +1008,28 @@
           </div>`).join("")}
       </div>` : "";
 
-    const savedHtml = savedWorkouts.length ? `
-      <div class="stack" style="gap:6px;">
-        <span style="font-size:0.72rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">My Saved Workouts</span>
-        <div class="fs-presets-row">
-          ${savedWorkouts.map((w) => `
-            <span class="fs-saved-pill">
-              <button class="fs-saved-pill-load" type="button" onclick="window._fsLoadSavedWorkout('${esc(chosenIso)}','${esc(w.id)}')">${esc(w.name)}</button>
-              <button class="fs-saved-pill-del" type="button" title="Delete saved workout" onclick="window._fsDeleteSavedWorkout('${esc(w.id)}')">×</button>
-            </span>`).join("")}
-        </div>
-      </div>` : "";
-
     const activeLevel = STATE.settings?.user_level === "beginner" ? "beginner" : "standard";
     const ownedEquip = new Set(Array.isArray(STATE.settings?.equipment) ? STATE.settings.equipment : ["pullup_bar", "bands"]);
-    const prebuiltList = PREBUILT_WORKOUTS.filter((w) =>
-      w.level === activeLevel &&
-      w.category === BW_PREBUILT_CAT &&
-      (w.needs || []).every((req) => ownedEquip.has(req))
-    );
+    const isSavedCat = BW_PREBUILT_CAT === "saved";
+    const prebuiltList = isSavedCat
+      ? savedWorkouts.map((w) => ({
+          id: w.id,
+          name: w.name,
+          desc: w.description || "Your saved custom workout.",
+          setCount: Array.isArray(w.sets) ? w.sets.length : 1,
+          _saved: true
+        }))
+      : PREBUILT_WORKOUTS.filter((w) =>
+          w.level === activeLevel &&
+          w.category === BW_PREBUILT_CAT &&
+          (w.needs || []).every((req) => ownedEquip.has(req))
+        ).map((w) => ({
+          id: w.id,
+          name: w.name,
+          desc: w.desc,
+          setCount: w.sets.length,
+          _saved: false
+        }));
     const selectedPb = prebuiltList.find((w) => w.id === BW_PREBUILT_SELECTED) || prebuiltList[0] || null;
     if (selectedPb) BW_PREBUILT_SELECTED = selectedPb.id;
 
@@ -899,22 +1037,23 @@
       <div class="bw-prebuilt-picker">
         <div class="row-between" style="align-items:center;">
           <span style="font-size:0.72rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Pre-Built Workouts</span>
-          <span style="font-size:0.72rem;color:var(--muted);">${activeLevel === "beginner" ? "Knee Push-Ups" : "Regular Push-Ups"}</span>
+          <span style="font-size:0.72rem;color:var(--muted);">${isSavedCat ? `${savedWorkouts.length} saved` : (activeLevel === "beginner" ? "Knee Push-Ups" : "Regular Push-Ups")}</span>
         </div>
         <div class="bw-cat-pills" role="tablist">
-          ${["full", "upper", "lower", "core"].map((cat) => `
+          ${["full", "upper", "lower", "core", "saved"].map((cat) => `
             <button type="button" class="bw-cat-pill ${BW_PREBUILT_CAT === cat ? "active" : ""}" onclick="window._bwSelectPrebuiltCat('${cat}')">${esc(PREBUILT_CAT_LABELS[cat])}</button>
           `).join("")}
         </div>
         ${prebuiltList.length ? `
           <div class="bw-prebuilt-row">
             <select id="bwPrebuiltSelect" class="bw-prebuilt-select" aria-label="Pick a pre-built workout" onchange="window._bwPickPrebuilt(this.value)">
-              ${prebuiltList.map((w) => `<option value="${esc(w.id)}" ${selectedPb?.id === w.id ? "selected" : ""}>${esc(w.name)} (${w.sets.length} ${w.sets.length === 1 ? "set" : "sets"})</option>`).join("")}
+              ${prebuiltList.map((w) => `<option value="${esc(w.id)}" ${selectedPb?.id === w.id ? "selected" : ""}>${esc(w.name)} (${w.setCount} ${w.setCount === 1 ? "set" : "sets"})</option>`).join("")}
             </select>
-            <button class="btn btn-green btn-sm" type="button" onclick="window._bwLoadPrebuilt('${esc(chosenIso)}','${esc(selectedPb.id)}')">Load</button>
+            <button class="btn btn-green btn-sm" type="button" onclick="${selectedPb._saved ? `window._fsLoadSavedWorkout('${esc(chosenIso)}','${esc(selectedPb.id)}')` : `window._bwLoadPrebuilt('${esc(chosenIso)}','${esc(selectedPb.id)}')`}">Load</button>
+            ${selectedPb._saved ? `<button class="btn btn-ghost btn-sm" type="button" title="Delete saved workout" onclick="window._fsDeleteSavedWorkout('${esc(selectedPb.id)}')">✕</button>` : ""}
           </div>
-          ${selectedPb ? `<p class="bw-prebuilt-desc">${esc(selectedPb.desc)}</p>` : ""}
-        ` : `<p class="bw-prebuilt-desc">No workouts in this category match your equipment — check Settings to add gear.</p>`}
+          ${selectedPb?.desc ? `<p class="bw-prebuilt-desc">${esc(selectedPb.desc)}</p>` : ""}
+        ` : `<p class="bw-prebuilt-desc">${isSavedCat ? "No saved workouts yet — build a workout below and tap Save to Pre-Built." : "No workouts in this category match your checked equipment — check Settings to add gear."}</p>`}
       </div>`;
 
     const renderExRow = (ex, sIdx, eIdx) => {
@@ -938,44 +1077,9 @@
         </div>`;
     };
 
-    const setsHtml = `
-      <div class="bw-set-list">
-        ${draft.sets.map((st, sIdx) => {
-          const items = st.items || [];
-          const doneCnt = items.filter((x) => x.done).length;
-          const isComplete = items.length > 0 && doneCnt === items.length;
-          return `
-            <div class="bw-set-card ${isComplete ? "is-complete" : ""}">
-              <div class="bw-set-head">
-                <div class="bw-set-title-group">
-                  <span class="bw-set-title">Set ${sIdx + 1}</span>
-                  ${items.length ? `<span class="bw-set-count num">${doneCnt} / ${items.length}</span>` : ""}
-                </div>
-                <div class="bw-set-actions">
-                  ${items.length ? `<button class="btn btn-sm ${isComplete ? "btn-green" : ""}" type="button" onclick="window._bwToggleSetAll('${esc(chosenIso)}',${sIdx})">${isComplete ? "✓ Done" : "Check Set"}</button>` : ""}
-                  ${items.length ? `<button class="btn btn-sm" type="button" onclick="window._bwDuplicateSet('${esc(chosenIso)}',${sIdx})">Duplicate</button>` : ""}
-                  ${draft.sets.length > 1 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._bwDeleteSet('${esc(chosenIso)}',${sIdx})" title="Delete Set ${sIdx + 1}">✕</button>` : ""}
-                </div>
-              </div>
-              <div class="bw-ex-rows">
-                ${items.length
-                  ? items.map((ex, eIdx) => renderExRow(ex, sIdx, eIdx)).join("")
-                  : `<div class="bw-ex-empty">No exercises in Set ${sIdx + 1} yet — pick a Pre-Built Workout above or add exercises below.</div>`}
-              </div>
-            </div>`;
-        }).join("")}
-      </div>
-      <div class="bw-set-bar">
-        ${draft.sets[lastSetIdx]?.items?.length
-          ? `<button class="btn btn-sm" type="button" onclick="window._bwDuplicateSet('${esc(chosenIso)}',${lastSetIdx})">+ Duplicate Set ${draft.sets.length}</button>`
-          : ""}
-        <button class="btn btn-sm" type="button" onclick="window._bwAddEmptySet('${esc(chosenIso)}')">+ New Empty Set</button>
-      </div>`;
-
-    const addBoxHtml = `
-      <div class="bw-add-box">
-        <div style="font-size:0.72rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Add Exercise to Set ${draft.sets.length}</div>
-        <input type="text" id="bwExName" class="bw-input-full" placeholder="Exercise name (e.g. Air Squats, Push-Ups, Band Curls)" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwAddExercise('${esc(chosenIso)}');}" />
+    const renderInlineAddForm = (sIdx) => `
+      <div class="bw-inline-add">
+        <input type="text" id="bwExName" class="bw-input-full" placeholder="Exercise name (e.g. Air Squats, Push-Ups, Band Curls)" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwAddExerciseToSet('${esc(chosenIso)}',${sIdx});}" />
         <div class="bw-simple-add-row">
           <input type="number" id="bwExAmt" class="num" min="${BW_UNIT === "mi" ? "0.1" : "1"}" max="600" step="${BW_UNIT === "mi" ? "0.25" : "1"}" value="${BW_UNIT === "sec" ? 30 : BW_UNIT === "mi" ? 2 : 10}" aria-label="Amount" />
           <div class="bw-unit-seg" id="bwUnitSeg">
@@ -983,15 +1087,43 @@
             <button type="button" class="bw-unit-seg-btn ${BW_UNIT === "sec" ? "active" : ""}" data-u="sec" onclick="window._bwSetUnit('sec')">Secs</button>
             <button type="button" class="bw-unit-seg-btn ${BW_UNIT === "mi" ? "active" : ""}" data-u="mi" onclick="window._bwSetUnit('mi')">Miles</button>
           </div>
-          <button class="btn btn-green bw-add-go-btn" type="button" onclick="window._bwAddExercise('${esc(chosenIso)}')">+ Add</button>
+          <button class="btn btn-green bw-add-go-btn" type="button" onclick="window._bwAddExerciseToSet('${esc(chosenIso)}',${sIdx})">+ Add</button>
         </div>
       </div>`;
+
+    const setsHtml = `
+      ${draft.sets.length ? `
+        <div class="bw-set-list">
+          ${draft.sets.map((st, sIdx) => {
+            const items = st.items || [];
+            const doneCnt = items.filter((x) => x.done).length;
+            const isComplete = items.length > 0 && doneCnt === items.length;
+            const isAddOpen = BW_OPEN_ADD_SET === sIdx;
+            return `
+              <div class="bw-set-card ${isComplete ? "is-complete" : ""}">
+                <div class="bw-set-head">
+                  <div class="bw-set-title-group">
+                    <span class="bw-set-title">Set ${sIdx + 1}</span>
+                    ${items.length ? `<span class="bw-set-count num">${doneCnt} / ${items.length}</span>` : ""}
+                  </div>
+                  <div class="bw-set-actions">
+                    <button class="btn btn-sm ${isAddOpen ? "btn-green" : ""}" type="button" onclick="window._bwToggleInlineAdd(${sIdx})">${isAddOpen ? "Done" : "+ Exercise"}</button>
+                    ${items.length ? `<button class="btn btn-sm" type="button" onclick="window._bwDuplicateSet('${esc(chosenIso)}',${sIdx})" title="Duplicate right below Set ${sIdx + 1}">Duplicate</button>` : ""}
+                    <button class="btn btn-ghost btn-sm" type="button" onclick="window._bwDeleteSet('${esc(chosenIso)}',${sIdx})" title="Delete Set ${sIdx + 1}">✕</button>
+                  </div>
+                </div>
+                ${items.length ? `<div class="bw-ex-rows">${items.map((ex, eIdx) => renderExRow(ex, sIdx, eIdx)).join("")}</div>` : ""}
+                ${isAddOpen ? renderInlineAddForm(sIdx) : ""}
+              </div>`;
+          }).join("")}
+        </div>` : ""}
+      <button class="btn" style="width:100%;" type="button" onclick="window._bwAddSet('${esc(chosenIso)}')">+ Add Set ${draft.sets.length + 1}</button>`;
 
     const footerHtml = hasBuiltExercises ? `
       <div class="fs-summary-footer">
         <div class="num" style="font-size:0.88rem;font-weight:800;"><span style="color:var(--green);">${esc(summaryParts.join(" · "))}</span></div>
         <div class="row" style="gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm" type="button" onclick="window._fsSaveWorkoutTemplate('${esc(chosenIso)}')">Save Workout</button>
+          <button class="btn btn-sm" type="button" onclick="window._fsSaveWorkoutTemplate('${esc(chosenIso)}')">Save to Pre-Built</button>
           <button class="btn btn-ghost btn-sm" type="button" onclick="window._fsClearDay('${esc(chosenIso)}')">Clear</button>
           <button class="btn btn-green" type="button" ${checkedCount <= 0 ? "disabled" : ""} onclick="window._fsSaveDay('${esc(chosenIso)}')">Finish &amp; Save to ${esc(dayShort)} ✓</button>
         </div>
@@ -1008,10 +1140,8 @@
         </div>
         ${draft.description ? `<p class="bw-active-desc">${esc(draft.description)}</p>` : ""}
         ${loggedHtml}
-        ${savedHtml}
         ${prebuiltHtml}
         ${setsHtml}
-        ${addBoxHtml}
         ${footerHtml}
       </div>`;
   }
@@ -1065,12 +1195,29 @@
       startedAt: cur.startedAt || Date.now(),
       sets: loadedSets.length ? loadedSets : [{ id: bwUid("set"), items: [] }]
     };
+    BW_OPEN_ADD_SET = null;
     setDraft(iso, draft);
     renderToday();
     showToast(`Loaded "${w.name}"`);
   };
 
-  window._bwAddExercise = (iso) => {
+  window._bwToggleInlineAdd = (setIdx) => {
+    BW_OPEN_ADD_SET = BW_OPEN_ADD_SET === setIdx ? null : setIdx;
+    renderToday();
+    if (BW_OPEN_ADD_SET !== null) setTimeout(() => $("bwExName")?.focus(), 20);
+  };
+
+  window._bwAddSet = (iso) => {
+    const draft = getDraft(iso);
+    if (!draft.startedAt) draft.startedAt = Date.now();
+    draft.sets.push({ id: bwUid("set"), items: [] });
+    BW_OPEN_ADD_SET = draft.sets.length - 1;
+    setDraft(iso, draft);
+    renderToday();
+    setTimeout(() => $("bwExName")?.focus(), 20);
+  };
+
+  window._bwAddExerciseToSet = (iso, setIdx) => {
     const nameEl = $("bwExName");
     const amtEl = $("bwExAmt");
     const name = (nameEl?.value || "").trim();
@@ -1084,10 +1231,13 @@
     const amount = unit === "mi" ? Math.max(0.1, Math.min(100, Number(rawAmt.toFixed(2)))) : Math.max(1, Math.min(600, Math.round(rawAmt)));
     const draft = getDraft(iso);
     if (!draft.startedAt) draft.startedAt = Date.now();
-    const idx = Math.max(0, draft.sets.length - 1);
+    if (!draft.sets[setIdx]) draft.sets.push({ id: bwUid("set"), items: [] });
+    const idx = Math.min(setIdx, draft.sets.length - 1);
     draft.sets[idx].items.push({ id: bwUid("ex"), name, category: guessMoveCategory(name), unit, amount, done: false });
+    BW_OPEN_ADD_SET = idx;
     setDraft(iso, draft);
     renderToday();
+    setTimeout(() => $("bwExName")?.focus(), 20);
     showToast(`Added ${name} to Set ${idx + 1}`);
   };
 
@@ -1095,7 +1245,7 @@
     const draft = getDraft(iso);
     const src = draft.sets[setIdx];
     if (!src || !src.items.length) { showToast("Add exercises first before duplicating."); return; }
-    draft.sets.push({
+    const copy = {
       id: bwUid("set"),
       items: src.items.map((it) => ({
         id: bwUid("ex"),
@@ -1105,35 +1255,20 @@
         amount: Number(it.amount || 10),
         done: false
       }))
-    });
+    };
+    // Insert right after the set being duplicated (e.g. Set 6 -> Set 7!)
+    draft.sets.splice(setIdx + 1, 0, copy);
+    if (BW_OPEN_ADD_SET !== null && BW_OPEN_ADD_SET > setIdx) BW_OPEN_ADD_SET += 1;
     setDraft(iso, draft);
     renderToday();
-    showToast(`Duplicated Set ${setIdx + 1} → Set ${draft.sets.length}`);
-  };
-
-  window._bwAddEmptySet = (iso) => {
-    const draft = getDraft(iso);
-    draft.sets.push({ id: bwUid("set"), items: [] });
-    setDraft(iso, draft);
-    renderToday();
-    showToast(`Added Set ${draft.sets.length}`);
+    showToast(`Duplicated Set ${setIdx + 1} → Set ${setIdx + 2}`);
   };
 
   window._bwDeleteSet = (iso, setIdx) => {
     const draft = getDraft(iso);
-    if (draft.sets.length <= 1) return;
     draft.sets.splice(setIdx, 1);
-    setDraft(iso, draft);
-    renderToday();
-  };
-
-  window._bwToggleSetAll = (iso, setIdx) => {
-    const draft = getDraft(iso);
-    const st = draft.sets[setIdx];
-    if (!st || !st.items.length) return;
-    if (!draft.startedAt) draft.startedAt = Date.now();
-    const allDone = st.items.every((it) => it.done);
-    for (const it of st.items) it.done = !allDone;
+    if (BW_OPEN_ADD_SET === setIdx) BW_OPEN_ADD_SET = null;
+    else if (BW_OPEN_ADD_SET !== null && BW_OPEN_ADD_SET > setIdx) BW_OPEN_ADD_SET -= 1;
     setDraft(iso, draft);
     renderToday();
   };
@@ -1201,14 +1336,16 @@
     if (!nonEmptySets.length) { showToast("Add at least one exercise first."); return; }
     const firstNames = nonEmptySets[0].items.map((x) => x.name).slice(0, 2).join(" + ");
     const defName = draft.title || firstNames;
-    const rawName = prompt("Name this workout so you can reuse it anytime:", defName);
+    const rawName = prompt("Name this workout for Pre-Built → My Saved:", defName);
     if (rawName === null) return;
     const name = rawName.trim() || defName;
+    const rawDesc = prompt("Optional short description (how to do it):", draft.description || "");
+    const desc = rawDesc === null ? (draft.description || "") : rawDesc.trim();
     const existing = Array.isArray(STATE.settings?.freestyle_workouts) ? STATE.settings.freestyle_workouts.slice() : [];
     const entry = {
       id: `fsw_${Date.now().toString(36)}`,
       name,
-      description: draft.description || "",
+      description: desc,
       sets: nonEmptySets.map((st) => ({
         items: st.items.map((it) => ({
           name: it.name,
@@ -1222,11 +1359,14 @@
     if (sameIdx >= 0) { entry.id = existing[sameIdx].id; existing[sameIdx] = entry; }
     else existing.push(entry);
     draft.title = name;
+    draft.description = desc;
     setDraft(iso, draft);
+    BW_PREBUILT_CAT = "saved";
+    BW_PREBUILT_SELECTED = entry.id;
     const res = await api("/api/settings", "POST", { freestyle_workouts: existing });
     STATE = res.state;
     renderToday();
-    showToast(`Saved "${name}" ✓`);
+    showToast(`Saved "${name}" to Pre-Built → My Saved ✓`);
   };
 
   window._fsLoadSavedWorkout = (iso, wid) => {
@@ -1271,6 +1411,7 @@
       startedAt: cur.startedAt || Date.now(),
       sets: loadedSets.length ? loadedSets : [{ id: bwUid("set"), items: [] }]
     };
+    BW_OPEN_ADD_SET = null;
     setDraft(iso, draft);
     renderToday();
     showToast(`Loaded "${w.name}"`);
@@ -1288,6 +1429,7 @@
 
   window._fsClearDay = (iso) => {
     if (!confirm("Clear your workout build for this day?")) return;
+    BW_OPEN_ADD_SET = null;
     setDraft(iso, null);
     renderToday();
   };
@@ -1984,14 +2126,16 @@
     document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === r));
     if (r === "hers") {
       if ($("setUserLevel")) $("setUserLevel").value = "beginner";
-      if ($("setEquipBar")) $("setEquipBar").checked = false;
-      if ($("setEquipBands")) $("setEquipBands").checked = true;
+      document.querySelectorAll("[data-equip]").forEach((cb) => {
+        cb.checked = cb.dataset.equip === "bands";
+      });
       if ($("setDailyMove") && $("setDailyMove").value === "pushups") $("setDailyMove").value = "knee_pushups";
       if ($("setDailyGoal") && Number($("setDailyGoal").value) === 100) $("setDailyGoal").value = "30";
     } else {
       if ($("setUserLevel")) $("setUserLevel").value = "standard";
-      if ($("setEquipBar")) $("setEquipBar").checked = true;
-      if ($("setEquipBands")) $("setEquipBands").checked = true;
+      document.querySelectorAll("[data-equip]").forEach((cb) => {
+        if (cb.dataset.equip === "pullup_bar" || cb.dataset.equip === "bands") cb.checked = true;
+      });
       if ($("setDailyMove") && $("setDailyMove").value === "knee_pushups") $("setDailyMove").value = "pushups";
       if ($("setDailyGoal") && Number($("setDailyGoal").value) === 30) $("setDailyGoal").value = "100";
     }
@@ -2000,7 +2144,7 @@
   function renderSettings() {
     const s = STATE.settings || {};
     const role = s.profile_role === "hers" ? "hers" : "his";
-    const avatarSrc = role === "hers" ? "./btl-hers.png?v=22.3" : "./btl-his.png?v=22.3";
+    const avatarSrc = role === "hers" ? "./btl-hers.png?v=22.4" : "./btl-his.png?v=22.4";
     const eq = new Set(Array.isArray(s.equipment) ? s.equipment : ["pullup_bar", "bands"]);
     if ($("profileChipImg")) $("profileChipImg").src = avatarSrc;
     if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Her" : "Joshua");
@@ -2008,8 +2152,9 @@
     document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === role));
     if ($("setAthleteName")) $("setAthleteName").value = s.athlete_name || "Joshua";
     if ($("setUserLevel")) $("setUserLevel").value = s.user_level === "beginner" ? "beginner" : "standard";
-    if ($("setEquipBar")) $("setEquipBar").checked = eq.has("pullup_bar");
-    if ($("setEquipBands")) $("setEquipBands").checked = eq.has("bands");
+    document.querySelectorAll("[data-equip]").forEach((cb) => {
+      cb.checked = eq.has(cb.dataset.equip);
+    });
     if ($("setDailyMove")) $("setDailyMove").value = s.daily_move || "pushups";
     if ($("setDailyGoal")) $("setDailyGoal").value = Number(s.daily_100_goal || 100);
     if ($("setWeeklyGoal")) $("setWeeklyGoal").value = String(s.weekly_goal || 4);
@@ -2140,8 +2285,9 @@
       const role = $("setProfileRole")?.value === "hers" ? "hers" : "his";
       const lvl = $("setUserLevel")?.value === "beginner" ? "beginner" : "standard";
       const equipment = [];
-      if ($("setEquipBar")?.checked) equipment.push("pullup_bar");
-      if ($("setEquipBands")?.checked) equipment.push("bands");
+      document.querySelectorAll("[data-equip]").forEach((cb) => {
+        if (cb.checked) equipment.push(cb.dataset.equip);
+      });
       BW_PREBUILT_SELECTED = "";
       const res = await api("/api/settings", "POST", {
         profile_role: role,

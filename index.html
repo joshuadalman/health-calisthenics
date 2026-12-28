@@ -20,16 +20,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=22.3" />
-  <link rel="icon" href="./btl-icon.png?v=22.3" type="image/png" />
-  <link rel="stylesheet" href="./styles.css?v=22.3" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=22.4" />
+  <link rel="icon" href="./btl-icon.png?v=22.4" type="image/png" />
+  <link rel="stylesheet" href="./styles.css?v=22.4" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-lockup" aria-label="Built to Last">
-          <img src="./btl-icon.png?v=22.3" alt="Built to Last" class="brand-emblem-img" />
+          <img src="./btl-icon.png?v=22.4" alt="Built to Last" class="brand-emblem-img" />
           <div class="brand-wordmark">
             <span class="brand-title">BUILT TO LAST</span>
           </div>
@@ -58,7 +58,7 @@
         <div class="row-between" id="freestyleTopRow" style="margin-bottom:10px;align-items:center;">
           <div class="row" style="gap:8px;align-items:center;">
             <button type="button" class="btl-profile-chip" id="btnProfileChip" onclick="window.switchTab('settings')" title="Switch profile or settings">
-              <img src="./btl-his.png?v=22.3" alt="Profile" id="profileChipImg" />
+              <img src="./btl-his.png?v=22.4" alt="Profile" id="profileChipImg" />
               <span id="profileChipName">Joshua</span>
             </button>
             <span class="eyebrow">This Week</span>
@@ -179,7 +179,7 @@
             <h2 class="section-heading">Settings</h2>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge num" id="appVersionBadge">v22.3</span>
+            <span class="badge num" id="appVersionBadge">v22.4</span>
             <button class="btn btn-green btn-sm" id="btnCheckPwaUpdate" type="button">Check for Update</button>
             <button class="btn btn-sm" id="btnExportBackup" type="button">Export Backup</button>
             <button class="btn btn-sm" id="btnImportBackup" type="button">Import Backup</button>
@@ -212,16 +212,16 @@
               <span class="bw-field-label">Pick Your Profile</span>
               <div class="btl-role-grid" id="profileRoleGrid">
                 <button type="button" class="btl-role-card active" data-role="his" onclick="window._selectProfileRole('his')">
-                  <img src="./btl-his.png?v=22.3" alt="Him" class="btl-role-avatar" />
+                  <img src="./btl-his.png?v=22.4" alt="Buck" class="btl-role-avatar" />
                   <div>
-                    <div class="btl-role-title">Him</div>
+                    <div class="btl-role-title">Him (Buck)</div>
                     <div class="btl-role-sub">Regular Push-Ups</div>
                   </div>
                 </button>
                 <button type="button" class="btl-role-card" data-role="hers" onclick="window._selectProfileRole('hers')">
-                  <img src="./btl-hers.png?v=22.3" alt="Her" class="btl-role-avatar" />
+                  <img src="./btl-hers.png?v=22.4" alt="Doe" class="btl-role-avatar" />
                   <div>
-                    <div class="btl-role-title">Her</div>
+                    <div class="btl-role-title">Her (Doe)</div>
                     <div class="btl-role-sub">Knee Push-Ups</div>
                   </div>
                 </button>
@@ -242,16 +242,16 @@
               </div>
             </div>
             <div>
-              <span class="bw-field-label">My Equipment (Workouts Match What You Check)</span>
-              <div class="btl-equip-row">
-                <label class="btl-equip-pill">
-                  <input type="checkbox" id="setEquipBar" />
-                  <span>Pull-Up Bar</span>
-                </label>
-                <label class="btl-equip-pill">
-                  <input type="checkbox" id="setEquipBands" />
-                  <span>Resistance Bands</span>
-                </label>
+              <span class="bw-field-label">My Home Equipment (Workouts Tailor to What You Check)</span>
+              <div class="btl-equip-grid">
+                <label class="btl-equip-pill"><input type="checkbox" data-equip="pullup_bar" id="setEquipBar" /><span>Pull-Up Bar</span></label>
+                <label class="btl-equip-pill"><input type="checkbox" data-equip="bands" id="setEquipBands" /><span>Resistance Bands</span></label>
+                <label class="btl-equip-pill"><input type="checkbox" data-equip="dip_bars" id="setEquipDipBars" /><span>Dip Bars / Parallettes</span></label>
+                <label class="btl-equip-pill"><input type="checkbox" data-equip="pushup_bars" id="setEquipPushupBars" /><span>Push-Up Bars</span></label>
+                <label class="btl-equip-pill"><input type="checkbox" data-equip="rings" id="setEquipRings" /><span>Gymnastic Rings</span></label>
+                <label class="btl-equip-pill"><input type="checkbox" data-equip="ab_wheel" id="setEquipAbWheel" /><span>Ab Wheel</span></label>
+                <label class="btl-equip-pill"><input type="checkbox" data-equip="jump_rope" id="setEquipJumpRope" /><span>Jump Rope</span></label>
+                <label class="btl-equip-pill"><input type="checkbox" data-equip="vest" id="setEquipVest" /><span>Weighted Vest</span></label>
               </div>
             </div>
             <div class="grid-3">
@@ -343,8 +343,8 @@
     <button class="dock-btn" data-tab="run" type="button">Walk / Run</button>
   </nav>
 
-  <script src="./offline_seed.js?v=22.3"></script>
-  <script src="./offline_api.js?v=22.3"></script>
-  <script src="./app.js?v=22.3"></script>
+  <script src="./offline_seed.js?v=22.4"></script>
+  <script src="./offline_api.js?v=22.4"></script>
+  <script src="./app.js?v=22.4"></script>
 </body>
 </html>
