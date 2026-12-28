@@ -4879,6 +4879,49 @@ html[data-theme="light"] .bw-prebuilt-select {
 html[data-theme="light"] .us-forest-bar {
   background: rgba(236, 231, 219, 0.9);
 }
+.us-scale-panel {
+  padding: 10px 12px 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-theme="light"] .us-scale-panel {
+  background: rgba(236, 231, 219, 0.94);
+}
+.us-scale-track {
+  width: 100%;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--hairline-strong);
+  overflow: hidden;
+}
+html[data-theme="light"] .us-scale-track {
+  background: rgba(20, 26, 17, 0.12);
+}
+.us-scale-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4b7d42 0%, #22c55e 65%, #f5d78e 100%);
+  transition: width 0.35s ease;
+}
+.us-scale-fill.is-full {
+  box-shadow: 0 0 12px rgba(245, 215, 142, 0.7);
+}
+.us-scale-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+.us-scale-rule {
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
 
 .us-partner-grid {
   display: grid;

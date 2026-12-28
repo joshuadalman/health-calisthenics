@@ -20,16 +20,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=23.1" />
-  <link rel="icon" href="./btl-icon.png?v=23.1" type="image/png" />
-  <link rel="stylesheet" href="./styles.css?v=23.1" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=23.2" />
+  <link rel="icon" href="./btl-icon.png?v=23.2" type="image/png" />
+  <link rel="stylesheet" href="./styles.css?v=23.2" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-lockup" aria-label="Built to Last">
-          <img src="./btl-icon.png?v=23.1" alt="Built to Last" class="brand-emblem-img" />
+          <img src="./btl-icon.png?v=23.2" alt="Built to Last" class="brand-emblem-img" />
           <div class="brand-wordmark">
             <span class="brand-title">BUILT TO LAST</span>
           </div>
@@ -59,12 +59,11 @@
         <div class="row-between" id="freestyleTopRow" style="margin-bottom:10px;align-items:center;">
           <div class="row" style="gap:8px;align-items:center;">
             <button type="button" class="btl-profile-chip" id="btnProfileChip" onclick="window.switchTab('settings')" title="Profile &amp; Settings">
-              <img src="./btl-his.png?v=23.1" alt="Profile" id="profileChipImg" />
+              <img src="./btl-his.png?v=23.2" alt="Profile" id="profileChipImg" />
               <span id="profileChipName">Joshua</span>
             </button>
             <span class="eyebrow">This Week</span>
           </div>
-          <span class="badge num" id="weeklyGoalBadgeFs">0 / 4</span>
         </div>
         <div class="week-strip" id="missionWeekStrip"></div>
         <!-- Hidden on-demand countdown (only visible while timing a secs exercise) -->
@@ -155,20 +154,25 @@
     <!-- ==================== TAB 3: US (BUCK & DOE FOREST + MONTH CALENDAR) ==================== -->
     <section class="tab-panel" id="tab-us">
       <div class="stack" style="gap:16px;">
-        <!-- Living 8-Bit Buck & Doe Forest (Thrives as you stay active, fades when idle) -->
+        <!-- Living 8-Bit Forest (Real Buck & Doe icons + Glowing Star + 0-100% Scale) -->
         <div class="card stack" style="gap:12px;">
           <div class="row-between" id="usForestHeader" style="align-items:center;flex-wrap:wrap;gap:8px;">
             <div>
               <h2 class="card-title">Our Forest</h2>
-              <p class="card-sub" id="usForestSub">Stay active to keep the forest thriving together.</p>
+              <p class="card-sub" id="usForestSub">Stay active to light the star to 100%.</p>
             </div>
-            <span class="badge green num" id="usForestBadge">THRIVING</span>
+            <span class="badge green num" id="usForestBadge">0%</span>
           </div>
           <div class="us-forest-wrap" id="usForestWrap">
-            <canvas id="usForestCanvas" class="us-forest-canvas" width="320" height="140"></canvas>
-            <div class="us-forest-bar">
-              <span style="font-size:0.78rem;color:var(--muted);" id="usForestCaption">7-day vitality</span>
-              <span style="font-size:0.76rem;color:var(--muted);" id="usSyncStatus">Local mode · Couple Sync ready</span>
+            <canvas id="usForestCanvas" class="us-forest-canvas" width="480" height="220"></canvas>
+            <div class="us-scale-panel">
+              <div class="us-scale-track">
+                <div class="us-scale-fill" id="usScaleFill" style="width:0%;"></div>
+              </div>
+              <div class="us-scale-ticks num">
+                <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100% ★</span>
+              </div>
+              <div class="us-scale-rule" id="usForestRule"></div>
             </div>
           </div>
           <div class="us-partner-grid" id="usPartnerGrid"></div>
@@ -202,7 +206,7 @@
             <h2 class="section-heading">Settings</h2>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge num" id="appVersionBadge">v23.1</span>
+            <span class="badge num" id="appVersionBadge">v23.2</span>
             <button class="btn btn-green btn-sm" id="btnCheckPwaUpdate" type="button">Check for Update</button>
             <button class="btn btn-sm" id="btnExportBackup" type="button">Export Backup</button>
             <button class="btn btn-sm" id="btnImportBackup" type="button">Import Backup</button>
@@ -231,23 +235,35 @@
             </div>
           </div>
           <form id="settingsProfileForm" class="stack">
-            <div>
-              <span class="bw-field-label">Pick Your Profile</span>
-              <div class="btl-role-grid" id="profileRoleGrid">
-                <button type="button" class="btl-role-card active" data-role="his" onclick="window._selectProfileRole('his')">
-                  <img src="./btl-his.png?v=23.1" alt="Buck" class="btl-role-avatar" />
-                  <div>
+            <div class="grid-2">
+              <div>
+                <span class="bw-field-label">My Icon</span>
+                <div class="btl-role-grid" id="profileRoleGrid">
+                  <button type="button" class="btl-role-card active" data-role="his" onclick="window._selectProfileRole('his')">
+                    <img src="./btl-his.png?v=23.2" alt="Buck" class="btl-role-avatar" />
                     <div class="btl-role-title">Buck</div>
-                  </div>
-                </button>
-                <button type="button" class="btl-role-card" data-role="hers" onclick="window._selectProfileRole('hers')">
-                  <img src="./btl-hers.png?v=23.1" alt="Doe" class="btl-role-avatar" />
-                  <div>
+                  </button>
+                  <button type="button" class="btl-role-card" data-role="hers" onclick="window._selectProfileRole('hers')">
+                    <img src="./btl-hers.png?v=23.2" alt="Doe" class="btl-role-avatar" />
                     <div class="btl-role-title">Doe</div>
-                  </div>
-                </button>
+                  </button>
+                </div>
+                <input type="hidden" id="setProfileRole" value="his" />
               </div>
-              <input type="hidden" id="setProfileRole" value="his" />
+              <div>
+                <span class="bw-field-label">Partner Icon</span>
+                <div class="btl-role-grid" id="partnerRoleGrid">
+                  <button type="button" class="btl-role-card" data-partner="his" onclick="window._selectPartnerRole('his')">
+                    <img src="./btl-his.png?v=23.2" alt="Buck" class="btl-role-avatar" />
+                    <div class="btl-role-title">Buck</div>
+                  </button>
+                  <button type="button" class="btl-role-card active" data-partner="hers" onclick="window._selectPartnerRole('hers')">
+                    <img src="./btl-hers.png?v=23.2" alt="Doe" class="btl-role-avatar" />
+                    <div class="btl-role-title">Doe</div>
+                  </button>
+                </div>
+                <input type="hidden" id="setPartnerRole" value="hers" />
+              </div>
             </div>
             <div class="grid-2">
               <div class="field">
@@ -255,7 +271,7 @@
                 <input type="text" id="setAthleteName" placeholder="Joshua" />
               </div>
               <div class="field">
-                <label for="setWeeklyGoal">Days / Week Goal</label>
+                <label for="setWeeklyGoal">Weekly Active Days (for 100% Star)</label>
                 <select id="setWeeklyGoal">
                   <option value="3">3 Days / Week</option>
                   <option value="4" selected>4 Days / Week</option>
@@ -358,8 +374,8 @@
     <button class="dock-btn" data-tab="us" type="button">Us</button>
   </nav>
 
-  <script src="./offline_seed.js?v=23.1"></script>
-  <script src="./offline_api.js?v=23.1"></script>
-  <script src="./app.js?v=23.1"></script>
+  <script src="./offline_seed.js?v=23.2"></script>
+  <script src="./offline_api.js?v=23.2"></script>
+  <script src="./app.js?v=23.2"></script>
 </body>
 </html>

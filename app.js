@@ -478,8 +478,6 @@
 
   function renderToday() {
     const s = STATE.stats || {};
-    const wkText = `${s.weekly_sessions_count || 0} / ${s.weekly_goal || 4} wk`;
-    if ($("weeklyGoalBadgeFs")) $("weeklyGoalBadgeFs").textContent = wkText;
 
     const todayWd = Number(s.today_weekday ?? ((new Date().getDay() + 6) % 7));
     if (SELECTED_DAY_IDX === null) SELECTED_DAY_IDX = todayWd;
@@ -1482,54 +1480,94 @@
       if (d.date >= cut && d.date <= today && d.hit) activeSet.add(d.date);
     }
     const days = activeSet.size;
-    // Stage 0..4
-    const stage = days === 0 ? 0 : days === 1 ? 1 : days === 2 ? 2 : days === 3 ? 3 : 4;
-    return { days, stage };
+    const goal = Math.max(1, Number(STATE.settings?.weekly_goal || 4));
+    const pct = Math.min(100, Math.round((days / goal) * 100));
+    const perDay = Math.round(100 / goal);
+    const remaining = Math.max(0, goal - days);
+    const stage = pct === 0 ? 0 : pct < 40 ? 1 : pct < 70 ? 2 : pct < 100 ? 3 : 4;
+    return { days, goal, pct, perDay, remaining, stage };
   }
 
-  function drawPixelSprite(ctx, rows, x0, y0, ps, palette) {
+  const FOREST_SPRITES = { buck: null, doe: null };
+  (function preloadForestSprites() {
+    const bImg = new Image();
+    bImg.onload = () => { FOREST_SPRITES.buck = bImg; if (ACTIVE_TAB === "us") drawUsForest(); };
+    bImg.src = "./btl-buck-sprite.png?v=23.2";
+    const dImg = new Image();
+    dImg.onload = () => { FOREST_SPRITES.doe = dImg; if (ACTIVE_TAB === "us") drawUsForest(); };
+    dImg.src = "./btl-doe-sprite.png?v=23.2";
+  })();
+
+  function getPartnerRole(s) {
+    if (s?.partner_role === "his" || s?.partner_role === "hers") return s.partner_role;
+    return s?.profile_role === "hers" ? "his" : "hers";
+  }
+
+  function drawPixelStar(ctx, cx, cy, pct, frame) {
+    // Soft radial golden halo scaled directly by 0..100% vitality!
+    if (pct > 0) {
+      const intensity = pct / 100;
+      const pulse = pct >= 100 ? (frame % 4 === 0 ? 1.16 : frame % 4 === 2 ? 0.94 : 1.05) : 1.0;
+      const radius = (18 + intensity * 44) * pulse;
+      const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, radius);
+      grad.addColorStop(0, `rgba(255, 240, 178, ${(0.22 + intensity * 0.68).toFixed(2)})`);
+      grad.addColorStop(0.45, `rgba(245, 200, 96, ${(0.08 + intensity * 0.36).toFixed(2)})`);
+      grad.addColorStop(1, "rgba(245, 200, 96, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Authentic 8-bit 5-point pixel star matching btl-icon.png!
+    const rows = [
+      "....1....",
+      "....1....",
+      "...111...",
+      "111111111",
+      ".1111111.",
+      "..11111..",
+      "..11.11..",
+      ".11...11."
+    ];
+    const ps = 3;
+    const x0 = Math.round(cx - (9 * ps) / 2);
+    const y0 = Math.round(cy - (8 * ps) / 2);
+    const starCol = pct === 0
+      ? "#444a42"
+      : pct < 40
+        ? "#8f7a4e"
+        : pct < 75
+          ? "#d4b062"
+          : pct < 100
+            ? "#f2cf78"
+            : (frame % 2 === 0 ? "#fff4c2" : "#f5d78e");
+
+    ctx.fillStyle = starCol;
     for (let r = 0; r < rows.length; r++) {
-      const line = rows[r];
-      for (let c = 0; c < line.length; c++) {
-        const ch = line[c];
-        if (ch === "." || !palette[ch]) continue;
-        ctx.fillStyle = palette[ch];
-        ctx.fillRect(x0 + c * ps, y0 + r * ps, ps, ps);
+      for (let c = 0; c < rows[r].length; c++) {
+        if (rows[r][c] === "1") ctx.fillRect(x0 + c * ps, y0 + r * ps, ps, ps);
+      }
+    }
+
+    // Animated golden sparkle rays at 75%+ and full blazing rays at 100%!
+    if (pct >= 75) {
+      const rayCol = pct >= 100 ? "#fff4c2" : "rgba(245, 215, 142, 0.65)";
+      const dist = pct >= 100 && frame % 2 === 0 ? 22 : 18;
+      ctx.fillStyle = rayCol;
+      ctx.fillRect(cx - 1, cy - dist - 4, 3, 5);
+      ctx.fillRect(cx - 1, cy + dist, 3, 5);
+      ctx.fillRect(cx - dist - 4, cy - 1, 5, 3);
+      ctx.fillRect(cx + dist, cy - 1, 5, 3);
+      if (pct >= 100) {
+        const d2 = frame % 2 === 0 ? 15 : 13;
+        ctx.fillRect(cx - d2 - 2, cy - d2 - 2, 3, 3);
+        ctx.fillRect(cx + d2, cy - d2 - 2, 3, 3);
+        ctx.fillRect(cx - d2 - 2, cy + d2, 3, 3);
+        ctx.fillRect(cx + d2, cy + d2, 3, 3);
       }
     }
   }
-
-  const PIXEL_BUCK = [
-    "....G..G..G...",
-    ".....G.G.G....",
-    "......GG......",
-    "....KK..KK....",
-    "...KWWKKKK....",
-    "....KKWWKWWK..",
-    ".....KKWKKWWK.",
-    ".K....KKWWKK..",
-    ".KK...KKKK....",
-    "..KKKKKKKK....",
-    "..KKKKKKKK....",
-    "...KK..KK.....",
-    "...K....K....."
-  ];
-
-  const PIXEL_DOE = [
-    "..............",
-    "..............",
-    "..............",
-    "....KK..KK....",
-    "...KKKKWWK....",
-    ".KWWKKWWKK....",
-    ".KWWKKWKK.....",
-    "..KKWWKK....K.",
-    "....KKKK...KK.",
-    "....KKGGKKK...",
-    "....KGGKKKK...",
-    ".....KK..KK...",
-    ".....K....K..."
-  ];
 
   function drawUsForest() {
     const canvas = $("usForestCanvas");
@@ -1538,132 +1576,152 @@
     ctx.imageSmoothingEnabled = false;
     const W = canvas.width;
     const H = canvas.height;
-    const { stage } = computeSevenDayVitality();
+    const { pct, stage } = computeSevenDayVitality();
     const f = FOREST_FRAME;
 
-    // Sky palette shifts from faded gray (stage 0) → lush deep starry twilight (stage 4)
-    const skyColors = ["#1c1e1d", "#182019", "#132219", "#0f2018", "#0c1b15"];
-    const hillBack = ["#242624", "#212b1f", "#1e301d", "#1b361c", "#183d1b"];
-    const hillFront = ["#2a2c29", "#263322", "#223b20", "#1f4520", "#1c5021"];
-    const groundCol = ["#262724", "#23301f", "#1f391d", "#1d441d", "#1b4e1e"];
+    // Sky palette shifts from faded gray (0%) → lush starry woodland twilight (100%)
+    const skyColors = ["#1c1e1d", "#18211a", "#132319", "#0f2218", "#0b1c14"];
+    const hillBack = ["#242624", "#212c20", "#1d321d", "#1a3a1c", "#17421b"];
+    const hillFront = ["#2a2c29", "#253522", "#213f20", "#1e4b20", "#1b5822"];
+    const groundCol = ["#262724", "#23321f", "#1e3c1d", "#1c491d", "#1a561f"];
 
     ctx.fillStyle = skyColors[stage];
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle pixel stars (appear stage 2+)
+    // Subtle background night stars (appear at 40%+)
     if (stage >= 2) {
-      const stars = [[28, 16], [70, 24], [118, 14], [210, 18], [260, 26], [295, 14], [48, 36], [244, 38]];
+      const stars = [[34, 20], [88, 34], [148, 18], [332, 22], [396, 36], [446, 18], [62, 54], [418, 56], [176, 48], [306, 46]];
       stars.forEach(([sx, sy], i) => {
-        const twinkle = (f + i) % 4 === 0 ? "#c4aa78" : "#f3efe4";
-        ctx.fillStyle = twinkle;
+        ctx.fillStyle = (f + i) % 4 === 0 ? "#c4aa78" : "#f3efe4";
         ctx.fillRect(sx, sy, 2, 2);
       });
     }
 
-    // Center Pixel Star above Buck & Doe (bright gold at stage 3+, glowing pulse at stage 4!)
-    if (stage >= 3) {
-      const starCol = stage === 4 && f % 2 === 0 ? "#f5d78e" : "#c4aa78";
-      const sx = 158, sy = 20;
-      ctx.fillStyle = starCol;
-      ctx.fillRect(sx + 2, sy, 2, 10);
-      ctx.fillRect(sx - 2, sy + 4, 10, 2);
-      ctx.fillRect(sx, sy + 2, 6, 6);
-    }
+    // Center Pixel Star above both deer — glows brighter as 0% → 100%!
+    drawPixelStar(ctx, Math.round(W / 2), 42, pct, f);
 
-    // Distant rolling hills (contour feel)
+    // Rolling woodland ridges
     ctx.fillStyle = hillBack[stage];
     for (let x = 0; x < W; x += 4) {
-      const y = 78 + Math.round(Math.sin(x * 0.025) * 10);
+      const y = 122 + Math.round(Math.sin(x * 0.017) * 14);
       ctx.fillRect(x, y, 4, H - y);
     }
     ctx.fillStyle = hillFront[stage];
     for (let x = 0; x < W; x += 4) {
-      const y = 94 + Math.round(Math.cos(x * 0.03 + 1) * 7);
+      const y = 144 + Math.round(Math.cos(x * 0.02 + 1) * 10);
       ctx.fillRect(x, y, 4, H - y);
     }
 
     // Meadow ground
     ctx.fillStyle = groundCol[stage];
-    ctx.fillRect(0, 106, W, H - 106);
+    ctx.fillRect(0, 162, W, H - 162);
 
-    // Flowing brook (stage 3+)
+    // Flowing woodland brook (70%+)
     if (stage >= 3) {
       ctx.fillStyle = "#2b6b7a";
-      ctx.fillRect(0, 126, W, 8);
+      ctx.fillRect(0, 198, W, 12);
       ctx.fillStyle = "#62b5c9";
-      for (let x = ((f * 6) % 24) - 24; x < W; x += 24) {
-        ctx.fillRect(x, 128, 10, 2);
-        ctx.fillRect(x + 12, 131, 6, 2);
+      for (let x = ((f * 8) % 32) - 32; x < W; x += 32) {
+        ctx.fillRect(x, 201, 14, 3);
+        ctx.fillRect(x + 16, 205, 8, 3);
       }
     }
 
-    // Pine trees (bare dark trunks at stage 0, full vibrant pines at stage 2-4!)
-    const trees = [22, 54, 86, 234, 266, 296];
-    const leafCol = stage === 0 ? "#363834" : stage === 1 ? "#2b4227" : stage === 2 ? "#275225" : "#226b2a";
-    const hiCol = stage >= 3 ? "#348a3b" : leafCol;
+    // Pine trees framing left & right edges (bare winter trunks at 0%, vibrant evergreens up to 100%)
+    const trees = [26, 64, 104, 376, 416, 454];
+    const leafCol = stage === 0 ? "#363834" : stage === 1 ? "#2b4227" : stage === 2 ? "#265524" : "#216e2a";
+    const hiCol = stage >= 3 ? "#34913d" : leafCol;
     trees.forEach((tx, idx) => {
-      const th = idx % 2 === 0 ? 34 : 26;
-      const base = 108;
+      const th = idx % 2 === 0 ? 52 : 40;
+      const base = 166;
       ctx.fillStyle = "#4a3828";
-      ctx.fillRect(tx - 2, base - 8, 4, 8);
+      ctx.fillRect(tx - 3, base - 12, 6, 12);
       if (stage === 0) {
-        // Bare winter branches
         ctx.fillStyle = "#474a45";
-        ctx.fillRect(tx - 1, base - th, 2, th - 6);
-        ctx.fillRect(tx - 6, base - th + 8, 12, 2);
-        ctx.fillRect(tx - 8, base - th + 16, 16, 2);
+        ctx.fillRect(tx - 1, base - th, 3, th - 8);
+        ctx.fillRect(tx - 9, base - th + 12, 18, 3);
+        ctx.fillRect(tx - 12, base - th + 24, 24, 3);
       } else {
         ctx.fillStyle = leafCol;
-        ctx.fillRect(tx - 4, base - th, 8, 6);
-        ctx.fillRect(tx - 8, base - th + 6, 16, 8);
-        ctx.fillRect(tx - 12, base - th + 14, 24, 10);
+        ctx.fillRect(tx - 6, base - th, 12, 10);
+        ctx.fillRect(tx - 12, base - th + 10, 24, 12);
+        ctx.fillRect(tx - 18, base - th + 22, 36, 14);
         ctx.fillStyle = hiCol;
-        ctx.fillRect(tx - 2, base - th + 2, 4, 4);
-        ctx.fillRect(tx - 6, base - th + 8, 6, 4);
+        ctx.fillRect(tx - 3, base - th + 3, 6, 6);
+        ctx.fillRect(tx - 9, base - th + 13, 9, 6);
       }
     });
 
-    // Wildflowers (stage 3+)
+    // Wildflowers (70%+)
     if (stage >= 3) {
-      const flowers = [[40, 114], [76, 118], [108, 116], [216, 116], [250, 119], [282, 114]];
+      const flowers = [[44, 178], [92, 184], [134, 180], [346, 180], [392, 185], [438, 178]];
       flowers.forEach(([fx, fy], i) => {
         ctx.fillStyle = i % 2 === 0 ? "#e8c670" : "#f3efe4";
-        ctx.fillRect(fx, fy, 3, 3);
+        ctx.fillRect(fx, fy, 4, 4);
       });
     }
 
-    // Campfire between Buck & Doe
-    const cx = 156, cy = 112;
+    // Campfire between the two icons
+    const cx = Math.round(W / 2), cy = 176;
     ctx.fillStyle = "#5c4a38";
-    ctx.fillRect(cx - 4, cy + 2, 14, 3);
+    ctx.fillRect(cx - 10, cy + 2, 20, 4);
     ctx.fillStyle = "#6e6a62";
-    ctx.fillRect(cx - 6, cy + 4, 4, 3);
-    ctx.fillRect(cx + 8, cy + 4, 4, 3);
+    ctx.fillRect(cx - 13, cy + 5, 6, 4);
+    ctx.fillRect(cx + 7, cy + 5, 6, 4);
     if (stage >= 1) {
       const flicker = f % 2 === 0;
+      const flameH = stage >= 3 ? 12 : stage >= 2 ? 9 : 5;
       ctx.fillStyle = "#d95b26";
-      ctx.fillRect(cx, cy - (stage >= 2 ? 4 : 1), 6, stage >= 2 ? 6 : 3);
+      ctx.fillRect(cx - 5, cy - flameH + 2, 10, flameH);
       ctx.fillStyle = "#f5b841";
-      ctx.fillRect(cx + (flicker ? 1 : 2), cy - (stage >= 2 ? 7 : 2), 3, stage >= 2 ? 5 : 2);
+      ctx.fillRect(cx - 2 + (flicker ? -1 : 1), cy - flameH - 2, 5, Math.max(4, flameH - 2));
     }
 
-    // Draw Buck (left) and Doe (right) — closer together as vitality rises!
-    const sep = stage === 0 ? 34 : stage <= 2 ? 22 : 14;
-    const bob = f % 4 === 0 ? -1 : 0;
-    const pal = { K: "#0a0a0a", W: "#f3f1eb", G: "#c49a52" };
-    drawPixelSprite(ctx, PIXEL_BUCK, 152 - sep - 28, 82 + bob, 2, pal);
-    drawPixelSprite(ctx, PIXEL_DOE, 168 + sep, 82 + (f % 4 === 2 ? -1 : 0), 2, pal);
+    // Draw the ACTUAL official Buck/Doe sprites facing each other under the star!
+    // Supports Buck+Doe, Buck+Buck, or Doe+Doe automatically based on chosen icons!
+    const s = STATE?.settings || {};
+    const leftKey = s.profile_role === "hers" ? "doe" : "buck";
+    const rightKey = getPartnerRole(s) === "hers" ? "doe" : "buck";
+    const leftImg = FOREST_SPRITES[leftKey];
+    const rightImg = FOREST_SPRITES[rightKey];
 
-    // Fireflies (stage 4!)
-    if (stage === 4) {
+    const scale = 0.62;
+    const groundY = 180;
+    const gap = stage === 0 ? 36 : stage <= 2 ? 26 : 18;
+    const leftBob = f % 4 === 0 ? -1 : 0;
+    const rightBob = f % 4 === 2 ? -1 : 0;
+
+    if (leftImg) {
+      const lw = Math.round(leftImg.width * scale);
+      const lh = Math.round(leftImg.height * scale);
+      const lx = cx - gap - lw;
+      const ly = groundY - lh + leftBob;
+      ctx.drawImage(leftImg, lx, ly, lw, lh);
+    }
+    if (rightImg) {
+      const rw = Math.round(rightImg.width * scale);
+      const rh = Math.round(rightImg.height * scale);
+      const rx = cx + gap;
+      const ry = groundY - rh + rightBob;
+      ctx.save();
+      ctx.translate(rx + rw, ry);
+      ctx.scale(-1, 1);
+      ctx.drawImage(rightImg, 0, 0, rw, rh);
+      ctx.restore();
+    }
+
+    // Golden fireflies dancing at 100%!
+    if (pct >= 100) {
       const flies = [
-        [100 + ((f * 3) % 16), 66 + (f % 2) * 3],
-        [205 - ((f * 2) % 14), 60 + ((f + 1) % 2) * 4],
-        [145 + (f % 3) * 4, 48 - (f % 2) * 2],
-        [178 - (f % 3) * 3, 54 + (f % 2) * 2]
+        [124 + ((f * 5) % 24), 108 + (f % 2) * 5],
+        [334 - ((f * 4) % 22), 98 + ((f + 1) % 2) * 6],
+        [204 + (f % 3) * 6, 76 - (f % 2) * 3],
+        [268 - (f % 3) * 5, 82 + (f % 2) * 3],
+        [164 + ((f * 3) % 18), 132 - (f % 2) * 4],
+        [308 - ((f * 3) % 18), 128 + (f % 2) * 4]
       ];
-      ctx.fillStyle = "#f5d78e";
-      flies.forEach(([fx, fy]) => ctx.fillRect(fx, fy, 2, 2));
+      ctx.fillStyle = "#fff4c2";
+      flies.forEach(([fx, fy]) => ctx.fillRect(fx, fy, 3, 3));
     }
   }
 
@@ -1721,30 +1779,35 @@
     if ($("usForestWrap")) $("usForestWrap").style.display = showForest ? "" : "none";
 
     if (showForest) {
-      const { days, stage } = computeSevenDayVitality();
-      const stageMeta = [
-        { badge: "FADING", sub: "The woods are quiet — log a workout or walk to light the fire." },
-        { badge: "SPARK LIT", sub: "A spark is lit — keep showing up to grow the meadow." },
-        { badge: "GROWING", sub: "The meadow is waking up — steady progress!" },
-        { badge: "ALIVE", sub: "Strong & steady — your forest is alive!" },
-        { badge: "THRIVING", sub: "Built to Last — your forest is thriving!" }
-      ][stage];
-
+      const { days, goal, pct, perDay, remaining } = computeSevenDayVitality();
       if ($("usForestBadge")) {
-        $("usForestBadge").textContent = stageMeta.badge;
-        $("usForestBadge").className = `badge num ${stage >= 3 ? "green" : ""}`;
+        $("usForestBadge").textContent = pct >= 100 ? "100% ★" : `${pct}%`;
+        $("usForestBadge").className = `badge num ${pct >= 75 ? "green" : ""}`;
       }
-      if ($("usForestSub")) $("usForestSub").textContent = stageMeta.sub;
-      if ($("usForestCaption")) $("usForestCaption").textContent = `${days} of last 7 days active`;
+      if ($("usForestSub")) {
+        $("usForestSub").textContent = pct >= 100
+          ? "100% reached — star at full glow!"
+          : `Forest health: ${pct}% — reach 100% to light the star to full glow.`;
+      }
+      if ($("usScaleFill")) {
+        $("usScaleFill").style.width = `${pct}%`;
+        $("usScaleFill").classList.toggle("is-full", pct >= 100);
+      }
+      if ($("usForestRule")) {
+        $("usForestRule").innerHTML = pct >= 100
+          ? `<strong>${days} of ${goal} active days</strong> in the last 7 days (+${perDay}% per active day). Any workout, walk/run, or finished daily goal keeps your star glowing.`
+          : `<strong>${days} of ${goal} active days</strong> in the last 7 days (+${perDay}% per active day). Log a workout, walk/run, or finish your daily goal — <strong>${remaining} more ${remaining === 1 ? "day" : "days"} for 100% ★</strong>.`;
+      }
       drawUsForest();
     } else {
       stopForestAnim();
     }
 
-    // Partner Cards (Your live card + Partner card ready for live sync)
+    // Partner Cards (Your live card + Partner card — strictly follows your Settings display choice, no weekly badge!)
     const grid = $("usPartnerGrid");
     if (grid) {
       const myRole = s.profile_role === "hers" ? "hers" : "his";
+      const partnerRole = getPartnerRole(s);
       const myName = s.athlete_name || (myRole === "hers" ? "Doe" : "Buck");
       const displayMode = s.us_display_mode || "all";
       const today = STATE.stats?.today || todayISO();
@@ -1755,42 +1818,28 @@
       const dailyGoal = Number(dc.goal || s.daily_100_goal || 100);
       const dailyHit = dailyTotal >= dailyGoal;
       const didWorkoutToday = todaySessions.length > 0 || todayRuns.length > 0;
-      const wkCount = STATE.stats?.weekly_sessions_count || 0;
-      const wkGoal = STATE.stats?.weekly_goal || 4;
 
-      let badgeText = "";
-      let badgeGreen = false;
       let myStatus = "";
       let cardActive = false;
 
       if (displayMode === "none") {
-        badgeText = "Hidden";
-        myStatus = "Activity display is turned off in Settings.";
+        myStatus = "Hidden (turned off in Settings)";
       } else if (displayMode === "workouts_days") {
-        badgeText = `${wkCount}/${wkGoal} days this wk`;
-        badgeGreen = didWorkoutToday;
         cardActive = didWorkoutToday;
         myStatus = didWorkoutToday ? "Worked out today ✓" : "No workout logged today";
       } else if (displayMode === "workouts_detail") {
-        badgeText = `${wkCount}/${wkGoal} days this wk`;
-        badgeGreen = didWorkoutToday;
         cardActive = didWorkoutToday;
         const parts = [];
         if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
         if (todaySessions.length) parts.push(todaySessions[0].template_name);
         myStatus = parts.length ? parts.join(" · ") : "No workout logged today";
       } else if (displayMode === "daily_only") {
-        badgeText = dailyHit ? "Daily ✓" : `${dailyTotal}/${dailyGoal}`;
-        badgeGreen = dailyHit;
         cardActive = dailyHit;
         myStatus = dailyHit
           ? `Completed ${dailyTotal}/${dailyGoal} ${dc.move_short || "Daily"} ✓`
           : `${dailyTotal}/${dailyGoal} ${dc.move_short || "Daily"} today`;
       } else {
-        const didToday = didWorkoutToday || dailyHit;
-        badgeText = `${wkCount}/${wkGoal} days this wk`;
-        badgeGreen = didToday;
-        cardActive = didToday;
+        cardActive = didWorkoutToday || dailyHit;
         const parts = [];
         if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
         if (todaySessions.length) parts.push(todaySessions[0].template_name);
@@ -1800,21 +1849,17 @@
 
       const myCard = `
         <div class="us-partner-card ${cardActive ? "is-active-today" : ""}">
-          <img src="./btl-${myRole}.png?v=23.1" alt="${esc(myName)}" />
+          <img src="./btl-${myRole}.png?v=23.2" alt="${esc(myName)}" />
           <div style="min-width:0;flex:1;">
-            <div class="row-between" style="gap:6px;">
-              <strong style="font-size:0.94rem;">${esc(myName)} (You)</strong>
-              <span class="badge num ${badgeGreen ? "green" : ""}">${esc(badgeText)}</span>
-            </div>
-            <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">${esc(myStatus)}</div>
+            <strong style="font-size:0.94rem;">${esc(myName)} (You)</strong>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(myStatus)}</div>
           </div>
         </div>`;
 
-      const partnerRole = myRole === "his" ? "hers" : "his";
       const partnerTitle = partnerRole === "hers" ? "Doe" : "Buck";
       const partnerCard = `
         <div class="us-partner-card">
-          <img src="./btl-${partnerRole}.png?v=23.1" alt="${esc(partnerTitle)}" />
+          <img src="./btl-${partnerRole}.png?v=23.2" alt="${esc(partnerTitle)}" />
           <div style="min-width:0;flex:1;">
             <div class="row-between" style="gap:6px;">
               <strong style="font-size:0.94rem;">${esc(partnerTitle)}</strong>
@@ -1824,7 +1869,7 @@
           </div>
         </div>`;
 
-      grid.innerHTML = myRole === "his" ? myCard + partnerCard : partnerCard + myCard;
+      grid.innerHTML = myCard + partnerCard;
     }
 
     renderUsCalendar();
@@ -1972,7 +2017,7 @@
   window._selectProfileRole = (role) => {
     const r = role === "hers" ? "hers" : "his";
     if ($("setProfileRole")) $("setProfileRole").value = r;
-    document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === r));
+    document.querySelectorAll("#profileRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === r));
     if (r === "hers") {
       if ($("setDailyMove") && $("setDailyMove").value === "pushups") $("setDailyMove").value = "knee_pushups";
       if ($("setDailyGoal") && Number($("setDailyGoal").value) === 100) $("setDailyGoal").value = "30";
@@ -1982,14 +2027,23 @@
     }
   };
 
+  window._selectPartnerRole = (role) => {
+    const r = role === "hers" ? "hers" : "his";
+    if ($("setPartnerRole")) $("setPartnerRole").value = r;
+    document.querySelectorAll("#partnerRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.partner === r));
+  };
+
   function renderSettings() {
     const s = STATE.settings || {};
     const role = s.profile_role === "hers" ? "hers" : "his";
-    const avatarSrc = role === "hers" ? "./btl-hers.png?v=23.1" : "./btl-his.png?v=23.1";
+    const pRole = getPartnerRole(s);
+    const avatarSrc = role === "hers" ? "./btl-hers.png?v=23.2" : "./btl-his.png?v=23.2";
     if ($("profileChipImg")) $("profileChipImg").src = avatarSrc;
     if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Doe" : "Buck");
     if ($("setProfileRole")) $("setProfileRole").value = role;
-    document.querySelectorAll(".btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === role));
+    if ($("setPartnerRole")) $("setPartnerRole").value = pRole;
+    document.querySelectorAll("#profileRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === role));
+    document.querySelectorAll("#partnerRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.partner === pRole));
     if ($("setAthleteName")) $("setAthleteName").value = s.athlete_name || "Joshua";
     if ($("setDailyMove")) $("setDailyMove").value = s.daily_move || "pushups";
     if ($("setDailyGoal")) $("setDailyGoal").value = Number(s.daily_100_goal || 100);
@@ -2130,9 +2184,11 @@
     $("settingsProfileForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const role = $("setProfileRole")?.value === "hers" ? "hers" : "his";
+      const pRole = $("setPartnerRole")?.value === "hers" ? "hers" : "his";
       const dailyGoalVal = Math.max(5, Math.min(500, Number($("setDailyGoal")?.value || 100)));
       const res = await api("/api/settings", "POST", {
         profile_role: role,
+        partner_role: pRole,
         athlete_name: $("setAthleteName").value.trim() || (role === "hers" ? "Doe" : "Buck"),
         daily_move: $("setDailyMove")?.value || "pushups",
         daily_100_goal: dailyGoalVal,
