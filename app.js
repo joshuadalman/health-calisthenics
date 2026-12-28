@@ -197,6 +197,7 @@
       renderUsTab();
       if (STATE?.settings?.show_forest_anim !== false) startForestAnim();
       else stopForestAnim();
+      runCoupleSync(true);
     } else {
       stopForestAnim();
     }
@@ -994,6 +995,7 @@
     BW_OPEN_ADD_SET = null;
     setDraft(iso, null);
     renderAll();
+    runCoupleSync(true);
     showToast(`Saved to ${fmtLongDate(iso)} ✓`);
   };
 
@@ -1097,6 +1099,7 @@
     STATE = res.state;
     playTone(880, 90, 1);
     renderAll();
+    runCoupleSync(true);
     const matched = getDailyExercisesConfig().find((x) => x.id === targetKind);
     showToast(`+${n} ${matched?.name || "reps"} logged ✓`);
   };
@@ -1114,6 +1117,7 @@
     const res = await api("/api/daily_challenge", "POST", { action: "undo", kind: targetKind, log_date: logDate });
     STATE = res.state;
     renderAll();
+    runCoupleSync(true);
     showToast("Undid last daily log.");
   };
 
@@ -1564,26 +1568,151 @@
 
     const days = activeSet.size;
     const goal = Math.max(1, Number(STATE.settings?.weekly_goal || 4));
-    const pct = Math.min(100, Math.round((days / goal) * 100));
+    const myPct = Math.min(100, Math.round((days / goal) * 100));
     const perDay = Math.round(100 / goal);
     const remaining = Math.max(0, goal - days);
+
+    // If partner is synced, average both percentages for the combined Forest Star!
+    let pct = myPct;
+    let partnerPct = null;
+    let partnerLinked = false;
+    if (PARTNER_SNAPSHOT) {
+      partnerLinked = true;
+      const updatedMs = Date.parse(PARTNER_SNAPSHOT.updated_at || "");
+      const isTooOld = Number.isFinite(updatedMs) && (Date.now() - updatedMs > 7 * 86400000);
+      partnerPct = isTooOld ? 0 : Math.max(0, Math.min(100, Number(PARTNER_SNAPSHOT.vitality_pct || 0)));
+      pct = Math.round((myPct + partnerPct) / 2);
+    }
+
     const stage = pct === 0 ? 0 : pct < 40 ? 1 : pct < 70 ? 2 : pct < 100 ? 3 : 4;
-    return { days, goal, pct, perDay, remaining, stage, ruleMode };
+    return { days, goal, pct, myPct, partnerPct, partnerLinked, perDay, remaining, stage, ruleMode };
   }
+
+  let PARTNER_SNAPSHOT = null;
+  let LAST_SYNC_STATE = "idle";
 
   const FOREST_SPRITES = { buck: null, doe: null };
   (function preloadForestSprites() {
     const bImg = new Image();
     bImg.onload = () => { FOREST_SPRITES.buck = bImg; if (ACTIVE_TAB === "us") drawUsForest(); };
-    bImg.src = "./btl-buck-sprite.png?v=23.4";
+    bImg.src = "./btl-buck-sprite.png?v=24.0";
     const dImg = new Image();
     dImg.onload = () => { FOREST_SPRITES.doe = dImg; if (ACTIVE_TAB === "us") drawUsForest(); };
-    dImg.src = "./btl-doe-sprite.png?v=23.4";
+    dImg.src = "./btl-doe-sprite.png?v=24.0";
   })();
 
   function getPartnerRole(s) {
-    if (s?.partner_role === "his" || s?.partner_role === "hers") return s.partner_role;
+    if (PARTNER_SNAPSHOT && (PARTNER_SNAPSHOT.icon === "his" || PARTNER_SNAPSHOT.icon === "hers")) {
+      return PARTNER_SNAPSHOT.icon;
+    }
     return s?.profile_role === "hers" ? "his" : "hers";
+  }
+
+  function fmtSyncAgo(isoStr) {
+    const ms = Date.parse(isoStr || "");
+    if (!Number.isFinite(ms)) return "synced";
+    const mins = Math.max(0, Math.round((Date.now() - ms) / 60000));
+    if (mins < 1) return "just now";
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.round(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.round(hrs / 24)}d ago`;
+  }
+
+  function buildMyDisplaySummary() {
+    const s = STATE?.settings || {};
+    const myRole = s.profile_role === "hers" ? "hers" : "his";
+    const myName = s.athlete_name || (myRole === "hers" ? "Doe" : "Buck");
+    const flags = getUsDisplayFlags(s);
+    const today = STATE.stats?.today || todayISO();
+    const todaySessions = (STATE.sessions || []).filter((x) => x.session_date === today);
+    const todayRuns = (STATE.run_logs || []).filter((x) => x.run_date === today);
+    const dc = STATE.stats?.daily_challenge || {};
+    const dailyItems = Array.isArray(dc.items) && dc.items.length ? dc.items : [];
+    const dailyAllHit = Boolean(dc.all_hit_today);
+    const didWorkoutToday = todaySessions.length > 0 || todayRuns.length > 0;
+
+    let myStatus = "";
+    let cardActive = false;
+    if (!flags.showDays && !flags.showDetails && !flags.showDaily) {
+      myStatus = "Hidden";
+    } else {
+      const parts = [];
+      if (flags.showDetails) {
+        if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
+        if (todaySessions.length) parts.push(todaySessions[0].template_name);
+        if (didWorkoutToday) cardActive = true;
+      } else if (flags.showDays) {
+        parts.push(didWorkoutToday ? "Worked out today ✓" : "No workout today");
+        if (didWorkoutToday) cardActive = true;
+      }
+      if (flags.showDaily) {
+        if (dailyItems.length) {
+          parts.push(dailyItems.map((it) => `${it.today_total}/${it.goal} ${it.name}${it.hit ? "✓" : ""}`).join(" · "));
+        }
+        if (dailyAllHit) cardActive = true;
+      }
+      myStatus = parts.length ? parts.join(" · ") : "Nothing logged yet today";
+    }
+    return { myRole, myName, today, myStatus, cardActive };
+  }
+
+  async function runCoupleSync(silent = true) {
+    if (!window.CoupleSync || !STATE) return;
+    const code = window.CoupleSync.normalizeCode(STATE.settings?.couple_code || "");
+    if (!code) {
+      PARTNER_SNAPSHOT = null;
+      LAST_SYNC_STATE = "local";
+      updateSyncStatusUI();
+      if (ACTIVE_TAB === "us") renderUsTab();
+      return;
+    }
+    if (!PARTNER_SNAPSHOT) {
+      PARTNER_SNAPSHOT = window.CoupleSync.loadPartnerCache(code);
+    }
+    const mine = buildMyDisplaySummary();
+    const vit = computeSevenDayVitality();
+    const res = await window.CoupleSync.syncNow(code, {
+      display_name: mine.myName,
+      icon: mine.myRole,
+      today_date: mine.today,
+      today_status: mine.myStatus,
+      active_today: mine.cardActive,
+      vitality_pct: vit.myPct
+    });
+    if (res.partner) PARTNER_SNAPSHOT = res.partner;
+    else if (res.ok) PARTNER_SNAPSHOT = null;
+    LAST_SYNC_STATE = res.ok ? (PARTNER_SNAPSHOT ? "linked" : "waiting") : (res.reason || "error");
+    updateSyncStatusUI();
+    if (ACTIVE_TAB === "us") renderUsTab();
+    if (!silent) {
+      if (res.reason === "table_missing") showToast("Run supabase_couple_sync.sql once in Supabase SQL Editor first.");
+      else if (res.reason === "offline") showToast("Offline — will sync automatically when back online.");
+      else if (res.ok && PARTNER_SNAPSHOT) showToast(`Synced with ${PARTNER_SNAPSHOT.display_name || "partner"} ✓`);
+      else if (res.ok) showToast(`Code ${code} saved — waiting for partner to enter it.`);
+      else showToast("Sync paused — will retry when online.");
+    }
+  }
+
+  function updateSyncStatusUI() {
+    const code = window.CoupleSync ? window.CoupleSync.normalizeCode(STATE?.settings?.couple_code || "") : "";
+    const statusEl = $("settingsSyncStatus");
+    const syncBtn = $("btnUsSyncNow");
+    if (syncBtn) syncBtn.style.display = code ? "" : "none";
+    if (!statusEl) return;
+    if (!code) {
+      statusEl.textContent = "Enter the same code on both phones to sync icons, chosen status, and average your Forest % together. Leave blank for local-only mode.";
+      return;
+    }
+    if (LAST_SYNC_STATE === "table_missing") {
+      statusEl.textContent = "Setup needed: run supabase_couple_sync.sql once in your Supabase SQL Editor to activate sync.";
+    } else if (PARTNER_SNAPSHOT) {
+      statusEl.textContent = `Synced with ${PARTNER_SNAPSHOT.display_name || (PARTNER_SNAPSHOT.icon === "hers" ? "Doe" : "Buck")} (${fmtSyncAgo(PARTNER_SNAPSHOT.updated_at)}) ✓`;
+    } else if (LAST_SYNC_STATE === "offline") {
+      statusEl.textContent = `Code ${code} active (offline — will sync when online).`;
+    } else {
+      statusEl.textContent = `Code ${code} active — waiting for your partner to enter the same code in Settings.`;
+    }
   }
 
   function drawPixelStar(ctx, cx, cy, pct, frame) {
@@ -1912,8 +2041,11 @@
     if ($("usForestHeader")) $("usForestHeader").style.display = showForest ? "" : "none";
     if ($("usForestWrap")) $("usForestWrap").style.display = showForest ? "" : "none";
 
+    const code = window.CoupleSync ? window.CoupleSync.normalizeCode(s.couple_code || "") : "";
+    if ($("btnUsSyncNow")) $("btnUsSyncNow").style.display = code ? "" : "none";
+
     if (showForest) {
-      const { days, goal, pct, perDay, remaining, ruleMode } = computeSevenDayVitality();
+      const { days, goal, pct, myPct, partnerPct, partnerLinked, remaining, ruleMode } = computeSevenDayVitality();
       if ($("usForestBadge")) {
         $("usForestBadge").textContent = pct >= 100 ? "100% ★" : `${pct}%`;
         $("usForestBadge").className = `badge num ${pct >= 75 ? "green" : ""}`;
@@ -1921,7 +2053,9 @@
       if ($("usForestSub")) {
         $("usForestSub").textContent = pct >= 100
           ? "100% reached — star at full glow!"
-          : `Forest health: ${pct}% — reach 100% to light the star to full glow.`;
+          : partnerLinked
+            ? `Combined Forest health: ${pct}% (average of both of you).`
+            : `Forest health: ${pct}% — reach 100% to light the star to full glow.`;
       }
       if ($("usScaleFill")) {
         $("usScaleFill").style.width = `${pct}%`;
@@ -1929,74 +2063,67 @@
       }
       if ($("usForestRule")) {
         const ruleDesc = describeForestRule(ruleMode, goal);
+        const partnerLabel = PARTNER_SNAPSHOT?.display_name || (getPartnerRole(s) === "hers" ? "Doe" : "Buck");
+        const avgLine = partnerLinked
+          ? `<strong>Combined ${pct}%</strong> (You: ${myPct}% · ${esc(partnerLabel)}: ${partnerPct}%) — `
+          : "";
         $("usForestRule").innerHTML = pct >= 100
-          ? `<strong>${days} of ${goal} days</strong> in the last 7 days — ${esc(ruleDesc)}`
-          : `<strong>${days} of ${goal} days</strong> in the last 7 days (<strong>${remaining} more ${remaining === 1 ? "day" : "days"} for 100% ★</strong>). ${esc(ruleDesc)}`;
+          ? `${avgLine}<strong>${days} of ${goal} days</strong> in the last 7 days — ${esc(ruleDesc)}`
+          : `${avgLine}<strong>${days} of ${goal} days</strong> in the last 7 days (${remaining > 0 ? `<strong>${remaining} more ${remaining === 1 ? "day" : "days"}</strong> for your 100%` : `your 100% hit ✓`}). ${esc(ruleDesc)}`;
       }
       drawUsForest();
     } else {
       stopForestAnim();
     }
 
-    // Partner Cards (strictly driven by your 3 checkboxes in Settings — zero weekly badge!)
+    // Partner Cards (strictly driven by each person's 3 checkboxes — zero weekly badge!)
     const grid = $("usPartnerGrid");
     if (grid) {
-      const myRole = s.profile_role === "hers" ? "hers" : "his";
+      const { myRole, myName, today, myStatus, cardActive } = buildMyDisplaySummary();
       const partnerRole = getPartnerRole(s);
-      const myName = s.athlete_name || (myRole === "hers" ? "Doe" : "Buck");
-      const flags = getUsDisplayFlags(s);
-      const today = STATE.stats?.today || todayISO();
-      const todaySessions = (STATE.sessions || []).filter((x) => x.session_date === today);
-      const todayRuns = (STATE.run_logs || []).filter((x) => x.run_date === today);
-      const dc = STATE.stats?.daily_challenge || {};
-      const dailyItems = Array.isArray(dc.items) && dc.items.length ? dc.items : [];
-      const dailyAllHit = Boolean(dc.all_hit_today);
-      const didWorkoutToday = todaySessions.length > 0 || todayRuns.length > 0;
-
-      let myStatus = "";
-      let cardActive = false;
-
-      if (!flags.showDays && !flags.showDetails && !flags.showDaily) {
-        myStatus = "Hidden (all display boxes unchecked in Settings)";
-      } else {
-        const parts = [];
-        if (flags.showDetails) {
-          if (todayRuns.length) parts.push(`${todayRuns.reduce((a, r) => a + Number(r.miles || 0), 0).toFixed(1)} mi Walk/Run`);
-          if (todaySessions.length) parts.push(todaySessions[0].template_name);
-          if (didWorkoutToday) cardActive = true;
-        } else if (flags.showDays) {
-          parts.push(didWorkoutToday ? "Worked out today ✓" : "No workout today");
-          if (didWorkoutToday) cardActive = true;
-        }
-        if (flags.showDaily) {
-          if (dailyItems.length) {
-            const dStr = dailyItems.map((it) => `${it.today_total}/${it.goal} ${it.name}${it.hit ? "✓" : ""}`).join(" · ");
-            parts.push(dStr);
-          }
-          if (dailyAllHit) cardActive = true;
-        }
-        myStatus = parts.length ? parts.join(" · ") : "Nothing logged yet today";
-      }
 
       const myCard = `
         <div class="us-partner-card ${cardActive ? "is-active-today" : ""}">
-          <img src="./btl-${myRole}.png?v=23.4" alt="${esc(myName)}" />
+          <img src="./btl-${myRole}.png?v=24.0" alt="${esc(myName)}" />
           <div style="min-width:0;flex:1;">
             <strong style="font-size:0.94rem;">${esc(myName)} (You)</strong>
-            <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(myStatus)}</div>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(myStatus === "Hidden" ? "Hidden (all display boxes unchecked in Settings)" : myStatus)}</div>
           </div>
         </div>`;
 
-      const partnerTitle = partnerRole === "hers" ? "Doe" : "Buck";
+      const partnerTitle = PARTNER_SNAPSHOT?.display_name || (partnerRole === "hers" ? "Doe" : "Buck");
+      let partnerBadgeHtml = `<span class="badge">Local Only</span>`;
+      let partnerStatusText = "Enter a shared Couple Code in Settings to link both phones.";
+      let partnerActive = false;
+
+      if (PARTNER_SNAPSHOT) {
+        const isToday = PARTNER_SNAPSHOT.today_date === today;
+        const rawTxt = String(PARTNER_SNAPSHOT.today_status || "").trim();
+        partnerBadgeHtml = `<span class="badge green">${esc(fmtSyncAgo(PARTNER_SNAPSHOT.updated_at))}</span>`;
+        if (rawTxt === "Hidden") {
+          partnerStatusText = "Hidden";
+        } else if (isToday) {
+          partnerStatusText = rawTxt || "Nothing logged yet today";
+          partnerActive = Boolean(PARTNER_SNAPSHOT.active_today);
+        } else {
+          partnerStatusText = "Nothing logged yet today";
+        }
+      } else if (code) {
+        partnerBadgeHtml = `<span class="badge">${LAST_SYNC_STATE === "table_missing" ? "Setup Needed" : "Waiting"}</span>`;
+        partnerStatusText = LAST_SYNC_STATE === "table_missing"
+          ? "Run supabase_couple_sync.sql once in Supabase SQL Editor to activate sync."
+          : `Waiting for partner to enter code "${code}" in Settings.`;
+      }
+
       const partnerCard = `
-        <div class="us-partner-card">
-          <img src="./btl-${partnerRole}.png?v=23.4" alt="${esc(partnerTitle)}" />
+        <div class="us-partner-card ${partnerActive ? "is-active-today" : ""}">
+          <img src="./btl-${partnerRole}.png?v=24.0" alt="${esc(partnerTitle)}" />
           <div style="min-width:0;flex:1;">
             <div class="row-between" style="gap:6px;">
               <strong style="font-size:0.94rem;">${esc(partnerTitle)}</strong>
-              <span class="badge">Not Linked</span>
+              ${partnerBadgeHtml}
             </div>
-            <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">Ready for Couple Sync whenever you want to link both phones.</div>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(partnerStatusText)}</div>
           </div>
         </div>`;
 
@@ -2198,12 +2325,13 @@
   function renderSettings() {
     const s = STATE.settings || {};
     const role = s.profile_role === "hers" ? "hers" : "his";
-    const avatarSrc = role === "hers" ? "./btl-hers.png?v=23.4" : "./btl-his.png?v=23.4";
+    const avatarSrc = role === "hers" ? "./btl-hers.png?v=24.0" : "./btl-his.png?v=24.0";
     if ($("profileChipImg")) $("profileChipImg").src = avatarSrc;
     if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Doe" : "Buck");
     if ($("setProfileRole")) $("setProfileRole").value = role;
     document.querySelectorAll("#profileRoleGrid .btl-role-card").forEach((c) => c.classList.toggle("active", c.dataset.role === role));
     if ($("setAthleteName")) $("setAthleteName").value = s.athlete_name || "Joshua";
+    if ($("setCoupleCode")) $("setCoupleCode").value = s.couple_code || "";
 
     SETTINGS_DAILY_DRAFT = getDailyExercisesConfig().map((x) => ({ ...x }));
     renderSettingsDailyList();
@@ -2219,6 +2347,7 @@
     if ($("setAudioCues")) $("setAudioCues").checked = s.audio_cues !== false;
     if ($("setVoiceCues")) $("setVoiceCues").checked = s.voice_cues !== false;
     updateSettingsRulePreview();
+    updateSyncStatusUI();
   }
 
   function renderAll() {
@@ -2232,7 +2361,11 @@
 
   async function loadState() {
     STATE = await api("/api/state");
+    if (window.CoupleSync && STATE.settings?.couple_code) {
+      PARTNER_SNAPSHOT = window.CoupleSync.loadPartnerCache(STATE.settings.couple_code);
+    }
     renderAll();
+    runCoupleSync(true);
   }
 
   // ==================== EVENTS ====================
@@ -2324,6 +2457,7 @@
       RUN_STATE.intSet = 1;
       RUN_STATE.goalAnnounced = false;
       renderAll();
+      runCoupleSync(true);
     });
 
     // Manual Walk / Run Log Modal
@@ -2343,7 +2477,18 @@
       STATE = res.state;
       closeModal("manualRunModal");
       renderAll();
+      runCoupleSync(true);
       showToast("Walk / Run logged ✓");
+    });
+
+    // Manual Sync Buttons
+    $("btnUsSyncNow")?.addEventListener("click", () => runCoupleSync(false));
+    $("btnSettingsSyncNow")?.addEventListener("click", async () => {
+      const code = window.CoupleSync ? window.CoupleSync.normalizeCode($("setCoupleCode")?.value || "") : "";
+      const res = await api("/api/settings", "POST", { couple_code: code });
+      STATE = res.state;
+      if ($("setCoupleCode")) $("setCoupleCode").value = code;
+      await runCoupleSync(false);
     });
 
     // Settings Form & Live Rule Preview
@@ -2359,6 +2504,7 @@
     $("settingsProfileForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const role = $("setProfileRole")?.value === "hers" ? "hers" : "his";
+      const coupleCode = window.CoupleSync ? window.CoupleSync.normalizeCode($("setCoupleCode")?.value || "") : "";
       const cleanedDaily = SETTINGS_DAILY_DRAFT
         .map((x, idx) => ({
           id: String(x.id || `daily_${idx}`),
@@ -2373,6 +2519,7 @@
       const res = await api("/api/settings", "POST", {
         profile_role: role,
         athlete_name: $("setAthleteName").value.trim() || (role === "hers" ? "Doe" : "Buck"),
+        couple_code: coupleCode,
         daily_exercises: cleanedDaily,
         daily_100_goal: primaryGoal,
         daily_pushup_goal: primaryGoal,
@@ -2389,6 +2536,7 @@
       STATE = res.state;
       renderAll();
       showToast("Settings saved ✓");
+      runCoupleSync(true);
     });
 
     // Check for Update + Backup/Import
