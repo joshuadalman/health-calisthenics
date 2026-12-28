@@ -2207,7 +2207,7 @@
         </div>
         <div class="cal-tally-box">
           <div class="cal-tally-val num">${monthDailyTotal.toLocaleString()}</div>
-          <div class="cal-tally-lbl">${esc(moveLabel)} (${monthDailyHits}d✓)</div>
+          <div class="cal-tally-lbl">${esc(moveLabel)}</div>
         </div>`;
     }
 
@@ -2231,8 +2231,7 @@
         <button type="button" class="cal-cell ${hasAny ? "has-activity" : ""} ${isToday ? "is-today" : ""} ${isSel ? "is-selected" : ""}" onclick="window._selectCalDay('${iso}')">
           <span class="cal-day-num num">${day}</span>
           <div class="cal-badges">
-            ${(hasWo || hasWr) ? `<span class="cal-dot-row">${hasWo ? `<span class="cal-dot wo" title="Workout"></span>` : ""}${hasWr ? `<span class="cal-dot wr" title="Walk / Run"></span>` : ""}</span>` : ""}
-            ${dTot > 0 ? `<span class="cal-daily-tag num ${dHit ? "hit" : ""}">${dHit ? `★ ${dTot}` : dTot}</span>` : ""}
+            ${(hasWo || hasWr || dHit) ? `<span class="cal-dot-row">${hasWo ? `<span class="cal-dot wo" title="Workout"></span>` : ""}${hasWr ? `<span class="cal-dot wr" title="Walk / Run"></span>` : ""}${dHit ? `<span class="cal-star" title="Daily Goal">★</span>` : ""}</span>` : ""}
           </div>
         </button>`);
     }

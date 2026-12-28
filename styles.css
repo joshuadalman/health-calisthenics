@@ -5095,6 +5095,16 @@ html[data-theme="light"] .cal-cell.is-selected {
 }
 .cal-dot.wo { background: var(--green); }
 .cal-dot.wr { background: var(--ocp-tan); }
+.cal-star {
+  color: var(--green);
+  font-size: 0.82rem;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-block;
+}
+html[data-theme="light"] .cal-star {
+  color: #16a34a;
+}
 .cal-daily-tag {
   display: inline-block;
   padding: 2px 4px;
