@@ -2000,7 +2000,7 @@
   function renderSettings() {
     const s = STATE.settings || {};
     const role = s.profile_role === "hers" ? "hers" : "his";
-    const avatarSrc = role === "hers" ? "./btl-hers.png?v=22.2" : "./btl-his.png?v=22.2";
+    const avatarSrc = role === "hers" ? "./btl-hers.png?v=22.3" : "./btl-his.png?v=22.3";
     const eq = new Set(Array.isArray(s.equipment) ? s.equipment : ["pullup_bar", "bands"]);
     if ($("profileChipImg")) $("profileChipImg").src = avatarSrc;
     if ($("profileChipName")) $("profileChipName").textContent = s.athlete_name || (role === "hers" ? "Her" : "Joshua");
@@ -2041,7 +2041,7 @@
       try { localStorage.setItem("mr_theme", t); } catch {}
       $("btnThemeDark")?.classList.toggle("active", t === "dark");
       $("btnThemeLight")?.classList.toggle("active", t === "light");
-      if ($("metaThemeColor")) $("metaThemeColor").setAttribute("content", t === "light" ? "#f3efe7" : "#0e0e12");
+      if ($("metaThemeColor")) $("metaThemeColor").setAttribute("content", t === "light" ? "#d8d1c2" : "#0e120d");
     }
     applyTheme(document.documentElement.dataset.theme || "dark");
     $("btnThemeDark")?.addEventListener("click", () => applyTheme("dark"));
