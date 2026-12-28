@@ -81,7 +81,15 @@
     return isTimedExerciseName(it.name);
   }
 
-  // Inline Hold / Bar Hang / Plank Timer (stays right on Workout tab!)
+  let BW_UNIT = "reps";
+  let BW_EXTRA_UNIT = "reps";
+  let BW_TARGET_SET = "last";
+
+  function bwUid(prefix = "bw") {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  // Active Countdown Helper (hidden completely unless tapped on a timed exercise row)
   const INLINE_HOLD_TIMER = {
     phase: "idle", // idle | prep | running | paused | done
     mode: "countdown", // countdown | stopwatch
@@ -92,7 +100,9 @@
     lastBeepSec: -1,
     intervalId: null,
     linkedIso: null,
-    linkedIdx: null,
+    linkedKind: "set",
+    linkedSetIdx: 0,
+    linkedExIdx: null,
     linkedName: ""
   };
 
@@ -116,23 +126,13 @@
     el.classList.remove("is-prep", "is-running", "is-done");
 
     if (INLINE_HOLD_TIMER.phase === "idle") {
-      el.innerHTML = `
-        <div class="row" style="gap:8px;align-items:center;">
-          <span class="hold-timer-label">⏱ Hold / Hang Timer</span>
-        </div>
-        <div class="hold-timer-btns">
-          <button class="hold-preset-btn num" type="button" onclick="window._startHoldTimer(30,'countdown')">30s</button>
-          <button class="hold-preset-btn num" type="button" onclick="window._startHoldTimer(45,'countdown')">45s</button>
-          <button class="hold-preset-btn num" type="button" onclick="window._startHoldTimer(60,'countdown')">60s</button>
-          <button class="hold-preset-btn num" type="button" onclick="window._startHoldTimer(90,'countdown')">90s</button>
-          <button class="hold-preset-btn" type="button" onclick="window._startHoldTimer(0,'stopwatch')">Count Up</button>
-        </div>`;
+      el.style.display = "none";
+      el.innerHTML = "";
       return;
     }
 
-    const title = INLINE_HOLD_TIMER.linkedName
-      ? INLINE_HOLD_TIMER.linkedName
-      : (INLINE_HOLD_TIMER.mode === "stopwatch" ? "Stopwatch Hold" : `${INLINE_HOLD_TIMER.targetSec}s Hold`);
+    el.style.display = "flex";
+    const title = INLINE_HOLD_TIMER.linkedName || `${INLINE_HOLD_TIMER.targetSec}s`;
 
     if (INLINE_HOLD_TIMER.phase === "prep") {
       el.classList.add("is-prep");
@@ -149,9 +149,7 @@
     }
 
     const elapsedSec = INLINE_HOLD_TIMER.elapsedMs / 1000;
-    const displaySec = INLINE_HOLD_TIMER.mode === "countdown"
-      ? Math.max(0, Math.ceil(INLINE_HOLD_TIMER.targetSec - elapsedSec))
-      : Math.floor(elapsedSec);
+    const displaySec = Math.max(0, Math.ceil(INLINE_HOLD_TIMER.targetSec - elapsedSec));
 
     if (INLINE_HOLD_TIMER.phase === "running") el.classList.add("is-running");
     if (INLINE_HOLD_TIMER.phase === "done") el.classList.add("is-done");
@@ -160,12 +158,10 @@
       ? `DONE ✓ · ${title}`
       : INLINE_HOLD_TIMER.phase === "paused"
         ? `PAUSED · ${title}`
-        : `${INLINE_HOLD_TIMER.mode === "stopwatch" ? "HOLDING" : "TIMER"} · ${title}`;
+        : `TIMER · ${title}`;
 
-    const canLog = INLINE_HOLD_TIMER.linkedIso && INLINE_HOLD_TIMER.linkedIdx !== null && Math.round(elapsedSec) >= 1;
-    const logSecs = INLINE_HOLD_TIMER.mode === "countdown" && INLINE_HOLD_TIMER.phase === "done"
-      ? INLINE_HOLD_TIMER.targetSec
-      : Math.max(1, Math.round(elapsedSec));
+    const canCheck = INLINE_HOLD_TIMER.linkedIso && INLINE_HOLD_TIMER.linkedExIdx !== null && Math.round(elapsedSec) >= 1;
+    const logSecs = Math.max(1, Math.round(elapsedSec));
 
     el.innerHTML = `
       <div class="row" style="gap:12px;align-items:center;">
@@ -180,14 +176,25 @@
           : INLINE_HOLD_TIMER.phase === "paused"
             ? `<button class="btn btn-sm btn-green" type="button" onclick="window._resumeHoldTimer()">Resume</button>`
             : `<button class="btn btn-sm btn-green" type="button" onclick="window._restartHoldTimer()">Again</button>`}
-        ${canLog && INLINE_HOLD_TIMER.phase !== "done"
-          ? `<button class="btn btn-sm btn-green" type="button" onclick="window._stopAndLogHold()">Stop &amp; Log (${logSecs}s)</button>`
+        ${canCheck && INLINE_HOLD_TIMER.phase !== "done"
+          ? `<button class="btn btn-sm btn-green" type="button" onclick="window._stopAndLogHold()">Done (${logSecs}s)</button>`
           : ""}
-        ${INLINE_HOLD_TIMER.mode === "stopwatch" && !canLog && INLINE_HOLD_TIMER.phase === "running"
-          ? `<button class="btn btn-sm" type="button" onclick="window._pauseHoldTimer()">Stop</button>`
-          : ""}
-        <button class="btn btn-ghost btn-sm" type="button" onclick="window._resetHoldTimer()">Reset</button>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="window._resetHoldTimer()">Close</button>
       </div>`;
+  }
+
+  function completeTimedExerciseItem(iso, kind, setIdx, exIdx, actualSecs) {
+    if (!iso || exIdx === null || exIdx === undefined) return;
+    const draft = getFreestyleDraft(iso);
+    const list = kind === "extra" ? draft.extras : (draft.sets[setIdx]?.items || []);
+    const ex = list[exIdx];
+    if (!ex) return;
+    if (!draft.startedAt) draft.startedAt = Date.now();
+    ex.done = true;
+    if (actualSecs > 0) ex.amount = actualSecs;
+    setFreestyleDraft(iso, draft);
+    renderToday();
+    showToast(`${ex.name} (${ex.amount}s) checked off ✓`);
   }
 
   function tickHoldTimer() {
@@ -217,49 +224,39 @@
     INLINE_HOLD_TIMER.elapsedMs = now - INLINE_HOLD_TIMER.startedAt;
     const elapsedSec = INLINE_HOLD_TIMER.elapsedMs / 1000;
 
-    if (INLINE_HOLD_TIMER.mode === "countdown") {
-      const rem = Math.max(0, Math.ceil(INLINE_HOLD_TIMER.targetSec - elapsedSec));
-      if (rem <= 3 && rem > 0 && rem !== INLINE_HOLD_TIMER.lastBeepSec) {
-        INLINE_HOLD_TIMER.lastBeepSec = rem;
-        playTone(620, 80, 1);
-      }
-      if (rem <= 0) {
-        stopHoldTimerLoop();
-        INLINE_HOLD_TIMER.phase = "done";
-        INLINE_HOLD_TIMER.elapsedMs = INLINE_HOLD_TIMER.targetSec * 1000;
-        playTone(1040, 180, 3);
-        // Auto-log set if launched from a timed exercise card!
-        if (INLINE_HOLD_TIMER.linkedIso && INLINE_HOLD_TIMER.linkedIdx !== null) {
-          const draft = getFreestyleDraft(INLINE_HOLD_TIMER.linkedIso);
-          const it = draft.items[INLINE_HOLD_TIMER.linkedIdx];
-          if (it) {
-            if (!draft.startedAt) draft.startedAt = Date.now();
-            it.sets.push(INLINE_HOLD_TIMER.targetSec);
-            setFreestyleDraft(INLINE_HOLD_TIMER.linkedIso, draft);
-            renderToday();
-            showToast(`${it.name}: ${INLINE_HOLD_TIMER.targetSec}s set logged ✓`);
-          }
-        } else {
-          showToast(`${INLINE_HOLD_TIMER.targetSec}s hold done ✓`);
-        }
-        renderHoldTimerStrip();
-        return;
-      }
-      const clk = $("holdTimerClockVal");
-      if (clk) clk.textContent = fmtHoldClock(rem);
-    } else {
-      const clk = $("holdTimerClockVal");
-      if (clk) clk.textContent = fmtHoldClock(Math.floor(elapsedSec));
+    const rem = Math.max(0, Math.ceil(INLINE_HOLD_TIMER.targetSec - elapsedSec));
+    if (rem <= 3 && rem > 0 && rem !== INLINE_HOLD_TIMER.lastBeepSec) {
+      INLINE_HOLD_TIMER.lastBeepSec = rem;
+      playTone(620, 80, 1);
     }
+    if (rem <= 0) {
+      stopHoldTimerLoop();
+      INLINE_HOLD_TIMER.phase = "done";
+      INLINE_HOLD_TIMER.elapsedMs = INLINE_HOLD_TIMER.targetSec * 1000;
+      playTone(1040, 180, 3);
+      completeTimedExerciseItem(
+        INLINE_HOLD_TIMER.linkedIso,
+        INLINE_HOLD_TIMER.linkedKind,
+        INLINE_HOLD_TIMER.linkedSetIdx,
+        INLINE_HOLD_TIMER.linkedExIdx,
+        INLINE_HOLD_TIMER.targetSec
+      );
+      renderHoldTimerStrip();
+      return;
+    }
+    const clk = $("holdTimerClockVal");
+    if (clk) clk.textContent = fmtHoldClock(rem);
   }
 
-  window._startHoldTimer = (sec = 30, mode = "countdown", iso = null, idx = null, name = "") => {
+  window._startHoldTimer = (sec = 30, mode = "countdown", iso = null, kind = "set", setIdx = 0, exIdx = null, name = "") => {
     stopHoldTimerLoop();
-    INLINE_HOLD_TIMER.mode = mode === "stopwatch" ? "stopwatch" : "countdown";
+    INLINE_HOLD_TIMER.mode = "countdown";
     INLINE_HOLD_TIMER.targetSec = Math.max(5, Math.min(600, Number(sec) || 30));
     INLINE_HOLD_TIMER.elapsedMs = 0;
     INLINE_HOLD_TIMER.linkedIso = iso;
-    INLINE_HOLD_TIMER.linkedIdx = idx;
+    INLINE_HOLD_TIMER.linkedKind = kind || "set";
+    INLINE_HOLD_TIMER.linkedSetIdx = Number(setIdx) || 0;
+    INLINE_HOLD_TIMER.linkedExIdx = exIdx;
     INLINE_HOLD_TIMER.linkedName = name || "";
     INLINE_HOLD_TIMER.phase = "prep";
     INLINE_HOLD_TIMER.prepLeft = 3;
@@ -298,9 +295,11 @@
   window._restartHoldTimer = () => {
     window._startHoldTimer(
       INLINE_HOLD_TIMER.targetSec,
-      INLINE_HOLD_TIMER.mode,
+      "countdown",
       INLINE_HOLD_TIMER.linkedIso,
-      INLINE_HOLD_TIMER.linkedIdx,
+      INLINE_HOLD_TIMER.linkedKind,
+      INLINE_HOLD_TIMER.linkedSetIdx,
+      INLINE_HOLD_TIMER.linkedExIdx,
       INLINE_HOLD_TIMER.linkedName
     );
   };
@@ -311,17 +310,13 @@
     }
     stopHoldTimerLoop();
     const secs = Math.max(1, Math.round(INLINE_HOLD_TIMER.elapsedMs / 1000));
-    if (INLINE_HOLD_TIMER.linkedIso && INLINE_HOLD_TIMER.linkedIdx !== null) {
-      const draft = getFreestyleDraft(INLINE_HOLD_TIMER.linkedIso);
-      const it = draft.items[INLINE_HOLD_TIMER.linkedIdx];
-      if (it) {
-        if (!draft.startedAt) draft.startedAt = Date.now();
-        it.sets.push(secs);
-        setFreestyleDraft(INLINE_HOLD_TIMER.linkedIso, draft);
-        renderToday();
-        showToast(`${it.name}: ${secs}s logged ✓`);
-      }
-    }
+    completeTimedExerciseItem(
+      INLINE_HOLD_TIMER.linkedIso,
+      INLINE_HOLD_TIMER.linkedKind,
+      INLINE_HOLD_TIMER.linkedSetIdx,
+      INLINE_HOLD_TIMER.linkedExIdx,
+      secs
+    );
     INLINE_HOLD_TIMER.phase = "idle";
     renderHoldTimerStrip();
   };
@@ -331,7 +326,9 @@
     INLINE_HOLD_TIMER.phase = "idle";
     INLINE_HOLD_TIMER.elapsedMs = 0;
     INLINE_HOLD_TIMER.linkedIso = null;
-    INLINE_HOLD_TIMER.linkedIdx = null;
+    INLINE_HOLD_TIMER.linkedKind = "set";
+    INLINE_HOLD_TIMER.linkedSetIdx = 0;
+    INLINE_HOLD_TIMER.linkedExIdx = null;
     INLINE_HOLD_TIMER.linkedName = "";
     renderHoldTimerStrip();
   };
@@ -348,18 +345,69 @@
   function saveAllFreestyleDrafts(all) {
     try { localStorage.setItem(FS_DRAFT_KEY, JSON.stringify(all)); } catch {}
   }
+  function normalizeDraft(d) {
+    if (d && Array.isArray(d.sets)) {
+      const sets = d.sets.length
+        ? d.sets.map((st, idx) => ({
+            id: st.id || `set_${idx + 1}`,
+            items: Array.isArray(st.items)
+              ? st.items.map((it) => ({
+                  id: it.id || bwUid("ex"),
+                  name: String(it.name || "Exercise"),
+                  category: it.category || guessMoveCategory(it.name),
+                  unit: it.unit === "sec" ? "sec" : "reps",
+                  amount: Math.max(1, Number(it.amount || it.repsPerSet || 10)),
+                  done: Boolean(it.done)
+                }))
+              : []
+          }))
+        : [{ id: "set_1", items: [] }];
+      const extras = Array.isArray(d.extras)
+        ? d.extras.map((it) => ({
+            id: it.id || bwUid("ext"),
+            name: String(it.name || "Exercise"),
+            category: it.category || guessMoveCategory(it.name),
+            unit: it.unit === "sec" ? "sec" : "reps",
+            amount: Math.max(1, Number(it.amount || 10)),
+            done: Boolean(it.done)
+          }))
+        : [];
+      return { title: String(d.title || ""), startedAt: d.startedAt || null, sets, extras };
+    }
+    // Backwards-compatible migration from older flat items draft
+    if (d && Array.isArray(d.items) && d.items.length) {
+      return {
+        title: String(d.title || ""),
+        startedAt: d.startedAt || null,
+        sets: [{
+          id: "set_1",
+          items: d.items.map((it) => ({
+            id: bwUid("ex"),
+            name: String(it.name || "Exercise"),
+            category: it.category || guessMoveCategory(it.name),
+            unit: isTimedItem(it) ? "sec" : "reps",
+            amount: Math.max(1, Number(it.repsPerSet || 10)),
+            done: Array.isArray(it.sets) && it.sets.length > 0
+          }))
+        }],
+        extras: []
+      };
+    }
+    return { title: "", startedAt: null, sets: [{ id: "set_1", items: [] }], extras: [] };
+  }
   function getFreestyleDraft(iso) {
     const all = loadAllFreestyleDrafts();
-    const d = all[iso];
-    if (d && Array.isArray(d.items)) return d;
-    return { title: "", startedAt: null, items: [] };
+    return normalizeDraft(all[iso]);
   }
   function setFreestyleDraft(iso, draft) {
     const all = loadAllFreestyleDrafts();
-    if (!draft || !Array.isArray(draft.items) || !draft.items.length) {
+    if (!draft) {
       delete all[iso];
     } else {
-      all[iso] = draft;
+      const norm = normalizeDraft(draft);
+      const hasAny = norm.title || norm.sets.length > 1 || norm.sets.some((s) => s.items.length > 0) || norm.extras.length > 0;
+      if (!hasAny) delete all[iso];
+      else all[iso] = norm;
     }
     saveAllFreestyleDrafts(all);
   }
@@ -1064,15 +1112,19 @@
         const isSelected = d.day === SELECTED_DAY_IDX;
         const daySessions = iso ? (sessionsByDate[iso] || []) : [];
         const dayReps = daySessions.reduce((a, x) => a + Number(x.total_reps || 0), 0);
-        const hasDraft = Boolean(iso && allDrafts[iso]?.items?.some((it) => (it.sets || []).length > 0));
+        const dayDraft = iso && allDrafts[iso] ? normalizeDraft(allDrafts[iso]) : null;
+        const hasChecked = Boolean(dayDraft && (dayDraft.sets.some((st) => st.items.some((it) => it.done)) || dayDraft.extras.some((it) => it.done)));
+        const hasBuilt = Boolean(dayDraft && (dayDraft.sets.some((st) => st.items.length > 0) || dayDraft.extras.length > 0));
 
         if (!showPlan) {
           const tag = isDone
             ? (dayReps > 0 ? `${dayReps} reps` : "Done")
-            : hasDraft
+            : hasChecked
               ? "In Progress"
-              : "Open";
-          const kindCls = isDone ? "day-train" : hasDraft ? "day-core" : "day-rest";
+              : hasBuilt
+                ? "Built"
+                : "Open";
+          const kindCls = isDone ? "day-train" : (hasChecked || hasBuilt) ? "day-core" : "day-rest";
           return `
             <div class="week-col ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}">
               <div class="week-col-head"><span>${esc(d.short)}</span></div>
@@ -1124,14 +1176,24 @@
         const draft = getFreestyleDraft(chosenIso);
         const loggedToday = sessionsByDate[chosenIso] || [];
         const savedWorkouts = Array.isArray(STATE.settings?.freestyle_workouts) ? STATE.settings.freestyle_workouts : [];
-        const totalSets = draft.items.reduce((a, it) => a + (it.sets || []).length, 0);
-        const totalRepCount = draft.items.reduce((a, it) => a + (isTimedItem(it) ? 0 : (it.sets || []).reduce((s, r) => s + Number(r || 0), 0)), 0);
-        const totalSecCount = draft.items.reduce((a, it) => a + (isTimedItem(it) ? (it.sets || []).reduce((s, r) => s + Number(r || 0), 0) : 0), 0);
-        const multiCount = draft.items.length;
 
-        const summaryParts = [`${totalSets} ${totalSets === 1 ? "set" : "sets"}`];
-        if (totalRepCount > 0) summaryParts.push(`${totalRepCount} reps`);
-        if (totalSecCount > 0) summaryParts.push(`${totalSecCount}s hold`);
+        const builtAllItems = draft.sets.flatMap((st) => st.items || []);
+        const allCheckItems = [...builtAllItems, ...(draft.extras || [])];
+        const checkedCount = allCheckItems.filter((it) => it.done).length;
+        const totalItemsCount = allCheckItems.length;
+        const checkedReps = allCheckItems.reduce((a, it) => a + (it.done && !isTimedItem(it) ? Number(it.amount || 0) : 0), 0);
+        const checkedSecs = allCheckItems.reduce((a, it) => a + (it.done && isTimedItem(it) ? Number(it.amount || 0) : 0), 0);
+        const hasBuiltExercises = builtAllItems.length > 0;
+
+        const summaryParts = [`${checkedCount} / ${totalItemsCount} checked`];
+        if (checkedReps > 0) summaryParts.push(`${checkedReps} reps`);
+        if (checkedSecs > 0) summaryParts.push(`${checkedSecs}s`);
+
+        // Resolve default target set selection
+        const lastSetIdx = Math.max(0, draft.sets.length - 1);
+        let selectedTarget = BW_TARGET_SET;
+        if (selectedTarget === "last") selectedTarget = String(lastSetIdx);
+        else if (selectedTarget !== "all" && Number(selectedTarget) >= draft.sets.length) selectedTarget = String(lastSetIdx);
 
         const loggedHtml = loggedToday.length ? `
           <div class="fs-logged-box">
@@ -1155,89 +1217,143 @@
             </div>
           </div>` : "";
 
-        const itemsHtml = draft.items.length ? `
-          ${multiCount >= 2 ? `
-            <button class="btn btn-green btn-lg" type="button" style="width:100%;" onclick="window._fsAddFullRound('${esc(chosenIso)}')">
-              +1 Full Set (All ${multiCount} Moves)
-            </button>` : ""}
-          <div class="fs-ex-list">
-            ${draft.items.map((it, idx) => {
-              const setsDone = (it.sets || []).length;
-              const repsDone = (it.sets || []).reduce((a, b) => a + Number(b || 0), 0);
-              const tSets = Number(it.targetSets || 0);
-              const tReps = tSets > 0 ? tSets * Number(it.repsPerSet || 0) : 0;
-              const pct = tSets > 0 ? Math.min(100, Math.round((setsDone / tSets) * 100)) : (setsDone > 0 ? 100 : 0);
-              const hit = tSets > 0 && setsDone >= tSets;
-              const isTimed = isTimedItem(it);
-              const unitLbl = isTimed ? "sec" : "reps";
-              const statTxt = tSets > 0
-                ? `${setsDone} / ${tSets} sets · ${repsDone}${tReps ? ` / ${tReps}` : ""} ${unitLbl}`
-                : `${setsDone} ${setsDone === 1 ? "set" : "sets"} · ${repsDone} ${unitLbl}`;
+        const renderExRow = (ex, kind, sIdx, eIdx) => {
+          const isTimed = isTimedItem(ex);
+          return `
+            <div class="bw-ex-row ${ex.done ? "is-done" : ""}">
+              <div class="bw-ex-left" onclick="window._bwToggleEx('${esc(chosenIso)}','${kind}',${sIdx},${eIdx})">
+                <button type="button" class="bw-check-btn ${ex.done ? "checked" : ""}" aria-label="Mark ${esc(ex.name)} ${ex.done ? "not done" : "done"}">${ex.done ? "✓" : ""}</button>
+                <span class="bw-ex-name">${esc(ex.name)}</span>
+              </div>
+              <div class="bw-ex-right">
+                <input type="number" class="bw-amt-input" min="1" max="600" value="${Number(ex.amount || 10)}" onchange="window._bwSetAmount('${esc(chosenIso)}','${kind}',${sIdx},${eIdx},this.value)" aria-label="${isTimed ? "Seconds" : "Reps"} for ${esc(ex.name)}" />
+                <button type="button" class="bw-unit-pill" onclick="window._bwToggleUnit('${esc(chosenIso)}','${kind}',${sIdx},${eIdx})" title="Tap to switch between reps and secs">${isTimed ? "sec" : "reps"}</button>
+                ${isTimed ? `<button type="button" class="btn btn-sm" onclick="window._startHoldTimer(${Number(ex.amount || 30)},'countdown','${esc(chosenIso)}','${kind}',${sIdx},${eIdx},'${esc(ex.name)}')" title="Start ${Number(ex.amount || 30)}s countdown">⏱</button>` : ""}
+                <button type="button" class="bw-del-btn" onclick="window._bwRemoveEx('${esc(chosenIso)}','${kind}',${sIdx},${eIdx})" title="Remove">✕</button>
+              </div>
+            </div>`;
+        };
+
+        const setsHtml = `
+          <div class="bw-set-list">
+            ${draft.sets.map((st, sIdx) => {
+              const items = st.items || [];
+              const doneCnt = items.filter((x) => x.done).length;
+              const isComplete = items.length > 0 && doneCnt === items.length;
               return `
-                <div class="fs-ex-card ${hit ? "is-done" : ""}">
-                  <div class="fs-ex-top">
-                    <span class="fs-ex-name">${esc(it.name)} ${hit ? "✓" : ""}</span>
-                    <span class="fs-ex-stat num">${esc(statTxt)}</span>
-                  </div>
-                  ${tSets > 0 ? `<div class="fs-ex-bar-track"><div class="fs-ex-bar-fill ${hit ? "done" : ""}" style="width:${pct}%;"></div></div>` : ""}
-                  <div class="fs-ex-controls">
-                    <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;">
-                      <span style="font-size:0.78rem;color:var(--muted);font-weight:700;">${isTimed ? "Sec:" : "Reps:"}</span>
-                      <input type="number" class="fs-reps-input num" min="1" max="600" value="${Number(it.repsPerSet || (isTimed ? 30 : 10))}" onchange="window._fsSetReps('${esc(chosenIso)}', ${idx}, this.value)" aria-label="${isTimed ? "Seconds" : "Reps"} per set for ${esc(it.name)}" />
-                      ${isTimed ? `<button class="btn btn-amber btn-sm" type="button" onclick="window._startHoldTimer(${Number(it.repsPerSet || 30)},'countdown','${esc(chosenIso)}',${idx},'${esc(it.name)}')">⏱ Time ${Number(it.repsPerSet || 30)}s</button>` : ""}
-                      <button class="btn btn-green btn-sm" type="button" onclick="window._fsAddSet('${esc(chosenIso)}', ${idx})">+1 Set (${Number(it.repsPerSet || 10)}${isTimed ? "s" : ""})</button>
+                <div class="bw-set-card ${isComplete ? "is-complete" : ""}">
+                  <div class="bw-set-head">
+                    <div class="bw-set-title-group">
+                      <span class="bw-set-title">Set ${sIdx + 1}</span>
+                      ${items.length ? `<span class="bw-set-count num">${doneCnt} / ${items.length}</span>` : ""}
                     </div>
-                    <div class="row" style="gap:4px;align-items:center;">
-                      ${setsDone > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._fsUndoSet('${esc(chosenIso)}', ${idx})">Undo</button>` : ""}
-                      <button class="btn btn-ghost btn-sm" type="button" onclick="window._fsRemoveEx('${esc(chosenIso)}', ${idx})" title="Remove exercise">✕</button>
+                    <div class="bw-set-actions">
+                      ${items.length ? `<button class="btn btn-sm ${isComplete ? "btn-green" : ""}" type="button" onclick="window._bwToggleSetAll('${esc(chosenIso)}',${sIdx})">${isComplete ? "✓ Done" : "Check Set"}</button>` : ""}
+                      ${items.length ? `<button class="btn btn-sm" type="button" onclick="window._bwDuplicateSet('${esc(chosenIso)}',${sIdx})" title="Copy Set ${sIdx + 1} to a new set">Duplicate</button>` : ""}
+                      ${draft.sets.length > 1 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._bwDeleteSet('${esc(chosenIso)}',${sIdx})" title="Delete Set ${sIdx + 1}">✕</button>` : ""}
                     </div>
                   </div>
-                  ${setsDone > 0 ? `<div class="fs-sets-trail num">Sets: ${(it.sets || []).map((v) => isTimed ? `${v}s` : v).join(" · ")}</div>` : ""}
+                  <div class="bw-ex-rows">
+                    ${items.length
+                      ? items.map((ex, eIdx) => renderExRow(ex, "set", sIdx, eIdx)).join("")
+                      : `<div class="bw-ex-empty">No exercises in Set ${sIdx + 1} yet — add them below.</div>`}
+                  </div>
                 </div>`;
             }).join("")}
           </div>
-          <div class="fs-summary-footer">
-            <div class="num" style="font-size:0.9rem;font-weight:800;">Total: <span style="color:var(--green);">${esc(summaryParts.join(" · "))}</span></div>
-            <div class="row" style="gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-sm" type="button" onclick="window._fsSaveWorkoutTemplate('${esc(chosenIso)}')" title="Save this exercise list so you can load it again with one tap">Save Workout</button>
-              <button class="btn btn-ghost btn-sm" type="button" onclick="window._fsClearDay('${esc(chosenIso)}')">Clear</button>
-              <button class="btn btn-green" type="button" ${totalSets <= 0 ? "disabled" : ""} onclick="window._fsSaveDay('${esc(chosenIso)}')">Finish &amp; Save to ${esc(chosenDay?.short || "Day")} ✓</button>
+          <div class="bw-set-bar">
+            ${draft.sets[lastSetIdx]?.items?.length
+              ? `<button class="btn btn-sm" type="button" onclick="window._bwDuplicateSet('${esc(chosenIso)}',${lastSetIdx})">+ Duplicate Set ${draft.sets.length}</button>`
+              : ""}
+            <button class="btn btn-sm" type="button" onclick="window._bwAddEmptySet('${esc(chosenIso)}')">+ New Empty Set</button>
+          </div>`;
+
+        const addBoxHtml = `
+          <div class="bw-add-box">
+            <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Add Exercise to Build</div>
+            <div>
+              <label class="bw-field-label" for="bwExName">Exercise Name</label>
+              <input type="text" id="bwExName" class="bw-input-full" placeholder="e.g. Air Squats, Band Push-Ups, Plank" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwAddExercise('${esc(chosenIso)}');}" />
             </div>
-          </div>` : `<p style="margin:0;font-size:0.86rem;color:var(--muted);">Create your own workout below — add an exercise, pick reps or time (sec), and set your target sets.</p>`;
+            <div class="bw-add-grid">
+              <div>
+                <label class="bw-field-label" for="bwExAmt" id="bwExAmtLabel">${BW_UNIT === "sec" ? "Secs" : "Reps"}</label>
+                <input type="number" id="bwExAmt" class="num" min="1" max="600" value="${BW_UNIT === "sec" ? 30 : 10}" />
+              </div>
+              <div>
+                <span class="bw-field-label">Unit</span>
+                <div class="bw-unit-seg" id="bwUnitSeg">
+                  <button type="button" class="bw-unit-seg-btn ${BW_UNIT === "reps" ? "active" : ""}" data-u="reps" onclick="window._bwSetUnit('reps')">Reps</button>
+                  <button type="button" class="bw-unit-seg-btn ${BW_UNIT === "sec" ? "active" : ""}" data-u="sec" onclick="window._bwSetUnit('sec')">Secs</button>
+                </div>
+              </div>
+              <div class="bw-target-col">
+                <label class="bw-field-label" for="bwTargetSet">Add To</label>
+                <select id="bwTargetSet" onchange="window._bwSetTarget(this.value)">
+                  ${draft.sets.map((_, i) => `<option value="${i}" ${selectedTarget === String(i) ? "selected" : ""}>Set ${i + 1}</option>`).join("")}
+                  ${draft.sets.length > 1 ? `<option value="all" ${selectedTarget === "all" ? "selected" : ""}>All Sets (${draft.sets.length})</option>` : ""}
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-green" style="width:100%;" type="button" onclick="window._bwAddExercise('${esc(chosenIso)}')">+ Add Exercise</button>
+            <details class="today-preview-details" ${!hasBuiltExercises ? "open" : ""}>
+              <summary>Quick-Pick Exercises</summary>
+              <div class="today-preview-inner">
+                <div class="fs-quick-chips">
+                  ${FREESTYLE_QUICK_EXERCISES.map((ex) => `<button class="fs-chip" type="button" onclick="window._bwQuickAdd('${esc(chosenIso)}','${esc(ex.name)}','${esc(ex.category)}',${ex.reps},'${esc(ex.unit)}')">+ ${esc(ex.name)} (${ex.reps}${ex.unit === "sec" ? "s" : ""})</button>`).join("")}
+                </div>
+              </div>
+            </details>
+          </div>`;
+
+        const extrasHtml = `
+          <div class="bw-extras-card">
+            <div>
+              <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Last-Min Extras</div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">Add extra exercises on the fly — won't affect your workout build or saved workouts.</div>
+            </div>
+            ${draft.extras.length ? `
+              <div class="bw-ex-rows">
+                ${draft.extras.map((ex, eIdx) => renderExRow(ex, "extra", 0, eIdx)).join("")}
+              </div>` : ""}
+            <div class="stack" style="gap:8px;">
+              <input type="text" id="bwExtraName" class="bw-input-full" placeholder="Extra exercise (e.g. Band Chin-Ups, Plank)" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwAddExtra('${esc(chosenIso)}');}" />
+              <div class="bw-extra-add-grid">
+                <input type="number" id="bwExtraAmt" class="num" min="1" max="600" value="${BW_EXTRA_UNIT === "sec" ? 30 : 10}" aria-label="Amount for extra exercise" />
+                <div class="bw-unit-seg" id="bwExtraUnitSeg">
+                  <button type="button" class="bw-unit-seg-btn ${BW_EXTRA_UNIT === "reps" ? "active" : ""}" data-u="reps" onclick="window._bwSetExtraUnit('reps')">Reps</button>
+                  <button type="button" class="bw-unit-seg-btn ${BW_EXTRA_UNIT === "sec" ? "active" : ""}" data-u="sec" onclick="window._bwSetExtraUnit('sec')">Secs</button>
+                </div>
+                <button class="btn btn-sm bw-extra-submit-btn" type="button" onclick="window._bwAddExtra('${esc(chosenIso)}')">+ Add Extra</button>
+              </div>
+            </div>
+          </div>`;
+
+        const footerHtml = totalItemsCount > 0 ? `
+          <div class="fs-summary-footer">
+            <div class="num" style="font-size:0.88rem;font-weight:800;"><span style="color:var(--green);">${esc(summaryParts.join(" · "))}</span></div>
+            <div class="row" style="gap:8px;flex-wrap:wrap;">
+              ${hasBuiltExercises ? `<button class="btn btn-sm" type="button" onclick="window._fsSaveWorkoutTemplate('${esc(chosenIso)}')" title="Save your built sets (without last-min extras) so you can reuse them anytime">Save Workout</button>` : ""}
+              <button class="btn btn-ghost btn-sm" type="button" onclick="window._fsClearDay('${esc(chosenIso)}')">Clear</button>
+              <button class="btn btn-green" type="button" ${checkedCount <= 0 ? "disabled" : ""} onclick="window._fsSaveDay('${esc(chosenIso)}')">Finish &amp; Save to ${esc(chosenDay?.short || "Day")} ✓</button>
+            </div>
+          </div>` : "";
 
         $("missionTodayBar").innerHTML = `
-          <div class="fs-wrap">
+          <div class="bw-wrap">
             <div class="fs-head-row">
               <div>
-                <div class="meta-kicker">${esc(dayLabel)}${isToday ? " · TODAY" : ""} · FREESTYLE WORKOUT</div>
-                <h2 class="mission-hero-title" style="margin-top:2px;">${draft.title ? esc(draft.title) : "Build &amp; Track Your Workout"}</h2>
+                <div class="meta-kicker">${esc(dayLabel)}${isToday ? " · TODAY" : ""} · BUILD WORKOUT</div>
+                <h2 class="mission-hero-title" style="margin-top:2px;">${draft.title ? esc(draft.title) : "Build Workout"}</h2>
               </div>
               <span style="font-size:0.78rem;color:var(--muted);">${esc(fmtLongDate(chosenIso))}</span>
             </div>
             ${loggedHtml}
             ${savedHtml}
-            ${itemsHtml}
-            <div class="card-soft stack" style="gap:10px;padding:12px;">
-              <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Add Exercise</div>
-              <div class="fs-custom-row">
-                <input type="text" id="fsCustomName" placeholder="Exercise (e.g. Air Squats, Plank)" style="flex:2;min-width:150px;" onkeydown="if(event.key==='Enter'){event.preventDefault();window._fsAddCustom('${esc(chosenIso)}');}" />
-                <select id="fsCustomUnit" aria-label="Reps or Time in seconds" onchange="const r=document.getElementById('fsCustomReps'); if(r){ if(this.value==='sec' && Number(r.value)<15) r.value='30'; else if(this.value==='reps' && Number(r.value)===30) r.value='10'; r.placeholder=this.value==='sec'?'Sec':'Reps'; }">
-                  <option value="reps">Reps</option>
-                  <option value="sec">Time (sec)</option>
-                </select>
-                <input type="number" id="fsCustomReps" min="1" max="600" placeholder="Reps" value="10" style="width:74px;" aria-label="Reps or seconds per set" />
-                <input type="number" id="fsCustomSets" min="0" max="50" placeholder="Sets" style="width:72px;" aria-label="Target sets (optional)" />
-                <button class="btn btn-green btn-sm" type="button" onclick="window._fsAddCustom('${esc(chosenIso)}')">+ Add</button>
-              </div>
-              <details class="today-preview-details" ${draft.items.length === 0 ? "open" : ""}>
-                <summary>Quick-Pick Common Exercises</summary>
-                <div class="today-preview-inner">
-                  <div class="fs-quick-chips">
-                    ${FREESTYLE_QUICK_EXERCISES.map((ex) => `<button class="fs-chip" type="button" onclick="window._fsQuickAdd('${esc(chosenIso)}','${esc(ex.name)}','${esc(ex.category)}',${ex.reps},'${esc(ex.unit)}')">+ ${esc(ex.name)} (${ex.reps}${ex.unit === "sec" ? "s" : ""})</button>`).join("")}
-                  </div>
-                </div>
-              </details>
-            </div>
+            ${setsHtml}
+            ${addBoxHtml}
+            ${extrasHtml}
+            ${footerHtml}
           </div>`;
         if ($("collisionSwapBanner")) $("collisionSwapBanner").style.display = "none";
         renderActiveWorkout();
@@ -1304,7 +1420,7 @@
             ? `<button class="btn btn-lg" type="button" onclick="window._quickMarkDayComplete(${chosenDay.day})">Mark Complete ✓</button>`
             : "");
 
-      const offScriptBtn = `<button class="btn btn-lg" type="button" onclick="window._setWorkoutMode('freestyle')">Go Off-Script</button>`;
+      const offScriptBtn = `<button class="btn btn-lg" type="button" onclick="window._setWorkoutMode('build')">Build Workout</button>`;
       const modifyBtn = chosenDay?._prestart ? "" : `<button class="btn btn-lg" type="button" onclick="window._openModifyModal('sore')">Modify</button>`;
       const resetLink = chosenDay?._modified && chosenDay?.type !== "skipped"
         ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._clearDayOverride()">Reset</button>`
@@ -1349,35 +1465,241 @@
     renderActiveWorkout();
   }
 
-  // ==================== FREESTYLE / OFF-SCRIPT ACTIONS ====================
+  // ==================== BUILD WORKOUT ACTIONS ====================
   window._setWorkoutMode = async (mode) => {
     const showPlan = mode === "plan";
     const res = await api("/api/settings", "POST", { show_workout_plan: showPlan });
     STATE = res.state;
     renderAll();
-    showToast(showPlan ? "Showing 4-Week Workout Plan on Workout tab" : "Freestyle Mode on Workout tab");
+    showToast(showPlan ? "Showing 4-Week Workout Plan on Workout tab" : "Build Workout mode on Workout tab");
+  };
+
+  window._bwSetUnit = (unit) => {
+    BW_UNIT = unit === "sec" ? "sec" : "reps";
+    const seg = $("bwUnitSeg");
+    if (seg) seg.querySelectorAll(".bw-unit-seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.u === BW_UNIT));
+    const lbl = $("bwExAmtLabel");
+    if (lbl) lbl.textContent = BW_UNIT === "sec" ? "Secs" : "Reps";
+    const amt = $("bwExAmt");
+    if (amt) {
+      if (BW_UNIT === "sec" && Number(amt.value) < 15) amt.value = "30";
+      else if (BW_UNIT === "reps" && Number(amt.value) === 30) amt.value = "10";
+    }
+  };
+
+  window._bwSetExtraUnit = (unit) => {
+    BW_EXTRA_UNIT = unit === "sec" ? "sec" : "reps";
+    const seg = $("bwExtraUnitSeg");
+    if (seg) seg.querySelectorAll(".bw-unit-seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.u === BW_EXTRA_UNIT));
+    const amt = $("bwExtraAmt");
+    if (amt) {
+      if (BW_EXTRA_UNIT === "sec" && Number(amt.value) < 15) amt.value = "30";
+      else if (BW_EXTRA_UNIT === "reps" && Number(amt.value) === 30) amt.value = "10";
+    }
+  };
+
+  window._bwSetTarget = (val) => {
+    BW_TARGET_SET = val || "last";
+  };
+
+  window._bwAddExercise = (iso) => {
+    const nameEl = $("bwExName");
+    const amtEl = $("bwExAmt");
+    const targetEl = $("bwTargetSet");
+    const name = (nameEl?.value || "").trim();
+    if (!name) {
+      showToast("Enter an exercise name first.");
+      nameEl?.focus();
+      return;
+    }
+    const unit = BW_UNIT === "sec" ? "sec" : "reps";
+    const amount = Math.max(1, Math.min(600, Number(amtEl?.value || (unit === "sec" ? 30 : 10))));
+    const draft = getFreestyleDraft(iso);
+    if (!draft.startedAt) draft.startedAt = Date.now();
+    const targetVal = targetEl ? targetEl.value : String(draft.sets.length - 1);
+    BW_TARGET_SET = targetVal;
+    const cat = guessMoveCategory(name);
+    if (targetVal === "all") {
+      for (const st of draft.sets) {
+        st.items.push({ id: bwUid("ex"), name, category: cat, unit, amount, done: false });
+      }
+      showToast(`Added ${name} (${amount}${unit === "sec" ? "s" : ""}) to all ${draft.sets.length} sets`);
+    } else {
+      const idx = Math.max(0, Math.min(draft.sets.length - 1, Number(targetVal) || 0));
+      draft.sets[idx].items.push({ id: bwUid("ex"), name, category: cat, unit, amount, done: false });
+      showToast(`Added ${name} to Set ${idx + 1}`);
+    }
+    setFreestyleDraft(iso, draft);
+    renderToday();
+  };
+
+  window._bwQuickAdd = (iso, name, category, reps, unit = "reps") => {
+    const draft = getFreestyleDraft(iso);
+    if (!draft.startedAt) draft.startedAt = Date.now();
+    const resolvedUnit = unit === "sec" ? "sec" : "reps";
+    const amount = Math.max(1, Number(reps || (resolvedUnit === "sec" ? 30 : 10)));
+    const targetEl = $("bwTargetSet");
+    const targetVal = targetEl ? targetEl.value : String(draft.sets.length - 1);
+    BW_TARGET_SET = targetVal;
+    if (targetVal === "all") {
+      for (const st of draft.sets) {
+        st.items.push({ id: bwUid("ex"), name, category: category || guessMoveCategory(name), unit: resolvedUnit, amount, done: false });
+      }
+      showToast(`Added ${name} to all ${draft.sets.length} sets`);
+    } else {
+      const idx = Math.max(0, Math.min(draft.sets.length - 1, Number(targetVal) || 0));
+      draft.sets[idx].items.push({ id: bwUid("ex"), name, category: category || guessMoveCategory(name), unit: resolvedUnit, amount, done: false });
+      showToast(`Added ${name} to Set ${idx + 1}`);
+    }
+    setFreestyleDraft(iso, draft);
+    renderToday();
+  };
+
+  window._bwDuplicateSet = (iso, setIdx) => {
+    const draft = getFreestyleDraft(iso);
+    const src = draft.sets[setIdx];
+    if (!src || !src.items.length) {
+      showToast("Add exercises to the set first before duplicating.");
+      return;
+    }
+    const copy = {
+      id: bwUid("set"),
+      items: src.items.map((it) => ({
+        id: bwUid("ex"),
+        name: it.name,
+        category: it.category || guessMoveCategory(it.name),
+        unit: it.unit === "sec" ? "sec" : "reps",
+        amount: Number(it.amount || 10),
+        done: false
+      }))
+    };
+    draft.sets.push(copy);
+    BW_TARGET_SET = String(draft.sets.length - 1);
+    setFreestyleDraft(iso, draft);
+    renderToday();
+    showToast(`Duplicated Set ${setIdx + 1} → Set ${draft.sets.length}`);
+  };
+
+  window._bwAddEmptySet = (iso) => {
+    const draft = getFreestyleDraft(iso);
+    draft.sets.push({ id: bwUid("set"), items: [] });
+    BW_TARGET_SET = String(draft.sets.length - 1);
+    setFreestyleDraft(iso, draft);
+    renderToday();
+    showToast(`Added Set ${draft.sets.length}`);
+  };
+
+  window._bwDeleteSet = (iso, setIdx) => {
+    const draft = getFreestyleDraft(iso);
+    if (draft.sets.length <= 1) return;
+    draft.sets.splice(setIdx, 1);
+    BW_TARGET_SET = String(Math.max(0, draft.sets.length - 1));
+    setFreestyleDraft(iso, draft);
+    renderToday();
+  };
+
+  window._bwToggleSetAll = (iso, setIdx) => {
+    const draft = getFreestyleDraft(iso);
+    const st = draft.sets[setIdx];
+    if (!st || !st.items.length) return;
+    if (!draft.startedAt) draft.startedAt = Date.now();
+    const allDone = st.items.every((it) => it.done);
+    for (const it of st.items) it.done = !allDone;
+    setFreestyleDraft(iso, draft);
+    renderToday();
+  };
+
+  window._bwToggleEx = (iso, kind, setIdx, exIdx) => {
+    const draft = getFreestyleDraft(iso);
+    const list = kind === "extra" ? draft.extras : (draft.sets[setIdx]?.items || []);
+    const ex = list[exIdx];
+    if (!ex) return;
+    if (!draft.startedAt) draft.startedAt = Date.now();
+    ex.done = !ex.done;
+    setFreestyleDraft(iso, draft);
+    renderToday();
+  };
+
+  window._bwSetAmount = (iso, kind, setIdx, exIdx, val) => {
+    const draft = getFreestyleDraft(iso);
+    const list = kind === "extra" ? draft.extras : (draft.sets[setIdx]?.items || []);
+    const ex = list[exIdx];
+    if (!ex) return;
+    ex.amount = Math.max(1, Math.min(600, Number(val) || 1));
+    setFreestyleDraft(iso, draft);
+    renderToday();
+  };
+
+  window._bwToggleUnit = (iso, kind, setIdx, exIdx) => {
+    const draft = getFreestyleDraft(iso);
+    const list = kind === "extra" ? draft.extras : (draft.sets[setIdx]?.items || []);
+    const ex = list[exIdx];
+    if (!ex) return;
+    ex.unit = ex.unit === "sec" ? "reps" : "sec";
+    setFreestyleDraft(iso, draft);
+    renderToday();
+  };
+
+  window._bwRemoveEx = (iso, kind, setIdx, exIdx) => {
+    const draft = getFreestyleDraft(iso);
+    if (kind === "extra") {
+      draft.extras.splice(exIdx, 1);
+    } else if (draft.sets[setIdx]) {
+      draft.sets[setIdx].items.splice(exIdx, 1);
+    }
+    setFreestyleDraft(iso, draft);
+    renderToday();
+  };
+
+  window._bwAddExtra = (iso) => {
+    const nameEl = $("bwExtraName");
+    const amtEl = $("bwExtraAmt");
+    const name = (nameEl?.value || "").trim();
+    if (!name) {
+      showToast("Enter an extra exercise name first.");
+      nameEl?.focus();
+      return;
+    }
+    const unit = BW_EXTRA_UNIT === "sec" ? "sec" : "reps";
+    const amount = Math.max(1, Math.min(600, Number(amtEl?.value || (unit === "sec" ? 30 : 10))));
+    const draft = getFreestyleDraft(iso);
+    if (!draft.startedAt) draft.startedAt = Date.now();
+    draft.extras.push({
+      id: bwUid("ext"),
+      name,
+      category: guessMoveCategory(name),
+      unit,
+      amount,
+      done: false
+    });
+    setFreestyleDraft(iso, draft);
+    renderToday();
+    showToast(`Added "${name}" to Last-Min Extras`);
   };
 
   window._fsSaveWorkoutTemplate = async (iso) => {
     const draft = getFreestyleDraft(iso);
-    if (!draft.items || !draft.items.length) {
-      showToast("Add at least one exercise first.");
+    const nonEmptySets = (draft.sets || []).filter((st) => (st.items || []).length > 0);
+    if (!nonEmptySets.length) {
+      showToast("Add at least one exercise to your workout build first.");
       return;
     }
-    const defName = draft.title || draft.items.map((x) => x.name).slice(0, 2).join(" + ");
-    const rawName = prompt("Name this workout so you can reuse it anytime:", defName);
+    const firstNames = nonEmptySets[0].items.map((x) => x.name).slice(0, 2).join(" + ");
+    const defName = draft.title || firstNames;
+    const rawName = prompt("Name this workout build so you can reuse it anytime:", defName);
     if (rawName === null) return;
     const name = rawName.trim() || defName;
     const existing = Array.isArray(STATE.settings?.freestyle_workouts) ? STATE.settings.freestyle_workouts.slice() : [];
     const entry = {
       id: `fsw_${Date.now().toString(36)}`,
       name,
-      items: draft.items.map((it) => ({
-        name: it.name,
-        category: it.category || guessMoveCategory(it.name),
-        unit: isTimedItem(it) ? "sec" : "reps",
-        repsPerSet: Number(it.repsPerSet || 10),
-        targetSets: Number(it.targetSets || 0)
+      sets: nonEmptySets.map((st) => ({
+        items: st.items.map((it) => ({
+          name: it.name,
+          category: it.category || guessMoveCategory(it.name),
+          unit: isTimedItem(it) ? "sec" : "reps",
+          amount: Number(it.amount || 10)
+        }))
       }))
     };
     const sameIdx = existing.findIndex((x) => x.name.toLowerCase() === name.toLowerCase());
@@ -1392,7 +1714,7 @@
     const res = await api("/api/settings", "POST", { freestyle_workouts: existing });
     STATE = res.state;
     renderToday();
-    showToast(`Saved "${name}" to My Saved Workouts ✓`);
+    showToast(`Saved "${name}" (without extras) ✓`);
   };
 
   window._fsLoadSavedWorkout = (iso, wid) => {
@@ -1400,23 +1722,48 @@
     const w = list.find((x) => x.id === wid);
     if (!w) return;
     const cur = getFreestyleDraft(iso);
-    const hasLogged = cur.items.some((it) => (it.sets || []).length > 0);
-    if (hasLogged && !confirm(`Replace your current unsaved sets with "${w.name}"?`)) return;
+    const hasChecked = cur.sets.some((st) => st.items.some((it) => it.done));
+    if (hasChecked && !confirm(`Replace your current workout build with "${w.name}"? (Your Last-Min Extras stay intact.)`)) return;
+    let loadedSets = [];
+    if (Array.isArray(w.sets) && w.sets.length) {
+      loadedSets = w.sets.map((st, idx) => ({
+        id: bwUid(`s${idx}`),
+        items: (st.items || []).map((m) => ({
+          id: bwUid("ex"),
+          name: m.name,
+          category: m.category || guessMoveCategory(m.name),
+          unit: m.unit === "sec" ? "sec" : "reps",
+          amount: Number(m.amount || m.repsPerSet || 10),
+          done: false
+        }))
+      }));
+    } else if (Array.isArray(w.items) && w.items.length) {
+      const targetSets = Math.max(1, Math.min(20, Math.max(...w.items.map((m) => Number(m.targetSets || 1)))));
+      for (let s = 0; s < targetSets; s++) {
+        loadedSets.push({
+          id: bwUid(`s${s}`),
+          items: w.items.map((m) => ({
+            id: bwUid("ex"),
+            name: m.name,
+            category: m.category || guessMoveCategory(m.name),
+            unit: m.unit === "sec" ? "sec" : "reps",
+            amount: Number(m.repsPerSet || m.amount || 10),
+            done: false
+          }))
+        });
+      }
+    }
+    if (!loadedSets.length) loadedSets = [{ id: bwUid("set"), items: [] }];
     const draft = {
       title: w.name,
-      startedAt: Date.now(),
-      items: (w.items || []).map((m) => ({
-        name: m.name,
-        category: m.category || guessMoveCategory(m.name),
-        unit: m.unit || (isTimedExerciseName(m.name) ? "sec" : "reps"),
-        repsPerSet: Number(m.repsPerSet || 10),
-        targetSets: Number(m.targetSets || 0),
-        sets: []
-      }))
+      startedAt: cur.startedAt || Date.now(),
+      sets: loadedSets,
+      extras: cur.extras || []
     };
+    BW_TARGET_SET = String(loadedSets.length - 1);
     setFreestyleDraft(iso, draft);
     renderToday();
-    showToast(`Loaded "${w.name}" — tap +1 Set as you go!`);
+    showToast(`Loaded "${w.name}" — check off exercises as you go!`);
   };
 
   window._fsDeleteSavedWorkout = async (wid) => {
@@ -1431,151 +1778,78 @@
     showToast(`Removed "${target.name}".`);
   };
 
-  window._fsQuickAdd = (iso, name, category, reps, unit = null) => {
-    const draft = getFreestyleDraft(iso);
-    if (!draft.startedAt) draft.startedAt = Date.now();
-    const resolvedUnit = unit === "sec" || unit === "reps" ? unit : (isTimedExerciseName(name) ? "sec" : "reps");
-    const exists = draft.items.find((x) => x.name.toLowerCase() === String(name).toLowerCase());
-    if (exists) {
-      exists.sets.push(Number(exists.repsPerSet || reps || 10));
-      setFreestyleDraft(iso, draft);
-      renderToday();
-      showToast(`+1 set of ${exists.name}!`);
-      return;
-    }
-    draft.items.push({
-      name,
-      category: category || guessMoveCategory(name),
-      unit: resolvedUnit,
-      repsPerSet: Number(reps || (resolvedUnit === "sec" ? 30 : 10)),
-      targetSets: 0,
-      sets: []
-    });
-    setFreestyleDraft(iso, draft);
-    renderToday();
-    showToast(`Added ${name}`);
-  };
-
-  window._fsAddCustom = (iso) => {
-    const nameEl = $("fsCustomName");
-    const unitEl = $("fsCustomUnit");
-    const repsEl = $("fsCustomReps");
-    const setsEl = $("fsCustomSets");
-    const name = (nameEl?.value || "").trim();
-    if (!name) {
-      showToast("Enter an exercise name first.");
-      nameEl?.focus();
-      return;
-    }
-    const unit = unitEl?.value === "sec" ? "sec" : "reps";
-    const reps = Math.max(1, Math.min(600, Number(repsEl?.value || (unit === "sec" ? 30 : 10))));
-    const targetSets = Math.max(0, Math.min(50, Number(setsEl?.value || 0)));
-    const draft = getFreestyleDraft(iso);
-    if (!draft.startedAt) draft.startedAt = Date.now();
-    draft.items.push({
-      name,
-      category: guessMoveCategory(name),
-      unit,
-      repsPerSet: reps,
-      targetSets,
-      sets: []
-    });
-    setFreestyleDraft(iso, draft);
-    renderToday();
-    showToast(`Added ${name} (${reps}${unit === "sec" ? "s" : " reps"}${targetSets ? ` × ${targetSets} sets` : ""})`);
-  };
-
-  window._fsSetReps = (iso, idx, val) => {
-    const draft = getFreestyleDraft(iso);
-    const it = draft.items[idx];
-    if (!it) return;
-    it.repsPerSet = Math.max(1, Math.min(600, Number(val) || 1));
-    setFreestyleDraft(iso, draft);
-    renderToday();
-  };
-
-  window._fsAddSet = (iso, idx) => {
-    const draft = getFreestyleDraft(iso);
-    const it = draft.items[idx];
-    if (!it) return;
-    if (!draft.startedAt) draft.startedAt = Date.now();
-    it.sets.push(Number(it.repsPerSet || 10));
-    setFreestyleDraft(iso, draft);
-    renderToday();
-  };
-
-  window._fsAddFullRound = (iso) => {
-    const draft = getFreestyleDraft(iso);
-    if (!draft.items.length) return;
-    if (!draft.startedAt) draft.startedAt = Date.now();
-    for (const it of draft.items) {
-      it.sets.push(Number(it.repsPerSet || 10));
-    }
-    setFreestyleDraft(iso, draft);
-    renderToday();
-    const minSets = Math.min(...draft.items.map((x) => x.sets.length));
-    showToast(`Set ${minSets} logged across all ${draft.items.length} moves!`);
-  };
-
-  window._fsUndoSet = (iso, idx) => {
-    const draft = getFreestyleDraft(iso);
-    const it = draft.items[idx];
-    if (!it || !it.sets.length) return;
-    it.sets.pop();
-    setFreestyleDraft(iso, draft);
-    renderToday();
-  };
-
-  window._fsRemoveEx = (iso, idx) => {
-    const draft = getFreestyleDraft(iso);
-    draft.items.splice(idx, 1);
-    if (!draft.items.length) draft.title = "";
-    setFreestyleDraft(iso, draft);
-    renderToday();
-  };
-
   window._fsClearDay = (iso) => {
-    if (!confirm("Clear your unsaved off-script exercises for this day?")) return;
+    if (!confirm("Clear your workout build and extras for this day?")) return;
+    BW_TARGET_SET = "last";
     setFreestyleDraft(iso, null);
     renderToday();
   };
 
   window._fsSaveDay = async (iso) => {
     const draft = getFreestyleDraft(iso);
-    const active = (draft.items || []).filter((it) => (it.sets || []).length > 0);
-    if (!active.length) {
-      showToast("Log at least 1 set before saving.");
-      return;
-    }
-    const maxSets = Math.max(...active.map((it) => it.sets.length));
     const rounds = [];
-    for (let r = 0; r < maxSets; r++) {
-      const moves = [];
-      for (const it of active) {
-        if (r < it.sets.length) {
-          moves.push({
+    const noteMap = new Map();
+    const allCheckedNames = [];
+
+    (draft.sets || []).forEach((st) => {
+      const doneItems = (st.items || []).filter((it) => it.done);
+      if (!doneItems.length) return;
+      rounds.push({
+        round: rounds.length + 1,
+        done: true,
+        moves: doneItems.map((it) => {
+          const key = `${it.name}|${isTimedItem(it) ? "sec" : "reps"}`;
+          const prev = noteMap.get(key) || { name: it.name, unit: isTimedItem(it) ? "sec" : "reps", sets: 0, total: 0 };
+          prev.sets += 1;
+          prev.total += Number(it.amount || 0);
+          noteMap.set(key, prev);
+          if (!allCheckedNames.includes(it.name)) allCheckedNames.push(it.name);
+          return {
             exercise: it.name,
             category: it.category || guessMoveCategory(it.name),
-            target: Number(it.repsPerSet || it.sets[r]),
-            actual: Number(it.sets[r])
-          });
-        }
-      }
-      if (moves.length) rounds.push({ round: r + 1, done: true, moves });
-    }
-    const summaryNames = active.map((it) => it.name).slice(0, 3).join(" · ");
-    const title = draft.title ? `Off-Script: ${draft.title}` : `Off-Script: ${summaryNames}`;
-    const elapsedSec = draft.startedAt
-      ? Math.max(60, Math.min(7200, Math.round((Date.now() - draft.startedAt) / 1000)))
-      : Math.max(120, maxSets * 90);
-    const noteParts = active.map((it) => {
-      const sum = it.sets.reduce((a, b) => a + Number(b || 0), 0);
-      const u = isTimedItem(it) ? "s" : " reps";
-      return `${it.name}: ${it.sets.length} sets (${sum}${u})`;
+            target: Number(it.amount || 1),
+            actual: Number(it.amount || 1)
+          };
+        })
+      });
     });
 
+    const doneExtras = (draft.extras || []).filter((it) => it.done);
+    if (doneExtras.length) {
+      rounds.push({
+        round: rounds.length + 1,
+        done: true,
+        moves: doneExtras.map((it) => {
+          const key = `${it.name} (Extra)|${isTimedItem(it) ? "sec" : "reps"}`;
+          const prev = noteMap.get(key) || { name: `${it.name} (Extra)`, unit: isTimedItem(it) ? "sec" : "reps", sets: 0, total: 0 };
+          prev.sets += 1;
+          prev.total += Number(it.amount || 0);
+          noteMap.set(key, prev);
+          if (!allCheckedNames.includes(it.name)) allCheckedNames.push(it.name);
+          return {
+            exercise: it.name,
+            category: it.category || guessMoveCategory(it.name),
+            target: Number(it.amount || 1),
+            actual: Number(it.amount || 1)
+          };
+        })
+      });
+    }
+
+    if (!rounds.length) {
+      showToast("Check off at least one completed exercise before saving.");
+      return;
+    }
+
+    const summaryNames = allCheckedNames.slice(0, 3).join(" · ");
+    const title = draft.title ? draft.title : summaryNames;
+    const elapsedSec = draft.startedAt
+      ? Math.max(60, Math.min(7200, Math.round((Date.now() - draft.startedAt) / 1000)))
+      : Math.max(120, rounds.length * 90);
+    const noteParts = Array.from(noteMap.values()).map((x) => `${x.name}: ${x.sets}x (${x.total}${x.unit === "sec" ? "s" : " reps"})`);
+
     const res = await api("/api/sessions", "POST", {
-      template_id: "freestyle",
+      template_id: "build_workout",
       template_name: title,
       session_date: iso,
       duration_sec: elapsedSec,
@@ -1584,10 +1858,10 @@
       rounds
     });
     STATE = res.state;
+    BW_TARGET_SET = "last";
     setFreestyleDraft(iso, null);
     renderAll();
-    const tot = res.summary?.total_reps || active.reduce((a, it) => a + it.sets.reduce((x, y) => x + y, 0), 0);
-    showToast(`Saved ${tot} reps to ${fmtLongDate(iso)} ✓`);
+    showToast(`Saved "${title}" to ${fmtLongDate(iso)} ✓`);
   };
 
   window._deleteFreestyleSession = async (sid) => {
@@ -1853,7 +2127,7 @@
     const s = STATE.settings || {};
     const showPlan = isPlanViewEnabled();
     if ($("chkPlanShowOnWorkout")) $("chkPlanShowOnWorkout").checked = showPlan;
-    if ($("chkPlanShowLabel")) $("chkPlanShowLabel").textContent = showPlan ? "On (Showing Plan)" : "Off (Freestyle)";
+    if ($("chkPlanShowLabel")) $("chkPlanShowLabel").textContent = showPlan ? "On (Showing Plan)" : "Off (Build Workout)";
     if ($("prPushups")) $("prPushups").value = Number(s.pr_pushups || 35);
     if ($("prPullups")) $("prPullups").value = Number(s.pr_pullups || 8);
     if ($("prSquats")) $("prSquats").value = Number(s.pr_squats || 16);
