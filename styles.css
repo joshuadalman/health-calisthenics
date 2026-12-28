@@ -4463,5 +4463,92 @@ html[data-theme="light"] .bw-extras-card {
   }
 }
 
+/* ==================== PRE-BUILT WORKOUTS DROPDOWN ==================== */
+.bw-active-desc {
+  margin: -4px 0 2px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 3px solid var(--green);
+  padding: 8px 10px;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+html[data-theme="light"] .bw-active-desc {
+  background: #f0fdf4;
+}
+
+.bw-cat-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.bw-cat-pill {
+  border: 1px solid var(--hairline-strong);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 7px 6px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.14s ease;
+}
+.bw-cat-pill:hover {
+  color: var(--ink);
+  border-color: var(--green);
+}
+.bw-cat-pill.active {
+  border-color: var(--green);
+  background: rgba(34, 197, 94, 0.16);
+  color: var(--green);
+}
+html[data-theme="light"] .bw-cat-pill {
+  background: #ffffff;
+}
+
+.bw-prebuilt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bw-prebuilt-card {
+  border: 1px solid var(--hairline);
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: var(--radius-xs);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-theme="light"] .bw-prebuilt-card {
+  background: #ffffff;
+}
+.bw-prebuilt-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bw-prebuilt-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+.bw-prebuilt-meta {
+  font-size: 0.75rem;
+  color: var(--green);
+  font-weight: 700;
+  margin-top: 2px;
+}
+.bw-prebuilt-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 
 

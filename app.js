@@ -49,25 +49,163 @@
   let PENDING_SWAP_PROMPT = null;
   const FS_DRAFT_KEY = "dp_freestyle_draft_v21";
 
-  const FREESTYLE_QUICK_EXERCISES = [
-    { name: "Air Squats", category: "legs", reps: 20, unit: "reps" },
-    { name: "Band Push-Ups", category: "push", reps: 20, unit: "reps" },
-    { name: "Push-Ups", category: "push", reps: 20, unit: "reps" },
-    { name: "Wide-Arm Band Pull-Ups", category: "pull", reps: 5, unit: "reps" },
-    { name: "Band Chin-Ups", category: "pull", reps: 5, unit: "reps" },
-    { name: "Band Pull-Ups", category: "pull", reps: 5, unit: "reps" },
-    { name: "Pull-Ups", category: "pull", reps: 5, unit: "reps" },
-    { name: "Chin-Ups", category: "pull", reps: 5, unit: "reps" },
-    { name: "Plank", category: "core", reps: 30, unit: "sec" },
-    { name: "Dead Hang", category: "pull", reps: 30, unit: "sec" },
-    { name: "Wall Sit", category: "legs", reps: 45, unit: "sec" },
-    { name: "Lunges", category: "legs", reps: 20, unit: "reps" },
-    { name: "Sit-Ups", category: "core", reps: 20, unit: "reps" },
-    { name: "Band Rows", category: "pull", reps: 15, unit: "reps" },
-    { name: "Band Curls", category: "arms", reps: 15, unit: "reps" },
-    { name: "Band Triceps", category: "arms", reps: 15, unit: "reps" },
-    { name: "Burpees", category: "push", reps: 10, unit: "reps" }
+  const PREBUILT_WORKOUTS = [
+    // FULL BODY (Prison-Cell / Bodyweight Grit)
+    {
+      id: "pb_navy_seal_burpees",
+      category: "full",
+      name: "Navy Seal Burpees",
+      desc: "Classic prison-cell grinder. Drop down, do 3 push-ups with a knee drive between each, then stand up = 1 rep. Zero jumping, all grit. Change reps per set to match your energy.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Navy Seal Burpees", category: "push", unit: "reps", amount: 10 }
+      ])
+    },
+    {
+      id: "pb_10_count_bodybuilders",
+      category: "full",
+      name: "10-Count Bodybuilders",
+      desc: "Smooth prison-yard conditioning flow: squat down, kick back, push-up, plank jack out-in, hop up, stand tall. Steady breathing, zero wasted motion.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "10-Count Bodybuilders", category: "push", unit: "reps", amount: 10 }
+      ])
+    },
+    {
+      id: "pb_6_count_burpees_100",
+      category: "full",
+      name: "100 Burpee Breakdown (10 × 10)",
+      desc: "Simple mental-toughness session. Knock out 10 crisp 6-count burpees (squat, plank, push-up, stand), catch your breath, check it off, and repeat.",
+      sets: Array.from({ length: 10 }, () => [
+        { name: "6-Count Burpees", category: "push", unit: "reps", amount: 10 }
+      ])
+    },
+    {
+      id: "pb_prison_basics_3",
+      category: "full",
+      name: "Prison Cell Basics (Squat · Push · Pull)",
+      desc: "Hit air squats, push-ups, and band pull-ups back to back, rest as needed, then check off the set. Tap Duplicate if you feel like going for 10 rounds.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
+        { name: "Push-Ups", category: "push", unit: "reps", amount: 20 },
+        { name: "Band Pull-Ups", category: "pull", unit: "reps", amount: 5 }
+      ])
+    },
+
+    // UPPER
+    {
+      id: "pb_prison_push_pull",
+      category: "upper",
+      name: "Prison Push & Pull",
+      desc: "Balanced chest and back superset. Do your band push-ups, step right to the bar or bands for pull-ups, rest as needed. Keeps shoulders healthy and strong.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Band Push-Ups", category: "push", unit: "reps", amount: 20 },
+        { name: "Wide-Arm Band Pull-Ups", category: "pull", unit: "reps", amount: 5 }
+      ])
+    },
+    {
+      id: "pb_back_chin_rows",
+      category: "upper",
+      name: "Bar & Band Back Builder",
+      desc: "Focused pulling strength for lats, upper back, and grip. Strict controlled reps on chin-ups followed right away by band rows.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Band Chin-Ups", category: "pull", unit: "reps", amount: 5 },
+        { name: "Band Rows", category: "pull", unit: "reps", amount: 15 }
+      ])
+    },
+    {
+      id: "pb_pushup_pyramid",
+      category: "upper",
+      name: "Push-Up Pyramid (10-15-20-15-10)",
+      desc: "Classic bodyweight chest ladder. Work up to a peak set of 20, then come back down. Adjust any set's reps to match how your arms feel today.",
+      sets: [
+        [{ name: "Push-Ups", category: "push", unit: "reps", amount: 10 }],
+        [{ name: "Push-Ups", category: "push", unit: "reps", amount: 15 }],
+        [{ name: "Push-Ups", category: "push", unit: "reps", amount: 20 }],
+        [{ name: "Push-Ups", category: "push", unit: "reps", amount: 15 }],
+        [{ name: "Push-Ups", category: "push", unit: "reps", amount: 10 }]
+      ]
+    },
+    {
+      id: "pb_band_arm_pump",
+      category: "upper",
+      name: "Quick Band Arm Pump",
+      desc: "Fast 10-minute arm session with resistance bands. Alternate curls and tricep pushdowns with short rest for a clean pump.",
+      sets: Array.from({ length: 4 }, () => [
+        { name: "Band Curls", category: "arms", unit: "reps", amount: 15 },
+        { name: "Band Triceps", category: "arms", unit: "reps", amount: 15 }
+      ])
+    },
+
+    // LOWER
+    {
+      id: "pb_squat_lunge_burner",
+      category: "lower",
+      name: "Prison Squat & Lunge Burner",
+      desc: "No-equipment leg session. Controlled air squats followed immediately by alternating lunges. Burns fast without beating up your lower back.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Air Squats", category: "legs", unit: "reps", amount: 20 },
+        { name: "Alternating Lunges", category: "legs", unit: "reps", amount: 20 }
+      ])
+    },
+    {
+      id: "pb_wallsit_squats",
+      category: "lower",
+      name: "Wall Sit & Squat Grinder",
+      desc: "Hold the wall sit with thighs parallel, then stand straight up and knock out air squats. Tap ⏱ on the Wall Sit row if you want a countdown.",
+      sets: Array.from({ length: 4 }, () => [
+        { name: "Wall Sit", category: "legs", unit: "sec", amount: 45 },
+        { name: "Air Squats", category: "legs", unit: "reps", amount: 20 }
+      ])
+    },
+    {
+      id: "pb_100_air_squats",
+      category: "lower",
+      name: "100 Air Squats (5 × 20)",
+      desc: "Fast, simple lower-body flush. Five sets of 20 crisp bodyweight squats — great on days you feel stiff or just want blood flow in your legs.",
+      sets: Array.from({ length: 5 }, () => [
+        { name: "Air Squats", category: "legs", unit: "reps", amount: 20 }
+      ])
+    },
+
+    // CORE
+    {
+      id: "pb_prison_core",
+      category: "core",
+      name: "Prison Cell Core (Plank & Sit-Ups)",
+      desc: "Straightforward ab and lower-back brace. Hold a tight plank, then knock out controlled sit-ups. Adjust seconds or reps anytime.",
+      sets: Array.from({ length: 4 }, () => [
+        { name: "Plank", category: "core", unit: "sec", amount: 30 },
+        { name: "Sit-Ups", category: "core", unit: "reps", amount: 20 }
+      ])
+    },
+    {
+      id: "pb_hang_plank",
+      category: "core",
+      name: "Dead Hang & Plank Toughness",
+      desc: "Grip strength, shoulder decompression, and rock-solid core bracing. Hang loose on the bar to open your shoulders, then drop straight into a strict plank.",
+      sets: Array.from({ length: 4 }, () => [
+        { name: "Dead Hang", category: "pull", unit: "sec", amount: 30 },
+        { name: "Plank", category: "core", unit: "sec", amount: 45 }
+      ])
+    },
+    {
+      id: "pb_quick_core_flush",
+      category: "core",
+      name: "Quick 5-Min Core Flush",
+      desc: "Low-impact core brace you can do anywhere. Great as a light recovery day or quick morning wake-up.",
+      sets: Array.from({ length: 3 }, () => [
+        { name: "Plank", category: "core", unit: "sec", amount: 30 },
+        { name: "Glute Bridges", category: "legs", unit: "reps", amount: 15 },
+        { name: "Flutter Kicks", category: "core", unit: "reps", amount: 20 }
+      ])
+    }
   ];
+
+  const PREBUILT_CAT_LABELS = {
+    full: "Full Body",
+    upper: "Upper",
+    lower: "Lower",
+    core: "Core"
+  };
 
   function isTimedExerciseName(name) {
     const l = String(name || "").toLowerCase();
@@ -84,6 +222,8 @@
   let BW_UNIT = "reps";
   let BW_EXTRA_UNIT = "reps";
   let BW_TARGET_SET = "last";
+  let BW_PREBUILT_CAT = "full";
+  let BW_PREBUILT_OPEN = false;
 
   function bwUid(prefix = "bw") {
     return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -372,12 +512,13 @@
             done: Boolean(it.done)
           }))
         : [];
-      return { title: String(d.title || ""), startedAt: d.startedAt || null, sets, extras };
+      return { title: String(d.title || ""), description: String(d.description || ""), startedAt: d.startedAt || null, sets, extras };
     }
     // Backwards-compatible migration from older flat items draft
     if (d && Array.isArray(d.items) && d.items.length) {
       return {
         title: String(d.title || ""),
+        description: "",
         startedAt: d.startedAt || null,
         sets: [{
           id: "set_1",
@@ -393,7 +534,7 @@
         extras: []
       };
     }
-    return { title: "", startedAt: null, sets: [{ id: "set_1", items: [] }], extras: [] };
+    return { title: "", description: "", startedAt: null, sets: [{ id: "set_1", items: [] }], extras: [] };
   }
   function getFreestyleDraft(iso) {
     const all = loadAllFreestyleDrafts();
@@ -1268,6 +1409,36 @@
             <button class="btn btn-sm" type="button" onclick="window._bwAddEmptySet('${esc(chosenIso)}')">+ New Empty Set</button>
           </div>`;
 
+        const prebuiltList = PREBUILT_WORKOUTS.filter((w) => w.category === BW_PREBUILT_CAT);
+        const prebuiltHtml = `
+          <details class="today-preview-details bw-prebuilt-details" ${BW_PREBUILT_OPEN ? "open" : ""} ontoggle="window._bwTogglePrebuiltOpen(this.open)">
+            <summary>Pre-Built Workouts (Full · Upper · Lower · Core)</summary>
+            <div class="today-preview-inner stack" style="gap:10px;">
+              <div class="bw-cat-pills" role="tablist" aria-label="Pre-Built Workout Categories">
+                ${["full", "upper", "lower", "core"].map((cat) => `
+                  <button type="button" class="bw-cat-pill ${BW_PREBUILT_CAT === cat ? "active" : ""}" onclick="window._bwSelectPrebuiltCat('${cat}')">${esc(PREBUILT_CAT_LABELS[cat])}</button>
+                `).join("")}
+              </div>
+              <div class="bw-prebuilt-list">
+                ${prebuiltList.map((w) => {
+                  const firstSet = w.sets[0] || [];
+                  const preview = firstSet.map((m) => `${m.amount}${m.unit === "sec" ? "s" : ""} ${m.name}`).join(" · ");
+                  return `
+                    <div class="bw-prebuilt-card">
+                      <div class="bw-prebuilt-head">
+                        <div>
+                          <div class="bw-prebuilt-title">${esc(w.name)}</div>
+                          <div class="bw-prebuilt-meta num">${w.sets.length} sets · ${esc(preview)}</div>
+                        </div>
+                        <button class="btn btn-green btn-sm" type="button" onclick="window._bwLoadPrebuilt('${esc(chosenIso)}','${esc(w.id)}')">Load</button>
+                      </div>
+                      <p class="bw-prebuilt-desc">${esc(w.desc)}</p>
+                    </div>`;
+                }).join("")}
+              </div>
+            </div>
+          </details>`;
+
         const addBoxHtml = `
           <div class="bw-add-box">
             <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Add Exercise to Build</div>
@@ -1296,14 +1467,6 @@
               </div>
             </div>
             <button class="btn btn-green" style="width:100%;" type="button" onclick="window._bwAddExercise('${esc(chosenIso)}')">+ Add Exercise</button>
-            <details class="today-preview-details" ${!hasBuiltExercises ? "open" : ""}>
-              <summary>Quick-Pick Exercises</summary>
-              <div class="today-preview-inner">
-                <div class="fs-quick-chips">
-                  ${FREESTYLE_QUICK_EXERCISES.map((ex) => `<button class="fs-chip" type="button" onclick="window._bwQuickAdd('${esc(chosenIso)}','${esc(ex.name)}','${esc(ex.category)}',${ex.reps},'${esc(ex.unit)}')">+ ${esc(ex.name)} (${ex.reps}${ex.unit === "sec" ? "s" : ""})</button>`).join("")}
-                </div>
-              </div>
-            </details>
           </div>`;
 
         const extrasHtml = `
@@ -1348,8 +1511,10 @@
               </div>
               <span style="font-size:0.78rem;color:var(--muted);">${esc(fmtLongDate(chosenIso))}</span>
             </div>
+            ${draft.description ? `<p class="bw-active-desc">${esc(draft.description)}</p>` : ""}
             ${loggedHtml}
             ${savedHtml}
+            ${prebuiltHtml}
             ${setsHtml}
             ${addBoxHtml}
             ${extrasHtml}
@@ -1533,26 +1698,45 @@
     renderToday();
   };
 
-  window._bwQuickAdd = (iso, name, category, reps, unit = "reps") => {
-    const draft = getFreestyleDraft(iso);
-    if (!draft.startedAt) draft.startedAt = Date.now();
-    const resolvedUnit = unit === "sec" ? "sec" : "reps";
-    const amount = Math.max(1, Number(reps || (resolvedUnit === "sec" ? 30 : 10)));
-    const targetEl = $("bwTargetSet");
-    const targetVal = targetEl ? targetEl.value : String(draft.sets.length - 1);
-    BW_TARGET_SET = targetVal;
-    if (targetVal === "all") {
-      for (const st of draft.sets) {
-        st.items.push({ id: bwUid("ex"), name, category: category || guessMoveCategory(name), unit: resolvedUnit, amount, done: false });
-      }
-      showToast(`Added ${name} to all ${draft.sets.length} sets`);
-    } else {
-      const idx = Math.max(0, Math.min(draft.sets.length - 1, Number(targetVal) || 0));
-      draft.sets[idx].items.push({ id: bwUid("ex"), name, category: category || guessMoveCategory(name), unit: resolvedUnit, amount, done: false });
-      showToast(`Added ${name} to Set ${idx + 1}`);
-    }
+  window._bwTogglePrebuiltOpen = (isOpen) => {
+    BW_PREBUILT_OPEN = Boolean(isOpen);
+  };
+
+  window._bwSelectPrebuiltCat = (cat) => {
+    BW_PREBUILT_CAT = PREBUILT_CAT_LABELS[cat] ? cat : "full";
+    BW_PREBUILT_OPEN = true;
+    renderToday();
+  };
+
+  window._bwLoadPrebuilt = (iso, pbId) => {
+    const w = PREBUILT_WORKOUTS.find((x) => x.id === pbId);
+    if (!w) return;
+    const cur = getFreestyleDraft(iso);
+    const hasChecked = cur.sets.some((st) => st.items.some((it) => it.done));
+    if (hasChecked && !confirm(`Replace your current workout build with "${w.name}"? (Your Last-Min Extras stay intact.)`)) return;
+    const loadedSets = (w.sets || []).map((items, idx) => ({
+      id: bwUid(`pb${idx}`),
+      items: items.map((m) => ({
+        id: bwUid("ex"),
+        name: m.name,
+        category: m.category || guessMoveCategory(m.name),
+        unit: m.unit === "sec" ? "sec" : "reps",
+        amount: Number(m.amount || 10),
+        done: false
+      }))
+    }));
+    const draft = {
+      title: w.name,
+      description: w.desc || "",
+      startedAt: cur.startedAt || Date.now(),
+      sets: loadedSets.length ? loadedSets : [{ id: bwUid("set"), items: [] }],
+      extras: cur.extras || []
+    };
+    BW_PREBUILT_OPEN = false;
+    BW_TARGET_SET = String(draft.sets.length - 1);
     setFreestyleDraft(iso, draft);
     renderToday();
+    showToast(`Loaded "${w.name}" — adjust reps or check off sets as you go!`);
   };
 
   window._bwDuplicateSet = (iso, setIdx) => {
