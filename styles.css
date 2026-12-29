@@ -5309,90 +5309,6 @@ html[data-theme="light"] .cal-bf-box {
   color: var(--ink);
 }
 
-/* ==================== LAYOUT DENSITY MODES (COMPACT / DEFAULT / COMFORTABLE) ==================== */
-html[data-density="default"] .card,
-html[data-density="default"] .mission-hero {
-  padding: 15px 16px;
-}
-html[data-density="default"] .cal-cell {
-  min-height: 54px;
-}
-
-html[data-density="compact"] .shell {
-  padding-top: 12px;
-  padding-bottom: 84px;
-}
-html[data-density="compact"] .card,
-html[data-density="compact"] .mission-hero {
-  padding: 11px 12px;
-}
-html[data-density="compact"] .today-spotlight {
-  padding: 10px 11px;
-}
-html[data-density="compact"] .card-head {
-  margin-bottom: 8px;
-}
-html[data-density="compact"] .bw-wrap,
-html[data-density="compact"] .bw-set-list {
-  gap: 7px;
-}
-html[data-density="compact"] .bw-set-card {
-  padding: 8px 10px;
-}
-html[data-density="compact"] .bw-ex-row {
-  padding: 5px 3px;
-}
-html[data-density="compact"] .daily-ex-stack {
-  gap: 10px;
-}
-html[data-density="compact"] .daily-ex-block {
-  padding-top: 9px;
-}
-html[data-density="compact"] .daily-100-counter {
-  font-size: 1.38rem;
-}
-html[data-density="compact"] .daily-100-actions {
-  margin-top: 6px;
-}
-html[data-density="compact"] .cal-cell {
-  min-height: 44px;
-  padding: 4px 2px;
-  gap: 2px;
-}
-html[data-density="compact"] .cal-tally-box {
-  padding: 7px 8px;
-}
-html[data-density="compact"] .cal-tally-val {
-  font-size: 1rem;
-}
-html[data-density="compact"] .us-partner-card {
-  padding: 9px 10px;
-  gap: 9px;
-}
-html[data-density="compact"] .us-partner-card img {
-  width: 40px;
-  height: 40px;
-}
-html[data-density="compact"] .settings-check-row {
-  padding: 7px 10px;
-}
-html[data-density="compact"] .run-console {
-  padding: 12px;
-}
-html[data-density="compact"] .run-clock {
-  font-size: 2.2rem;
-}
-
-html[data-density="comfortable"] .card,
-html[data-density="comfortable"] .mission-hero {
-  padding: 20px 22px;
-}
-html[data-density="comfortable"] .cal-cell {
-  min-height: 66px;
-}
-html[data-density="comfortable"] .bw-ex-row {
-  padding: 11px 6px;
-}
 .bw-simple-add-row {
   display: grid;
   grid-template-columns: 78px auto 1fr;
@@ -5684,6 +5600,132 @@ html[data-theme="light"] .settings-check-row {
   font-size: 0.8rem;
   color: var(--ink-secondary);
   line-height: 1.4;
+}
+
+/* ==================== LAYOUT DENSITY MODES (FINAL OVERRIDE LAYER) ==================== */
+/* COMPACT: Tightest spacing, smaller text/buttons/cells — fits max info on screen */
+html[data-density="compact"] {
+  font-size: 14px;
+}
+html[data-density="compact"] .topbar-inner {
+  padding: 7px 14px;
+}
+html[data-density="compact"] .brand-emblem-img {
+  width: 34px;
+  height: 34px;
+}
+html[data-density="compact"] .shell {
+  padding: 10px 10px 78px;
+}
+html[data-density="compact"] .stack {
+  gap: 8px !important;
+}
+html[data-density="compact"] .card,
+html[data-density="compact"] .mission-hero {
+  padding: 9px 10px !important;
+}
+html[data-density="compact"] .today-spotlight {
+  padding: 8px 9px !important;
+}
+html[data-density="compact"] .card-head {
+  margin-bottom: 6px;
+}
+html[data-density="compact"] .btn {
+  padding: 6px 10px;
+}
+html[data-density="compact"] .btn-sm {
+  padding: 4px 8px;
+}
+html[data-density="compact"] .bw-set-card {
+  padding: 7px 9px;
+}
+html[data-density="compact"] .bw-ex-row {
+  padding: 4px 2px;
+}
+html[data-density="compact"] .cal-cell {
+  min-height: 38px;
+  padding: 3px 2px;
+  gap: 2px;
+}
+html[data-density="compact"] .cal-grid {
+  gap: 3px;
+}
+html[data-density="compact"] .cal-tally-box {
+  padding: 5px 6px;
+}
+html[data-density="compact"] .settings-check-row {
+  padding: 6px 9px;
+  gap: 8px;
+}
+html[data-density="compact"] .btl-role-card {
+  padding: 6px 8px;
+}
+html[data-density="compact"] .btl-role-avatar {
+  width: 36px;
+  height: 36px;
+}
+html[data-density="compact"] .us-partner-card {
+  padding: 7px 9px;
+  gap: 8px;
+}
+html[data-density="compact"] .us-partner-card img {
+  width: 38px;
+  height: 38px;
+}
+html[data-density="compact"] .run-console {
+  padding: 10px;
+}
+html[data-density="compact"] .run-clock {
+  font-size: 2rem;
+}
+
+/* DEFAULT: Clean balanced everyday spacing */
+html[data-density="default"] {
+  font-size: 15.5px;
+}
+html[data-density="default"] .card,
+html[data-density="default"] .mission-hero {
+  padding: 14px 15px;
+}
+html[data-density="default"] .cal-cell {
+  min-height: 52px;
+}
+
+/* COMFORTABLE: Generous breathing room & bigger easy-tap targets */
+html[data-density="comfortable"] {
+  font-size: 17px;
+}
+html[data-density="comfortable"] .shell {
+  padding: 20px 16px 96px;
+}
+html[data-density="comfortable"] .stack {
+  gap: 20px !important;
+}
+html[data-density="comfortable"] .card,
+html[data-density="comfortable"] .mission-hero {
+  padding: 22px 22px !important;
+}
+html[data-density="comfortable"] .daily-slim-card {
+  padding: 16px 18px !important;
+}
+html[data-density="comfortable"] .btn {
+  padding: 11px 16px;
+}
+html[data-density="comfortable"] .btn-sm {
+  padding: 8px 12px;
+}
+html[data-density="comfortable"] .cal-cell {
+  min-height: 68px;
+  padding: 8px 4px;
+}
+html[data-density="comfortable"] .bw-ex-row {
+  padding: 12px 6px;
+}
+html[data-density="comfortable"] .settings-check-row {
+  padding: 14px 14px;
+}
+html[data-density="comfortable"] .us-partner-card {
+  padding: 16px;
 }
 
 
