@@ -294,6 +294,8 @@
     ex.done = true;
     if (actualSecs > 0) ex.amount = actualSecs;
     setDraft(iso, draft);
+    renderDailyChallenge();
+    renderUsCalendar();
     renderToday();
     showToast(`${ex.name} (${ex.amount}s) checked off ✓`);
   }
@@ -746,6 +748,8 @@
     if (BW_OPEN_ADD_SET === setIdx) BW_OPEN_ADD_SET = null;
     else if (BW_OPEN_ADD_SET !== null && BW_OPEN_ADD_SET > setIdx) BW_OPEN_ADD_SET -= 1;
     setDraft(iso, draft);
+    renderDailyChallenge();
+    renderUsCalendar();
     renderToday();
   };
   window._bwToggleEx = (iso, setIdx, exIdx) => {
@@ -755,6 +759,8 @@
     if (!draft.startedAt) draft.startedAt = Date.now();
     ex.done = !ex.done;
     setDraft(iso, draft);
+    renderDailyChallenge();
+    renderUsCalendar();
     renderToday();
   };
   window._bwSetAmount = (iso, setIdx, exIdx, val) => {
@@ -764,6 +770,8 @@
     const u = getItemUnit(ex);
     ex.amount = u === "mi" ? Math.max(0.1, Math.min(100, Number(Number(val).toFixed(2)) || 1)) : Math.max(1, Math.min(600, Math.round(Number(val)) || 1));
     setDraft(iso, draft);
+    renderDailyChallenge();
+    renderUsCalendar();
     renderToday();
   };
   window._bwCycleUnit = (iso, setIdx, exIdx) => {
@@ -774,12 +782,16 @@
     ex.unit = cur === "reps" ? "sec" : cur === "sec" ? "mi" : "reps";
     if (ex.unit === "mi" && ex.amount > 10) ex.amount = 2;
     setDraft(iso, draft);
+    renderDailyChallenge();
+    renderUsCalendar();
     renderToday();
   };
   window._bwRemoveEx = (iso, setIdx, exIdx) => {
     const draft = getDraft(iso);
     if (draft.sets[setIdx]) draft.sets[setIdx].items.splice(exIdx, 1);
     setDraft(iso, draft);
+    renderDailyChallenge();
+    renderUsCalendar();
     renderToday();
   };
 
@@ -883,6 +895,8 @@
     };
     BW_OPEN_ADD_SET = null;
     setDraft(iso, draft);
+    renderDailyChallenge();
+    renderUsCalendar();
     renderToday();
     showToast(`Loaded "${w.name}"`);
   };
@@ -902,6 +916,8 @@
     if (!confirm("Clear your workout build for this day?")) return;
     BW_OPEN_ADD_SET = null;
     setDraft(iso, null);
+    renderDailyChallenge();
+    renderUsCalendar();
     renderToday();
   };
 
@@ -1945,10 +1961,23 @@
   }
 
   function calcDailyCreditForItem(exName, reps, item) {
-    const l = String(exName || "").toLowerCase();
-    const target = String(item?.name || item?.id || "").toLowerCase();
-    const id = String(item?.id || "").toLowerCase();
-    if (id === "pushups" || id === "knee_pushups" || target.includes("push-up") || target.includes("pushup")) {
+    const l = String(exName || "").trim().toLowerCase();
+    const target = String(item?.name || item?.id || "").trim().toLowerCase();
+    const id = String(item?.id || "").trim().toLowerCase();
+    if (!l || reps <= 0) return 0;
+
+    // 1. Direct custom word match FIRST (e.g. Daily Goal "P/U" matches "P/U" or "20 P/U" in Build Workout!)
+    const targetSingular = target.length > 3 && target.endsWith("s") ? target.slice(0, -1) : target;
+    if (target && (l === target || l.includes(target) || (targetSingular.length >= 2 && l.includes(targetSingular)))) {
+      if (l.includes("navy seal") || l.includes("3-push-up") || l.includes("3 push-up") || l.includes("3-pump")) return reps * 3;
+      if (l.includes("2-push-up") || l.includes("2 push-up") || l.includes("2-pump")) return reps * 2;
+      return reps;
+    }
+
+    // 2. Smart built-in aliases (Push-Ups / P/U, Squats, Pull-Ups, Sit-Ups)
+    const isPushTarget = id === "pushups" || id === "knee_pushups" || target.includes("push-up") || target.includes("pushup") || target === "p/u" || target === "pu";
+    if (isPushTarget) {
+      if (l === "p/u" || l.includes("p/u") || /\bpu\b/.test(l)) return reps;
       return calcDailyCreditForMove(exName, reps, "pushups");
     }
     if (id === "squats" || target.includes("squat")) return l.includes("squat") ? reps : 0;
@@ -1958,7 +1987,6 @@
     if (id === "situps" || target.includes("sit-up") || target.includes("situp")) {
       return (l.includes("sit-up") || l.includes("situp") || l.includes("crunch")) ? reps : 0;
     }
-    if (target && l.includes(target.replace(/s$/, ""))) return reps;
     return 0;
   }
 
@@ -1996,6 +2024,28 @@
         if (credit > 0) {
           dayObj.byItem[it.id].workout += credit;
           dayObj.byItem[it.id].total += credit;
+        }
+      }
+    }
+
+    // Live credit for checked-off exercises in active Workout Builder drafts (updates top bar immediately!)
+    const allDrafts = loadAllDrafts();
+    for (const [iso, rawDraft] of Object.entries(allDrafts)) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) continue;
+      const draft = normalizeDraft(rawDraft);
+      for (const st of (draft.sets || [])) {
+        for (const mv of (st.items || [])) {
+          if (!mv.done || getItemUnit(mv) === "mi") continue;
+          const r = Math.max(0, Number(mv.amount || 0));
+          if (r <= 0) continue;
+          for (const it of cfg) {
+            const credit = calcDailyCreditForItem(mv.name, r, it);
+            if (credit > 0) {
+              const dayObj = ensureDay(iso);
+              dayObj.byItem[it.id].workout += credit;
+              dayObj.byItem[it.id].total += credit;
+            }
+          }
         }
       }
     }

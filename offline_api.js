@@ -360,10 +360,19 @@
     }
 
     function calcDailyExerciseCredit(exName, reps, item) {
-      const l = String(exName || "").toLowerCase();
-      const target = String(item?.name || item?.id || "").toLowerCase();
-      const id = String(item?.id || "").toLowerCase();
-      if (id === "pushups" || id === "knee_pushups" || target.includes("push-up") || target.includes("pushup")) {
+      const l = String(exName || "").trim().toLowerCase();
+      const target = String(item?.name || item?.id || "").trim().toLowerCase();
+      const id = String(item?.id || "").trim().toLowerCase();
+      if (!l || reps <= 0) return 0;
+      const targetSingular = target.length > 3 && target.endsWith("s") ? target.slice(0, -1) : target;
+      if (target && (l === target || l.includes(target) || (targetSingular.length >= 2 && l.includes(targetSingular)))) {
+        if (l.includes("navy seal") || l.includes("3-push-up") || l.includes("3 push-up") || l.includes("3-pump")) return reps * 3;
+        if (l.includes("2-push-up") || l.includes("2 push-up") || l.includes("2-pump")) return reps * 2;
+        return reps;
+      }
+      const isPushTarget = id === "pushups" || id === "knee_pushups" || target.includes("push-up") || target.includes("pushup") || target === "p/u" || target === "pu";
+      if (isPushTarget) {
+        if (l === "p/u" || l.includes("p/u") || /\bpu\b/.test(l)) return reps;
         return calcPushupCredit(exName, reps);
       }
       if (id === "squats" || target.includes("squat")) {
@@ -375,7 +384,6 @@
       if (id === "situps" || target.includes("sit-up") || target.includes("situp")) {
         return (l.includes("sit-up") || l.includes("situp") || l.includes("crunch")) ? reps : 0;
       }
-      if (target && l.includes(target.replace(/s$/, ""))) return reps;
       return 0;
     }
 
