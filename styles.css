@@ -5149,6 +5149,64 @@ html[data-theme="light"] .cal-day-detail {
   flex-direction: column;
   gap: 4px;
 }
+.cal-bf-box {
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
+  background: rgba(255, 255, 255, 0.025);
+  overflow: hidden;
+}
+html[data-theme="light"] .cal-bf-box {
+  background: #ffffff;
+}
+.cal-bf-toggle {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.cal-bf-chev {
+  color: var(--ocp-tan);
+  font-size: 0.95rem;
+}
+.cal-bf-body {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.cal-bf-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cal-bf-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cal-bf-grid-3 input,
+.cal-bf-grid-2 input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: center;
+}
 .bw-simple-add-row {
   display: grid;
   grid-template-columns: 78px auto 1fr;

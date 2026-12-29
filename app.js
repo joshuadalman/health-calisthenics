@@ -2238,7 +2238,7 @@
 
     if ($("calGrid")) $("calGrid").innerHTML = cells.join("");
 
-    // Render Selected Day Detail Box
+    // Render Selected Day Detail Box (Clean summary + collapsible missed-activity dropdown)
     const detailEl = $("calDayDetail");
     if (!detailEl) return;
     const selIso = CAL_SELECTED_ISO;
@@ -2246,11 +2246,22 @@
     const selRuns = runsByDate[selIso] || [];
     const selDaily = dailyMap[selIso] || { workout: 0, bonus: 0, total: 0, allHit: false, byItem: {} };
 
-    const dailyLinesHtml = dailyCfg.map((it) => {
-      const row = selDaily.byItem?.[it.id] || { total: 0, bonus: 0 };
-      const hit = row.total >= it.goal;
-      return `<span class="num" style="font-size:0.8rem;color:${hit ? "var(--green)" : "var(--muted)"};font-weight:800;">${esc(it.name)}: ${row.total}/${it.goal}${hit ? " ✓" : ""}</span>`;
-    }).join(" · ");
+    const loggedDailyItems = dailyCfg
+      .map((it) => ({ ...it, row: selDaily.byItem?.[it.id] || { total: 0, bonus: 0 } }))
+      .filter((x) => x.row.total > 0);
+
+    const dailyLoggedHtml = loggedDailyItems.length ? `
+      <div class="cal-detail-item">
+        <div class="row-between" style="gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:0.86rem;">Daily Goal</strong>
+          <div class="row" style="gap:8px;flex-wrap:wrap;">
+            ${loggedDailyItems.map((x) => {
+              const hit = x.row.total >= x.goal;
+              return `<span class="num" style="font-size:0.8rem;color:${hit ? "var(--green)" : "var(--muted)"};font-weight:800;">${esc(x.name)}: ${x.row.total}/${x.goal}${hit ? " ★" : ""}</span>`;
+            }).join("")}
+          </div>
+        </div>
+      </div>` : "";
 
     const sessHtml = selSess.map((ls) => {
       const moveLines = (ls.rounds || []).map((rd, idx) => {
@@ -2277,27 +2288,118 @@
         <div style="font-size:0.78rem;color:var(--ocp-tan);" class="num">${Number(rl.miles || 0).toFixed(2)} mi · ${fmtClock(rl.duration_sec)} (${fmtPace(rl.miles, rl.duration_sec)})</div>
       </div>`).join("");
 
-    const movePickerHtml = dailyCfg.length > 1
-      ? `<select id="calDailyMoveSelect" style="padding:6px 8px;border-radius:var(--radius-xs);border:1px solid var(--hairline-strong);background:var(--bg);color:var(--ink);font:inherit;font-size:0.8rem;font-weight:700;">
-          ${dailyCfg.map((it) => `<option value="${esc(it.id)}">${esc(it.name)}</option>`).join("")}
-        </select>`
-      : `<span style="font-size:0.76rem;color:var(--muted);">Add ${esc(dailyCfg[0]?.name || "Daily")}:</span>`;
+    const bfType = window._CAL_BF_TYPE || "workout";
+    const bfOpen = Boolean(window._CAL_BF_OPEN);
+
+    let bfFormHtml = "";
+    if (bfType === "workout") {
+      bfFormHtml = `
+        <input type="text" id="calBfWoName" class="bw-input-full" placeholder="Workout or exercise (e.g. Upper Body, Air Squats)" />
+        <div class="cal-bf-grid-3">
+          <div><label class="bw-field-label" for="calBfWoSets">Sets</label><input type="number" id="calBfWoSets" class="num" min="1" max="50" value="3" /></div>
+          <div><label class="bw-field-label" for="calBfWoReps">Reps / Set</label><input type="number" id="calBfWoReps" class="num" min="1" max="500" value="10" /></div>
+          <div><label class="bw-field-label" for="calBfWoMin">Minutes</label><input type="number" id="calBfWoMin" class="num" min="1" max="240" value="20" /></div>
+        </div>
+        <button class="btn btn-green btn-sm" style="width:100%;" type="button" onclick="window._calLogMissedWorkout('${esc(selIso)}')">+ Save Workout</button>`;
+    } else if (bfType === "run") {
+      bfFormHtml = `
+        <input type="text" id="calBfRunName" class="bw-input-full" value="Walk / Run" placeholder="Title (e.g. 2 mi Walk, Morning Run)" />
+        <div class="cal-bf-grid-2">
+          <div><label class="bw-field-label" for="calBfRunMiles">Miles</label><input type="number" id="calBfRunMiles" class="num" step="0.1" min="0.1" max="100" value="2.0" /></div>
+          <div><label class="bw-field-label" for="calBfRunMin">Minutes</label><input type="number" id="calBfRunMin" class="num" min="1" max="360" value="30" /></div>
+        </div>
+        <button class="btn btn-green btn-sm" style="width:100%;" type="button" onclick="window._calLogMissedRun('${esc(selIso)}')">+ Save Walk / Run</button>`;
+    } else {
+      bfFormHtml = `
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="calDailyMoveSelect" class="bw-prebuilt-select" style="flex:1;min-width:130px;padding:8px 32px 8px 10px;">
+            ${dailyCfg.map((it) => `<option value="${esc(it.id)}">${esc(it.name)} (goal ${it.goal})</option>`).join("")}
+          </select>
+          <input type="number" id="calDailyQty" class="dc-custom-input num" min="1" max="1000" placeholder="Qty" />
+          <button class="btn btn-sm btn-green" type="button" onclick="window._addDailyChallengeCustom('${esc(selIso)}','calDailyQty')">+ Add</button>
+          ${selDaily.bonus > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDailyChallenge(null,'${esc(selIso)}')">Undo</button>` : ""}
+        </div>`;
+    }
 
     detailEl.innerHTML = `
       <div class="row-between" style="align-items:center;gap:8px;flex-wrap:wrap;">
         <strong style="font-size:0.94rem;">${esc(fmtLongDate(selIso))}</strong>
-        <div>${dailyLinesHtml}</div>
       </div>
+      ${dailyLoggedHtml}
       ${runHtml}
       ${sessHtml}
-      ${(!selSess.length && !selRuns.length && selDaily.total === 0) ? `<div style="font-size:0.82rem;color:var(--muted);">Nothing logged on this day.</div>` : ""}
-      <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--hairline);">
-        ${movePickerHtml}
-        <input type="number" id="calDailyQty" class="dc-custom-input num" min="1" max="1000" placeholder="Qty" />
-        <button class="btn btn-sm btn-green" type="button" onclick="window._addDailyChallengeCustom('${esc(selIso)}','calDailyQty')">+ Add</button>
-        ${selDaily.bonus > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDailyChallenge(null,'${esc(selIso)}')">Undo</button>` : ""}
+      ${(!selSess.length && !selRuns.length && !loggedDailyItems.length) ? `<div style="font-size:0.82rem;color:var(--muted);">Nothing logged on this day.</div>` : ""}
+      <div class="cal-bf-box">
+        <button type="button" class="cal-bf-toggle" onclick="window._toggleCalBackfill()">
+          <span>+ Log Missed Activity</span>
+          <span class="cal-bf-chev">${bfOpen ? "▴" : "▾"}</span>
+        </button>
+        ${bfOpen ? `
+          <div class="cal-bf-body">
+            <div class="wr-mode-tabs">
+              <button type="button" class="wr-mode-btn ${bfType === "workout" ? "active" : ""}" onclick="window._setCalBackfillType('workout')">Workout</button>
+              <button type="button" class="wr-mode-btn ${bfType === "run" ? "active" : ""}" onclick="window._setCalBackfillType('run')">Walk / Run</button>
+              <button type="button" class="wr-mode-btn ${bfType === "daily" ? "active" : ""}" onclick="window._setCalBackfillType('daily')">Daily Exercise</button>
+            </div>
+            ${bfFormHtml}
+          </div>` : ""}
       </div>`;
   }
+
+  window._toggleCalBackfill = () => {
+    window._CAL_BF_OPEN = !window._CAL_BF_OPEN;
+    renderUsCalendar();
+  };
+  window._setCalBackfillType = (t) => {
+    window._CAL_BF_TYPE = t;
+    window._CAL_BF_OPEN = true;
+    renderUsCalendar();
+  };
+  window._calLogMissedWorkout = async (iso) => {
+    const title = ($("calBfWoName")?.value || "").trim() || "Workout";
+    const sets = Math.max(1, Math.min(50, Number($("calBfWoSets")?.value || 3)));
+    const reps = Math.max(1, Math.min(500, Number($("calBfWoReps")?.value || 10)));
+    const mins = Math.max(1, Math.min(240, Number($("calBfWoMin")?.value || 20)));
+    const rounds = [];
+    for (let i = 0; i < sets; i++) {
+      rounds.push({
+        round: i + 1,
+        done: true,
+        moves: [{ exercise: title, category: guessMoveCategory(title), unit: "reps", target: reps, actual: reps }]
+      });
+    }
+    const res = await api("/api/sessions", "POST", {
+      template_id: "missed_log",
+      template_name: title,
+      session_date: iso,
+      duration_sec: mins * 60,
+      rpe: "solid",
+      notes: "Back-filled from calendar",
+      rounds
+    });
+    STATE = res.state;
+    window._CAL_BF_OPEN = false;
+    renderAll();
+    runCoupleSync(true);
+    showToast(`Saved "${title}" to ${fmtLongDate(iso)} ✓`);
+  };
+  window._calLogMissedRun = async (iso) => {
+    const name = ($("calBfRunName")?.value || "").trim() || "Walk / Run";
+    const miles = Math.max(0.1, Number($("calBfRunMiles")?.value || 1));
+    const mins = Math.max(1, Number($("calBfRunMin")?.value || 20));
+    const res = await api("/api/run_logs", "POST", {
+      preset_name: name,
+      run_date: iso,
+      miles,
+      duration_sec: mins * 60,
+      notes: "Back-filled from calendar"
+    });
+    STATE = res.state;
+    window._CAL_BF_OPEN = false;
+    renderAll();
+    runCoupleSync(true);
+    showToast(`Saved ${miles.toFixed(1)} mi to ${fmtLongDate(iso)} ✓`);
+  };
 
   window._selectCalDay = (iso) => {
     CAL_SELECTED_ISO = iso;
