@@ -1,15 +1,15 @@
 /* Built to Last — Network-First Offline Service Worker
  * Pulls fresh updates automatically whenever online, and serves cached app shell offline.
  */
-const CACHE_NAME = "btl-pwa-v26.0";
+const CACHE_NAME = "btl-pwa-v26.1";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=26.0",
-  "./offline_seed.js?v=26.0",
-  "./offline_api.js?v=26.0",
-  "./couple_sync.js?v=26.0",
-  "./app.js?v=26.0",
+  "./styles.css?v=26.1",
+  "./offline_seed.js?v=26.1",
+  "./offline_api.js?v=26.1",
+  "./couple_sync.js?v=26.1",
+  "./app.js?v=26.1",
   "./manifest.json",
   "./btl-icon.png",
   "./btl-his.png",
