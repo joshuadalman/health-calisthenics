@@ -2191,9 +2191,9 @@
     if ($("btnCalViewMode")) $("btnCalViewMode").textContent = CAL_VIEW_MODE === "week" ? "Month ▾" : "Week ▴";
     if ($("calMonthNavRow")) $("calMonthNavRow").style.display = CAL_VIEW_MODE === "week" ? "none" : "flex";
 
-    const ICO_ANTLER = `<svg class="cal-px-ico ico-antler" viewBox="0 0 13 8" shape-rendering="crispEdges" aria-label="Workout"><path d="M0 0h1v3H0zM2 1h1v3H2zM1 3h2v1H1zM4 3h1v2H4zM2 4h3v1H2zM4 5h2v2H4zM12 0h1v3h-1zM10 1h1v3h-1zM10 3h2v1h-2zM8 3h1v2H8zM8 4h3v1H8zM7 5h2v2H7zM5 6h3v2H5z"/></svg>`;
-    const ICO_TRACK = `<svg class="cal-px-ico ico-track" viewBox="0 0 11 8" shape-rendering="crispEdges" aria-label="Walk / Run"><path d="M3 0h1v1H3zM2 1h2v1H2zM2 2h3v1H2zM1 3h4v3H1zM2 6h3v1H2zM3 7h1v1H3zM7 0h1v1H7zM7 1h2v1H7zM6 2h3v1H6zM6 3h4v3H6zM6 6h3v1H6zM7 7h1v1H7z"/></svg>`;
-    const ICO_STAR = `<svg class="cal-px-ico ico-star" viewBox="0 0 9 8" shape-rendering="crispEdges" aria-label="Daily Goal"><path d="M4 0h1v2H4zM3 2h3v1H3zM0 3h9v1H0zM1 4h7v1H1zM2 5h5v1H2zM2 6h2v1H2zM5 6h2v1H5zM1 7h2v1H1zM6 7h2v1H6z"/></svg>`;
+    const ICO_MTN = `<svg class="cal-px-ico ico-mtn" viewBox="0 0 13 8" shape-rendering="crispEdges" aria-label="Workout"><path d="M4 0h1v1H4zM3 1h3v2H3zM9 2h1v1H9zM2 3h5v1H2zM8 3h3v1H8zM2 4h9v1H2zM1 5h11v2H1zM0 7h13v1H0z"/></svg>`;
+    const ICO_PINE = `<svg class="cal-px-ico ico-pine" viewBox="0 0 9 10" shape-rendering="crispEdges" aria-label="Walk / Run"><path d="M4 0h1v1H4zM3 1h3v1H3zM2 2h5v1H2zM3 3h3v1H3zM2 4h5v1H2zM1 5h7v1H1zM2 6h5v1H2zM0 7h9v1H0zM4 8h1v2H4z"/></svg>`;
+    const ICO_SUN = `<svg class="cal-px-ico ico-sun" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-label="Daily Goal"><path d="M4 0h1v1H4zM1 1h1v1H1zM7 1h1v1H7zM3 2h3v1H3zM2 3h5v3H2zM0 4h1v1H0zM8 4h1v1H8zM3 6h3v1H3zM1 7h1v1H1zM7 7h1v1H7zM4 8h1v1H4z"/></svg>`;
 
     const cells = [];
     const renderDayCell = (iso, dayNum) => {
@@ -2208,7 +2208,7 @@
         <button type="button" class="cal-cell ${hasAny ? "has-activity" : ""} ${isTodayCell ? "is-today" : ""} ${isSel ? "is-selected" : ""}" onclick="window._selectCalDay('${iso}')">
           <span class="cal-day-num num">${dayNum}</span>
           <div class="cal-badges">
-            ${(hasWo || hasWr || dHit) ? `<span class="cal-dot-row">${hasWo ? ICO_ANTLER : ""}${hasWr ? ICO_TRACK : ""}${dHit ? ICO_STAR : ""}</span>` : ""}
+            ${(hasWo || hasWr || dHit) ? `<span class="cal-dot-row">${hasWo ? ICO_MTN : ""}${hasWr ? ICO_PINE : ""}${dHit ? ICO_SUN : ""}</span>` : ""}
           </div>
         </button>`;
     };

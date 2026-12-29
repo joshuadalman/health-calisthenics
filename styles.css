@@ -5135,33 +5135,33 @@ html[data-theme="light"] .cal-star {
   flex-shrink: 0;
   vertical-align: middle;
 }
-.cal-px-ico.ico-antler {
+.cal-px-ico.ico-mtn {
   width: 14px;
-  height: 10px;
-  fill: #e0b158;
-}
-.cal-px-ico.ico-track {
-  width: 11px;
   height: 9px;
-  fill: #62b5c9;
+  fill: #8ec5d9;
 }
-.cal-px-ico.ico-star {
+.cal-px-ico.ico-pine {
   width: 10px;
-  height: 10px;
+  height: 11px;
   fill: var(--green);
 }
-html[data-theme="light"] .cal-px-ico.ico-antler {
-  fill: #9b6c1e;
+.cal-px-ico.ico-sun {
+  width: 10px;
+  height: 10px;
+  fill: #f5c84c;
 }
-html[data-theme="light"] .cal-px-ico.ico-track {
-  fill: #1f6b7a;
+html[data-theme="light"] .cal-px-ico.ico-mtn {
+  fill: #335c6e;
 }
-html[data-theme="light"] .cal-px-ico.ico-star {
-  fill: #16a34a;
+html[data-theme="light"] .cal-px-ico.ico-pine {
+  fill: #15803d;
 }
-html[data-density="compact"] .cal-px-ico.ico-antler { width: 12px; height: 9px; }
-html[data-density="compact"] .cal-px-ico.ico-track { width: 10px; height: 8px; }
-html[data-density="compact"] .cal-px-ico.ico-star { width: 9px; height: 9px; }
+html[data-theme="light"] .cal-px-ico.ico-sun {
+  fill: #c4840d;
+}
+html[data-density="compact"] .cal-px-ico.ico-mtn { width: 12px; height: 8px; }
+html[data-density="compact"] .cal-px-ico.ico-pine { width: 9px; height: 10px; }
+html[data-density="compact"] .cal-px-ico.ico-sun { width: 9px; height: 9px; }
 .cal-daily-tag {
   display: inline-block;
   padding: 2px 4px;
