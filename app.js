@@ -1040,25 +1040,20 @@
       const safeId = String(cfg.id || "pushups").replace(/[^a-zA-Z0-9_-]/g, "_");
       return `
         <div class="daily-ex-block">
-          <div class="daily-100-head">
-            <div>
-              <span class="eyebrow">Daily ${goal} ${esc(cfg.name)}${isToday ? "" : ` · ${esc(dateTag)}`}</span>
-              <div class="daily-100-sub">
-                ${fromWorkout > 0 ? `<span class="num">${fromWorkout}</span> from workout + <span class="num">${bonus}</span> logged` : `Counts for ${esc(dateTag)}`}
-              </div>
+          <div class="daily-slim-top">
+            <div class="daily-slim-label">
+              ${esc(cfg.name)}${isToday ? "" : ` <span class="daily-slim-date">· ${esc(dateTag)}</span>`}${fromWorkout > 0 ? ` <span class="daily-slim-date">(+${fromWorkout} wo)</span>` : ""}
             </div>
-            <div class="daily-100-counter num ${hit ? "is-hit" : ""}">${total}<span> / ${goal}${hit ? " ★" : ""}</span></div>
+            <div class="daily-slim-count num ${hit ? "is-hit" : ""}">${total}<span> / ${goal}${hit ? " ✓" : ""}</span></div>
           </div>
-          <div class="daily-100-bar-track">
-            <div class="daily-100-bar-fill ${hit ? "is-hit" : ""}" style="width:${pct}%;"></div>
+          <div class="daily-slim-bar">
+            <div class="daily-slim-fill ${hit ? "is-hit" : ""}" style="width:${pct}%;"></div>
           </div>
-          <div class="daily-100-actions">
-            <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
-              ${quickSteps.map((n) => `<button class="btn btn-sm btn-green num" type="button" onclick="window._addDailyChallenge('${esc(cfg.id)}',${n},'${esc(selIso)}')">+${n}</button>`).join("")}
-              <input type="number" id="dcCustom_${safeId}" class="dc-custom-input num" min="1" max="1000" placeholder="Qty" />
-              <button class="btn btn-sm" type="button" onclick="window._addDailyChallengeCustom('${esc(selIso)}','dcCustom_${safeId}','${esc(cfg.id)}')">Add</button>
-              ${bonus > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDailyChallenge('${esc(cfg.id)}','${esc(selIso)}')">Undo</button>` : ""}
-            </div>
+          <div class="daily-slim-btns">
+            ${quickSteps.map((n) => `<button class="btn btn-sm btn-green num" type="button" onclick="window._addDailyChallenge('${esc(cfg.id)}',${n},'${esc(selIso)}')">+${n}</button>`).join("")}
+            <input type="number" id="dcCustom_${safeId}" class="dc-custom-input num" min="1" max="1000" placeholder="Qty" />
+            <button class="btn btn-sm" type="button" onclick="window._addDailyChallengeCustom('${esc(selIso)}','dcCustom_${safeId}','${esc(cfg.id)}')">Add</button>
+            ${bonus > 0 ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window._undoDailyChallenge('${esc(cfg.id)}','${esc(selIso)}')">Undo</button>` : ""}
           </div>
         </div>`;
     }).join("")}</div>`;
