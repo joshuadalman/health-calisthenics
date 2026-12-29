@@ -13,6 +13,9 @@
       try {
         var t = localStorage.getItem("mr_theme");
         if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+        var d = localStorage.getItem("btl_density");
+        if (d === "compact" || d === "default" || d === "comfortable") document.documentElement.dataset.density = d;
+        else document.documentElement.dataset.density = "default";
       } catch (e) {}
     })();
   </script>
@@ -20,16 +23,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=24.4" />
-  <link rel="icon" href="./btl-icon.png?v=24.4" type="image/png" />
-  <link rel="stylesheet" href="./styles.css?v=24.4" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=25.0" />
+  <link rel="icon" href="./btl-icon.png?v=25.0" type="image/png" />
+  <link rel="stylesheet" href="./styles.css?v=25.0" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-lockup" aria-label="Built to Last">
-          <img src="./btl-icon.png?v=24.4" alt="Built to Last" class="brand-emblem-img" />
+          <img src="./btl-icon.png?v=25.0" alt="Built to Last" class="brand-emblem-img" />
           <div class="brand-wordmark">
             <span class="brand-title">BUILT TO LAST</span>
           </div>
@@ -59,7 +62,7 @@
         <div class="row-between" id="freestyleTopRow" style="margin-bottom:10px;align-items:center;">
           <div class="row" style="gap:8px;align-items:center;">
             <button type="button" class="btl-profile-chip" id="btnProfileChip" onclick="window.switchTab('settings')" title="Profile &amp; Settings">
-              <img src="./btl-his.png?v=24.4" alt="Profile" id="profileChipImg" />
+              <img src="./btl-his.png?v=25.0" alt="Profile" id="profileChipImg" />
               <span id="profileChipName">Joshua</span>
             </button>
             <span class="eyebrow">This Week</span>
@@ -209,28 +212,42 @@
     <!-- ==================== TAB 4: SETTINGS (GEAR ICON) ==================== -->
     <section class="tab-panel" id="tab-settings">
       <div class="stack" style="gap:16px;">
-        <div class="library-head">
-          <div>
+        <div class="settings-top-block">
+          <div class="row-between" style="align-items:baseline;gap:8px;flex-wrap:wrap;">
             <h2 class="section-heading">Settings</h2>
+            <div class="settings-ver-line">
+              <span class="badge num" id="appVersionBadge">v25.0</span>
+              <span class="settings-ver-date">Updated Dec 28, 2026</span>
+            </div>
           </div>
-          <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge num" id="appVersionBadge">v24.4</span>
-            <button class="btn btn-green btn-sm" id="btnCheckPwaUpdate" type="button">Check for Update</button>
-            <button class="btn btn-sm" id="btnExportBackup" type="button">Export Backup</button>
-            <button class="btn btn-sm" id="btnImportBackup" type="button">Import Backup</button>
+          <div class="settings-actions-row">
+            <button class="btn btn-green btn-sm" id="btnCheckPwaUpdate" type="button">Check Updates</button>
+            <button class="btn btn-sm" id="btnExportBackup" type="button">Export</button>
+            <button class="btn btn-sm" id="btnImportBackup" type="button">Import</button>
             <input type="file" id="importBackupFile" accept=".json,application/json" style="display:none;" />
           </div>
         </div>
 
-        <div class="card">
+        <div class="card stack" style="gap:12px;">
           <div class="row-between" style="gap:12px;flex-wrap:wrap;align-items:center;">
             <div>
               <h2 class="card-title">Appearance</h2>
-              <p class="card-sub">Switch between Dark Mode and Light Mode.</p>
+              <p class="card-sub">Theme and layout spacing.</p>
             </div>
             <div class="mode-pill-group" role="group" aria-label="Theme Mode">
               <button class="mode-pill-btn" id="btnThemeDark" type="button">☾ Dark</button>
               <button class="mode-pill-btn" id="btnThemeLight" type="button">☀ Light</button>
+            </div>
+          </div>
+          <div class="row-between" style="gap:10px;flex-wrap:wrap;align-items:center;padding-top:10px;border-top:1px solid var(--hairline);">
+            <div>
+              <div style="font-size:0.86rem;font-weight:700;color:var(--ink);">Layout Density</div>
+              <div style="font-size:0.75rem;color:var(--muted);">Choose how tight or spacious cards look.</div>
+            </div>
+            <div class="mode-pill-group" role="group" aria-label="Layout Density">
+              <button class="mode-pill-btn" id="btnDensityCompact" type="button">Compact</button>
+              <button class="mode-pill-btn" id="btnDensityDefault" type="button">Default</button>
+              <button class="mode-pill-btn" id="btnDensityComfortable" type="button">Comfortable</button>
             </div>
           </div>
         </div>
@@ -248,11 +265,11 @@
               <span class="bw-field-label">My Icon</span>
               <div class="btl-role-grid" id="profileRoleGrid">
                 <button type="button" class="btl-role-card active" data-role="his" onclick="window._selectProfileRole('his')">
-                  <img src="./btl-his.png?v=24.4" alt="Buck" class="btl-role-avatar" />
+                  <img src="./btl-his.png?v=25.0" alt="Buck" class="btl-role-avatar" />
                   <div class="btl-role-title">Buck</div>
                 </button>
                 <button type="button" class="btl-role-card" data-role="hers" onclick="window._selectProfileRole('hers')">
-                  <img src="./btl-hers.png?v=24.4" alt="Doe" class="btl-role-avatar" />
+                  <img src="./btl-hers.png?v=25.0" alt="Doe" class="btl-role-avatar" />
                   <div class="btl-role-title">Doe</div>
                 </button>
               </div>
@@ -442,9 +459,9 @@
     <button class="dock-btn" data-tab="us" type="button">Us</button>
   </nav>
 
-  <script src="./offline_seed.js?v=24.4"></script>
-  <script src="./offline_api.js?v=24.4"></script>
-  <script src="./couple_sync.js?v=24.4"></script>
-  <script src="./app.js?v=24.4"></script>
+  <script src="./offline_seed.js?v=25.0"></script>
+  <script src="./offline_api.js?v=25.0"></script>
+  <script src="./couple_sync.js?v=25.0"></script>
+  <script src="./app.js?v=25.0"></script>
 </body>
 </html>

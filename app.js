@@ -469,11 +469,28 @@
     saveAllDrafts(all);
   }
 
-  // ==================== TAB 1: WORKOUT (WEEK STRIP + BUILD WORKOUT) ====================
+  // ==================== TAB 1: WORKOUT (WEEK STRIP + BUILD WORKOUT FOR ANY DATE) ====================
+  let CUSTOM_WORKOUT_ISO = null;
+
   window._selectMissionDay = (dayIdx) => {
+    CUSTOM_WORKOUT_ISO = null;
     SELECTED_DAY_IDX = Number(dayIdx);
     BW_OPEN_ADD_SET = null;
     renderToday();
+  };
+  window._bwExitPastDate = () => {
+    CUSTOM_WORKOUT_ISO = null;
+    BW_OPEN_ADD_SET = null;
+    renderToday();
+  };
+  window._calOpenFullWorkoutBuilder = (iso) => {
+    CUSTOM_WORKOUT_ISO = iso;
+    window._CAL_BF_OPEN = false;
+    BW_OPEN_ADD_SET = null;
+    renderToday();
+    renderUsCalendar();
+    $("missionCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    showToast(`Build Workout opened for ${fmtLongDate(iso)}`);
   };
 
   function renderToday() {
@@ -482,6 +499,7 @@
     const todayWd = Number(s.today_weekday ?? ((new Date().getDay() + 6) % 7));
     if (SELECTED_DAY_IDX === null) SELECTED_DAY_IDX = todayWd;
     const mondayStr = s.week_monday || addDaysIso(todayISO(), -todayWd);
+    const todayStr = s.today || todayISO();
 
     const allDrafts = loadAllDrafts();
     const sessionsByDate = {};
@@ -505,7 +523,7 @@
         const dayReps = daySessions.reduce((a, x) => a + Number(x.total_reps || 0), 0);
         const dayMiles = dayRuns.reduce((a, x) => a + Number(x.miles || 0), 0);
         const isDone = daySessions.length > 0 || dayRuns.length > 0;
-        const isSelected = idx === SELECTED_DAY_IDX;
+        const isSelected = CUSTOM_WORKOUT_ISO ? (iso === CUSTOM_WORKOUT_ISO) : (idx === SELECTED_DAY_IDX);
 
         const dayDraft = allDrafts[iso] ? normalizeDraft(allDrafts[iso]) : null;
         const hasChecked = Boolean(dayDraft && dayDraft.sets.some((st) => st.items.some((it) => it.done)));
@@ -537,10 +555,12 @@
 
     if (!$("missionTodayBar")) return;
     const chosenIdx = SELECTED_DAY_IDX;
-    const isToday = chosenIdx === todayWd;
-    const chosenIso = addDaysIso(mondayStr, chosenIdx);
-    const dayLabel = DAY_LONGS[chosenIdx] || "TODAY";
-    const dayShort = DAY_SHORTS[chosenIdx] || "Day";
+    const chosenIso = CUSTOM_WORKOUT_ISO || addDaysIso(mondayStr, chosenIdx);
+    const isToday = chosenIso === todayStr;
+    const isPastOverride = Boolean(CUSTOM_WORKOUT_ISO);
+    const chosenDow = (new Date(`${chosenIso}T12:00:00`).getDay() + 6) % 7;
+    const dayLabel = DAY_LONGS[chosenDow] || "DAY";
+    const dayShort = isPastOverride ? fmtLongDate(chosenIso).replace(/^[A-Za-z]+,\s*/, "") : (DAY_SHORTS[chosenDow] || "Day");
 
     const draft = getDraft(chosenIso);
     const loggedSessions = sessionsByDate[chosenIso] || [];
@@ -676,6 +696,11 @@
 
     $("missionTodayBar").innerHTML = `
       <div class="bw-wrap">
+        ${isPastOverride ? `
+          <div class="bw-past-banner">
+            <span>Logging for ${esc(fmtLongDate(chosenIso))}</span>
+            <button class="btn btn-sm" type="button" onclick="window._bwExitPastDate()">Back to Today</button>
+          </div>` : ""}
         <div class="bw-clean-head">
           <div>
             <h2 class="bw-clean-title">${draft.title ? esc(draft.title) : `${esc(dayLabel)}${isToday ? " · Today" : ""}`}</h2>
@@ -992,6 +1017,7 @@
     }
 
     BW_OPEN_ADD_SET = null;
+    CUSTOM_WORKOUT_ISO = null;
     setDraft(iso, null);
     renderAll();
     runCoupleSync(true);
@@ -2290,25 +2316,90 @@
 
     const bfType = window._CAL_BF_TYPE || "workout";
     const bfOpen = Boolean(window._CAL_BF_OPEN);
+    const bfRunMode = window._CAL_BF_RUN_MODE || "simple";
+    if (!Array.isArray(window._CAL_BF_BLOCKS) || !window._CAL_BF_BLOCKS.length) {
+      window._CAL_BF_BLOCKS = [{ kind: "run", miles: 2.0 }, { kind: "walk", miles: 1.0 }];
+    }
+    const savedWorkouts = Array.isArray(STATE.settings?.freestyle_workouts) ? STATE.settings.freestyle_workouts : [];
+    const savedRunPlans = Array.isArray(STATE.run_presets) ? STATE.run_presets : [];
 
     let bfFormHtml = "";
     if (bfType === "workout") {
       bfFormHtml = `
-        <input type="text" id="calBfWoName" class="bw-input-full" placeholder="Workout or exercise (e.g. Upper Body, Air Squats)" />
-        <div class="cal-bf-grid-3">
-          <div><label class="bw-field-label" for="calBfWoSets">Sets</label><input type="number" id="calBfWoSets" class="num" min="1" max="50" value="3" /></div>
-          <div><label class="bw-field-label" for="calBfWoReps">Reps / Set</label><input type="number" id="calBfWoReps" class="num" min="1" max="500" value="10" /></div>
-          <div><label class="bw-field-label" for="calBfWoMin">Minutes</label><input type="number" id="calBfWoMin" class="num" min="1" max="240" value="20" /></div>
-        </div>
-        <button class="btn btn-green btn-sm" style="width:100%;" type="button" onclick="window._calLogMissedWorkout('${esc(selIso)}')">+ Save Workout</button>`;
+        <button class="btn btn-green" style="width:100%;" type="button" onclick="window._calOpenFullWorkoutBuilder('${esc(selIso)}')">
+          Open Full Workout Builder for ${esc(fmtLongDate(selIso).replace(/^[A-Za-z]+,\s*/, ""))} ↑
+        </button>
+        <div style="font-size:0.75rem;color:var(--muted);text-align:center;">Build multiple sets &amp; exercises, copy sets, or load saved routines directly onto this day.</div>
+        ${savedWorkouts.length ? `
+          <div class="stack" style="gap:6px;padding-top:8px;border-top:1px solid var(--hairline);">
+            <span class="bw-field-label" style="margin-bottom:0;">Or Quick-Log a Saved Workout</span>
+            <div class="row" style="gap:6px;align-items:center;">
+              <select id="calBfSavedWo" class="bw-prebuilt-select" style="flex:1;padding:8px 32px 8px 10px;">
+                ${savedWorkouts.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("")}
+              </select>
+              <input type="number" id="calBfSavedWoMin" class="dc-custom-input num" min="1" max="240" value="25" title="Minutes" placeholder="Min" />
+              <button class="btn btn-green btn-sm" type="button" onclick="window._calLogSavedWorkout('${esc(selIso)}')">+ Log</button>
+            </div>
+          </div>` : ""}`;
     } else if (bfType === "run") {
+      let runInnerHtml = "";
+      if (bfRunMode === "blocks") {
+        runInnerHtml = `
+          <div class="stack" style="gap:6px;">
+            ${window._CAL_BF_BLOCKS.map((b, i) => `
+              <div class="wr-block-row">
+                <select onchange="window._calBfUpdateBlock(${i},'kind',this.value)">
+                  <option value="run" ${b.kind === "run" ? "selected" : ""}>Block ${i + 1}: Run</option>
+                  <option value="walk" ${b.kind === "walk" ? "selected" : ""}>Block ${i + 1}: Walk</option>
+                </select>
+                <input type="number" step="0.25" min="0.1" value="${Number(b.miles || 1)}" onchange="window._calBfUpdateBlock(${i},'miles',this.value)" />
+                <button type="button" class="bw-del-btn" onclick="window._calBfRemoveBlock(${i})" ${window._CAL_BF_BLOCKS.length <= 1 ? "disabled" : ""}>✕</button>
+              </div>`).join("")}
+          </div>
+          <div class="row-between" style="gap:8px;align-items:center;">
+            <button class="btn btn-sm" type="button" onclick="window._calBfAddBlock()">+ Add Block</button>
+            <div class="row" style="gap:6px;align-items:center;">
+              <label class="bw-field-label" style="margin:0;" for="calBfBlocksMin">Total Min</label>
+              <input type="number" id="calBfBlocksMin" class="dc-custom-input num" min="1" max="360" value="35" />
+            </div>
+          </div>
+          <button class="btn btn-green btn-sm" style="width:100%;" type="button" onclick="window._calLogMissedRunBlocks('${esc(selIso)}')">+ Save Distance Blocks</button>`;
+      } else if (bfRunMode === "intervals") {
+        runInnerHtml = `
+          <div class="wr-interval-grid">
+            <div><label class="bw-field-label" for="calBfIntRun">Run (m:s)</label><input type="text" id="calBfIntRun" value="5:00" placeholder="5:00" /></div>
+            <div><label class="bw-field-label" for="calBfIntWalk">Walk (m:s)</label><input type="text" id="calBfIntWalk" value="2:00" placeholder="2:00" /></div>
+            <div><label class="bw-field-label" for="calBfIntSets">Sets</label><input type="number" id="calBfIntSets" class="num" min="1" max="50" value="6" /></div>
+          </div>
+          <div class="cal-bf-grid-2">
+            <div><label class="bw-field-label" for="calBfIntMiles">Total Miles (optional)</label><input type="number" id="calBfIntMiles" class="num" step="0.1" min="0" value="2.5" /></div>
+            <div style="display:flex;align-items:flex-end;">
+              <button class="btn btn-green btn-sm" style="width:100%;height:37px;" type="button" onclick="window._calLogMissedRunIntervals('${esc(selIso)}')">+ Save Intervals</button>
+            </div>
+          </div>`;
+      } else {
+        runInnerHtml = `
+          <input type="text" id="calBfRunName" class="bw-input-full" value="Walk / Run" placeholder="Title (e.g. 2 mi Walk, Morning Run)" />
+          <div class="cal-bf-grid-2">
+            <div><label class="bw-field-label" for="calBfRunMiles">Miles</label><input type="number" id="calBfRunMiles" class="num" step="0.1" min="0.1" max="100" value="2.0" /></div>
+            <div><label class="bw-field-label" for="calBfRunMin">Minutes</label><input type="number" id="calBfRunMin" class="num" min="1" max="360" value="30" /></div>
+          </div>
+          <button class="btn btn-green btn-sm" style="width:100%;" type="button" onclick="window._calLogMissedRun('${esc(selIso)}')">+ Save Walk / Run</button>`;
+      }
       bfFormHtml = `
-        <input type="text" id="calBfRunName" class="bw-input-full" value="Walk / Run" placeholder="Title (e.g. 2 mi Walk, Morning Run)" />
-        <div class="cal-bf-grid-2">
-          <div><label class="bw-field-label" for="calBfRunMiles">Miles</label><input type="number" id="calBfRunMiles" class="num" step="0.1" min="0.1" max="100" value="2.0" /></div>
-          <div><label class="bw-field-label" for="calBfRunMin">Minutes</label><input type="number" id="calBfRunMin" class="num" min="1" max="360" value="30" /></div>
+        ${savedRunPlans.length ? `
+          <div class="row" style="gap:6px;align-items:center;">
+            <select id="calBfSavedRun" class="bw-prebuilt-select" style="flex:1;padding:7px 32px 7px 10px;font-size:0.82rem;">
+              ${savedRunPlans.map((rp) => `<option value="${esc(rp.id)}">${esc(rp.name)}</option>`).join("")}
+            </select>
+            <button class="btn btn-sm" type="button" onclick="window._calApplySavedRunPlan()">Load</button>
+          </div>` : ""}
+        <div class="wr-mode-tabs">
+          <button type="button" class="wr-mode-btn ${bfRunMode === "simple" ? "active" : ""}" onclick="window._setCalBfRunMode('simple')">Simple</button>
+          <button type="button" class="wr-mode-btn ${bfRunMode === "blocks" ? "active" : ""}" onclick="window._setCalBfRunMode('blocks')">Blocks</button>
+          <button type="button" class="wr-mode-btn ${bfRunMode === "intervals" ? "active" : ""}" onclick="window._setCalBfRunMode('intervals')">Intervals</button>
         </div>
-        <button class="btn btn-green btn-sm" style="width:100%;" type="button" onclick="window._calLogMissedRun('${esc(selIso)}')">+ Save Walk / Run</button>`;
+        ${runInnerHtml}`;
     } else {
       bfFormHtml = `
         <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
@@ -2355,33 +2446,82 @@
     window._CAL_BF_OPEN = true;
     renderUsCalendar();
   };
-  window._calLogMissedWorkout = async (iso) => {
-    const title = ($("calBfWoName")?.value || "").trim() || "Workout";
-    const sets = Math.max(1, Math.min(50, Number($("calBfWoSets")?.value || 3)));
-    const reps = Math.max(1, Math.min(500, Number($("calBfWoReps")?.value || 10)));
-    const mins = Math.max(1, Math.min(240, Number($("calBfWoMin")?.value || 20)));
-    const rounds = [];
-    for (let i = 0; i < sets; i++) {
-      rounds.push({
-        round: i + 1,
-        done: true,
-        moves: [{ exercise: title, category: guessMoveCategory(title), unit: "reps", target: reps, actual: reps }]
-      });
+  window._setCalBfRunMode = (m) => {
+    window._CAL_BF_RUN_MODE = m;
+    window._CAL_BF_OPEN = true;
+    renderUsCalendar();
+  };
+  window._calBfAddBlock = () => {
+    const arr = window._CAL_BF_BLOCKS || [];
+    const last = arr[arr.length - 1];
+    arr.push({ kind: last?.kind === "run" ? "walk" : "run", miles: 1.0 });
+    window._CAL_BF_BLOCKS = arr;
+    renderUsCalendar();
+  };
+  window._calBfUpdateBlock = (idx, key, val) => {
+    if (!window._CAL_BF_BLOCKS?.[idx]) return;
+    window._CAL_BF_BLOCKS[idx][key] = key === "miles" ? Math.max(0.1, Number(val) || 1) : (val === "run" ? "run" : "walk");
+  };
+  window._calBfRemoveBlock = (idx) => {
+    if (!window._CAL_BF_BLOCKS || window._CAL_BF_BLOCKS.length <= 1) return;
+    window._CAL_BF_BLOCKS.splice(idx, 1);
+    renderUsCalendar();
+  };
+  window._calApplySavedRunPlan = () => {
+    const pid = $("calBfSavedRun")?.value;
+    const plan = (STATE.run_presets || []).find((x) => x.id === pid);
+    if (!plan) return;
+    const norm = normalizeRunPlan(plan);
+    if (norm.kind === "intervals") {
+      window._CAL_BF_RUN_MODE = "intervals";
+      renderUsCalendar();
+      if ($("calBfIntRun")) $("calBfIntRun").value = fmtClock(norm.intervals.run_sec);
+      if ($("calBfIntWalk")) $("calBfIntWalk").value = fmtClock(norm.intervals.walk_sec);
+      if ($("calBfIntSets")) $("calBfIntSets").value = String(norm.intervals.sets || 6);
+    } else if (norm.kind === "blocks" && (norm.blocks || []).length > 1) {
+      window._CAL_BF_BLOCKS = norm.blocks.map((b) => ({ kind: b.kind, miles: Number(b.miles || 1) }));
+      window._CAL_BF_RUN_MODE = "blocks";
+      renderUsCalendar();
+    } else {
+      window._CAL_BF_RUN_MODE = "simple";
+      renderUsCalendar();
+      if ($("calBfRunName")) $("calBfRunName").value = norm.name || "Walk / Run";
+      if ($("calBfRunMiles") && norm.blocks?.[0]?.miles > 0) $("calBfRunMiles").value = String(norm.blocks[0].miles);
     }
+    showToast(`Loaded "${plan.name}"`);
+  };
+  window._calLogSavedWorkout = async (iso) => {
+    const wid = $("calBfSavedWo")?.value;
+    const list = Array.isArray(STATE.settings?.freestyle_workouts) ? STATE.settings.freestyle_workouts : [];
+    const w = list.find((x) => x.id === wid);
+    if (!w) return;
+    const mins = Math.max(1, Math.min(240, Number($("calBfSavedWoMin")?.value || 25)));
+    const rounds = (Array.isArray(w.sets) ? w.sets : []).map((st, idx) => ({
+      round: idx + 1,
+      done: true,
+      moves: (st.items || []).filter((m) => getItemUnit(m) !== "mi").map((m) => ({
+        exercise: m.name,
+        category: m.category || guessMoveCategory(m.name),
+        unit: getItemUnit(m),
+        target: Number(m.amount || 10),
+        actual: Number(m.amount || 10)
+      }))
+    })).filter((r) => r.moves.length > 0);
+    if (!rounds.length) { showToast("This saved workout has no exercises."); return; }
     const res = await api("/api/sessions", "POST", {
-      template_id: "missed_log",
-      template_name: title,
+      template_id: w.id,
+      template_name: w.name,
       session_date: iso,
       duration_sec: mins * 60,
       rpe: "solid",
-      notes: "Back-filled from calendar",
+      notes: "Logged from calendar",
       rounds
     });
     STATE = res.state;
     window._CAL_BF_OPEN = false;
     renderAll();
     runCoupleSync(true);
-    showToast(`Saved "${title}" to ${fmtLongDate(iso)} ✓`);
+    showToast(`Saved "${w.name}" to ${fmtLongDate(iso)} ✓`);
   };
   window._calLogMissedRun = async (iso) => {
     const name = ($("calBfRunName")?.value || "").trim() || "Walk / Run";
@@ -2392,13 +2532,54 @@
       run_date: iso,
       miles,
       duration_sec: mins * 60,
-      notes: "Back-filled from calendar"
+      notes: "Logged from calendar"
     });
     STATE = res.state;
     window._CAL_BF_OPEN = false;
     renderAll();
     runCoupleSync(true);
     showToast(`Saved ${miles.toFixed(1)} mi to ${fmtLongDate(iso)} ✓`);
+  };
+  window._calLogMissedRunBlocks = async (iso) => {
+    const blocks = (window._CAL_BF_BLOCKS || []).map((b) => ({ kind: b.kind === "run" ? "run" : "walk", miles: Math.max(0.1, Number(b.miles || 1)) }));
+    const totalMi = Number(blocks.reduce((a, b) => a + b.miles, 0).toFixed(2));
+    const summary = blocks.map((b) => `${b.kind === "run" ? "Run" : "Walk"} ${b.miles}mi`).join(" → ");
+    const mins = Math.max(1, Number($("calBfBlocksMin")?.value || 30));
+    const res = await api("/api/run_logs", "POST", {
+      preset_name: summary,
+      run_date: iso,
+      miles: totalMi,
+      duration_sec: mins * 60,
+      notes: "Distance blocks"
+    });
+    STATE = res.state;
+    window._CAL_BF_OPEN = false;
+    renderAll();
+    runCoupleSync(true);
+    showToast(`Saved ${totalMi} mi (${summary}) ✓`);
+  };
+  window._calLogMissedRunIntervals = async (iso) => {
+    const runTxt = ($("calBfIntRun")?.value || "5:00").trim();
+    const walkTxt = ($("calBfIntWalk")?.value || "2:00").trim();
+    const sets = Math.max(1, Math.min(50, Number($("calBfIntSets")?.value || 6)));
+    const runSec = parseMinSec(runTxt, 300);
+    const walkSec = parseMinSec(walkTxt, 120);
+    const totalSec = Math.max(60, (runSec + walkSec) * sets);
+    const miles = Math.max(0, Number($("calBfIntMiles")?.value || 0));
+    const title = `Run ${runTxt} / Walk ${walkTxt} × ${sets}`;
+    const res = await api("/api/run_logs", "POST", {
+      preset_name: title,
+      run_date: iso,
+      miles,
+      duration_sec: totalSec,
+      intervals_done: sets,
+      notes: "Intervals"
+    });
+    STATE = res.state;
+    window._CAL_BF_OPEN = false;
+    renderAll();
+    runCoupleSync(true);
+    showToast(`Saved ${title} ✓`);
   };
 
   window._selectCalDay = (iso) => {
@@ -2507,6 +2688,19 @@
     applyTheme(document.documentElement.dataset.theme || "dark");
     $("btnThemeDark")?.addEventListener("click", () => applyTheme("dark"));
     $("btnThemeLight")?.addEventListener("click", () => applyTheme("light"));
+
+    function applyDensity(density) {
+      const d = (density === "compact" || density === "comfortable") ? density : "default";
+      document.documentElement.dataset.density = d;
+      try { localStorage.setItem("btl_density", d); } catch {}
+      $("btnDensityCompact")?.classList.toggle("active", d === "compact");
+      $("btnDensityDefault")?.classList.toggle("active", d === "default");
+      $("btnDensityComfortable")?.classList.toggle("active", d === "comfortable");
+    }
+    applyDensity(document.documentElement.dataset.density || "default");
+    $("btnDensityCompact")?.addEventListener("click", () => applyDensity("compact"));
+    $("btnDensityDefault")?.addEventListener("click", () => applyDensity("default"));
+    $("btnDensityComfortable")?.addEventListener("click", () => applyDensity("comfortable"));
 
     document.querySelectorAll(".nav-btn, .dock-btn, .settings-gear-btn").forEach((b) => {
       b.addEventListener("click", () => {
